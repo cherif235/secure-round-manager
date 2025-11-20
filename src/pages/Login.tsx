@@ -40,14 +40,14 @@ const Login = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary via-primary-dark to-secondary p-4 animate-fade-in relative overflow-hidden">
       {/* Logo en fond flou */}
-      <div className="absolute inset-0 flex items-center justify-center opacity-30">
-        <img src={logoKgs} alt="KGS Background" className="w-full h-full object-cover blur-2xl" />
+      <div className="absolute inset-0 flex items-center justify-center opacity-20">
+        <img src={logoKgs} alt="KGS Background" className="w-full h-full object-cover blur-sm" />
       </div>
       
       <Card className="w-full max-w-md shadow-2xl border-primary/20 relative z-10">
         <CardHeader className="space-y-3 text-center pb-8">
           <div className="flex justify-center mb-4">
-            <div className="w-24 h-24 rounded-2xl overflow-hidden shadow-xl ring-4 ring-primary/30 bg-white p-2">
+            <div className="w-32 h-32 rounded-full overflow-hidden shadow-2xl ring-4 ring-primary/40 bg-white p-3">
               <img src={logoKgs} alt="KGS Logo" className="w-full h-full object-contain" />
             </div>
           </div>
