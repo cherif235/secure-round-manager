@@ -38,20 +38,23 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 via-success/5 to-accent/10 p-4 animate-fade-in">
-      <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
-      <Card className="w-full max-w-md shadow-2xl border-primary/20 animate-scale-in relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-success/5 pointer-events-none"></div>
-        <CardHeader className="text-center space-y-6 relative">
-          <div className="mx-auto w-32 h-32 rounded-full overflow-hidden shadow-lg ring-4 ring-primary/20 animate-scale-in hover-scale">
-            <img src={logoKgs} alt="KGS Logo" className="w-full h-full object-cover" />
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary via-primary-dark to-secondary p-4 animate-fade-in relative overflow-hidden">
+      {/* Logo en fond flou */}
+      <div className="absolute inset-0 flex items-center justify-center opacity-10">
+        <img src={logoKgs} alt="KGS Background" className="w-full h-full object-cover blur-3xl scale-150" />
+      </div>
+      
+      <Card className="w-full max-w-md shadow-2xl border-primary/20 relative z-10">
+        <CardHeader className="space-y-3 text-center pb-8">
+          <div className="flex justify-center mb-4">
+            <div className="w-24 h-24 rounded-2xl overflow-hidden shadow-xl ring-4 ring-primary/30 bg-white p-2">
+              <img src={logoKgs} alt="KGS Logo" className="w-full h-full object-contain" />
+            </div>
           </div>
-          <div className="space-y-2">
-            <CardTitle className="text-3xl font-bold bg-gradient-to-r from-primary to-success bg-clip-text text-transparent">
-              KGS Security
-            </CardTitle>
-            <CardDescription className="text-base">Gestion des rondes de sécurité</CardDescription>
-          </div>
+          <CardTitle className="text-3xl font-bold bg-gradient-to-r from-primary to-primary-light bg-clip-text text-transparent">
+            KGS
+          </CardTitle>
+          <CardDescription className="text-base">Gestion des rondes de sécurité</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">

@@ -102,13 +102,16 @@ const EndShift = () => {
       signature,
     };
 
+    // Enregistrer le shift terminé
+    storage.addCompletedShift(updatedShift);
     storage.setCurrentShift(null);
+    
     toast.success('Shift terminé avec succès!');
     toast.info('Rapport PDF en cours de génération...');
     
     setTimeout(() => {
-        // Agent returns to dashboard, manager can see report
         toast.success('Rapport envoyé au manager!');
+        // Agents ne peuvent pas voir le rapport - redirection vers dashboard uniquement
         navigate('/dashboard');
     }, 1500);
   };

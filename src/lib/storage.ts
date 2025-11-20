@@ -4,6 +4,7 @@ const STORAGE_KEYS = {
   CURRENT_USER: 'security_current_user',
   CURRENT_SHIFT: 'security_current_shift',
   OFFLINE_MODE: 'security_offline_mode',
+  COMPLETED_SHIFTS: 'security_completed_shifts',
 };
 
 export const storage = {
@@ -39,5 +40,20 @@ export const storage = {
 
   isOfflineMode: (): boolean => {
     return localStorage.getItem(STORAGE_KEYS.OFFLINE_MODE) === 'true';
+  },
+
+  setCompletedShifts: (shifts: Shift[]) => {
+    localStorage.setItem(STORAGE_KEYS.COMPLETED_SHIFTS, JSON.stringify(shifts));
+  },
+
+  getCompletedShifts: (): Shift[] => {
+    const data = localStorage.getItem(STORAGE_KEYS.COMPLETED_SHIFTS);
+    return data ? JSON.parse(data) : [];
+  },
+
+  addCompletedShift: (shift: Shift) => {
+    const shifts = storage.getCompletedShifts();
+    shifts.push(shift);
+    storage.setCompletedShifts(shifts);
   },
 };

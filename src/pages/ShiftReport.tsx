@@ -66,7 +66,7 @@ const ShiftReport = () => {
                     <img src={logoKgs} alt="KGS Logo" className="w-full h-full object-cover" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-xl text-primary">KGS Security</h3>
+                    <h3 className="font-bold text-xl text-primary">KGS</h3>
                     <p className="text-xs text-muted-foreground">Rapport de ronde</p>
                   </div>
                 </div>
