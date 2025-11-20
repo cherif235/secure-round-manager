@@ -1,15 +1,24 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { FileText, Download, CheckCircle, Home, Mail } from 'lucide-react';
+import { FileText, CheckCircle, Home } from 'lucide-react';
 import { Shift } from '@/types/security';
+import { storage } from '@/lib/storage';
+import logoKgs from '@/assets/logo-kgs.jpg';
 
 const ShiftReport = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const shift = location.state?.shift as Shift;
+  const currentUser = storage.getCurrentUser();
 
   if (!shift) {
+    navigate('/dashboard');
+    return null;
+  }
+
+  // Redirect agents - only managers can view reports
+  if (currentUser?.role === 'agent') {
     navigate('/dashboard');
     return null;
   }
@@ -19,30 +28,20 @@ const ShiftReport = () => {
   const hours = Math.floor(duration / (1000 * 60 * 60));
   const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
 
-  const handleDownloadPDF = () => {
-    // Simulate PDF download
-    const link = document.createElement('a');
-    link.href = '#';
-    link.download = `rapport-${shift.id}.pdf`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-success/5 to-background pb-20">
+    <div className="min-h-screen bg-gradient-to-br from-success/10 via-background to-primary/5 pb-20 animate-fade-in">
       <div className="max-w-4xl mx-auto p-4 space-y-6">
         {/* Success Message */}
-        <Card className="border-success/30 bg-success/5 shadow-lg">
+        <Card className="border-success/30 bg-gradient-to-br from-success/10 to-success/5 shadow-2xl animate-scale-in">
           <CardContent className="pt-6">
             <div className="flex flex-col items-center text-center space-y-4">
-              <div className="w-16 h-16 bg-success/20 rounded-full flex items-center justify-center">
-                <CheckCircle className="w-10 h-10 text-success" />
+              <div className="w-20 h-20 bg-gradient-to-br from-success/30 to-success/10 rounded-full flex items-center justify-center shadow-lg animate-pulse">
+                <CheckCircle className="w-12 h-12 text-success" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold text-success mb-2">Shift terminé avec succès!</h2>
-                <p className="text-muted-foreground">
-                  Votre rapport a été généré et envoyé au manager par email.
+                <h2 className="text-3xl font-bold text-success mb-2 animate-fade-in">Shift terminé avec succès!</h2>
+                <p className="text-muted-foreground text-lg">
+                  Le rapport a été généré et envoyé automatiquement au manager par email.
                 </p>
               </div>
             </div>
@@ -50,24 +49,29 @@ const ShiftReport = () => {
         </Card>
 
         {/* PDF Preview */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-primary" />
+        <Card className="shadow-xl border-primary/10 animate-fade-in">
+          <CardHeader className="bg-gradient-to-r from-primary/5 to-transparent">
+            <CardTitle className="flex items-center gap-2 text-xl">
+              <FileText className="w-6 h-6 text-primary" />
               Aperçu du rapport PDF
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {/* Mock PDF Preview */}
-            <div className="bg-white border-2 border-border rounded-lg p-6 space-y-4 text-sm">
+            <div className="bg-white border-2 border-primary/20 rounded-lg p-6 space-y-4 text-sm shadow-inner">
               {/* Header */}
-              <div className="flex items-start justify-between border-b pb-4">
-                <div>
-                  <div className="w-12 h-12 bg-primary rounded-lg mb-2"></div>
-                  <h3 className="font-bold text-lg">SecureRounds</h3>
+              <div className="flex items-start justify-between border-b-2 border-primary/20 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-16 h-16 rounded-lg overflow-hidden shadow-md ring-2 ring-primary/20">
+                    <img src={logoKgs} alt="KGS Logo" className="w-full h-full object-cover" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-xl text-primary">KGS Security</h3>
+                    <p className="text-xs text-muted-foreground">Rapport de ronde</p>
+                  </div>
                 </div>
-                <div className="text-right text-xs">
-                  <p className="font-semibold">Rapport ID: {shift.id}</p>
+                <div className="text-right text-xs bg-primary/5 p-3 rounded-lg">
+                  <p className="font-bold text-primary">ID: {shift.id}</p>
                   <p className="text-muted-foreground">
                     {new Date(shift.endTime!).toLocaleDateString('fr-FR')}
                   </p>
@@ -99,20 +103,20 @@ const ShiftReport = () => {
               </div>
 
               {/* Summary */}
-              <div className="py-4 border-b">
-                <h4 className="font-semibold mb-3">Résumé</h4>
+              <div className="py-4 border-b-2 border-primary/10">
+                <h4 className="font-bold mb-4 text-base text-primary">Résumé du shift</h4>
                 <div className="grid grid-cols-3 gap-3 text-center">
-                  <div className="p-2 bg-muted rounded">
-                    <p className="text-xs text-muted-foreground">Checkpoints</p>
-                    <p className="font-bold">{completedCheckpoints}/{shift.checkpoints.length}</p>
+                  <div className="p-3 bg-gradient-to-br from-primary/10 to-primary/5 rounded-lg shadow-sm">
+                    <p className="text-xs text-muted-foreground mb-1">Checkpoints</p>
+                    <p className="font-bold text-lg text-primary">{completedCheckpoints}/{shift.checkpoints.length}</p>
                   </div>
-                  <div className="p-2 bg-muted rounded">
-                    <p className="text-xs text-muted-foreground">Incidents</p>
-                    <p className="font-bold">{shift.incidents.length}</p>
+                  <div className="p-3 bg-gradient-to-br from-warning/10 to-warning/5 rounded-lg shadow-sm">
+                    <p className="text-xs text-muted-foreground mb-1">Incidents</p>
+                    <p className="font-bold text-lg text-warning">{shift.incidents.length}</p>
                   </div>
-                  <div className="p-2 bg-muted rounded">
-                    <p className="text-xs text-muted-foreground">Durée</p>
-                    <p className="font-bold">{hours}h{minutes}m</p>
+                  <div className="p-3 bg-gradient-to-br from-success/10 to-success/5 rounded-lg shadow-sm">
+                    <p className="text-xs text-muted-foreground mb-1">Durée</p>
+                    <p className="font-bold text-lg text-success">{hours}h{minutes}m</p>
                   </div>
                 </div>
               </div>
@@ -175,24 +179,13 @@ const ShiftReport = () => {
               </div>
             </div>
 
-            {/* Actions */}
-            <div className="flex gap-3">
-              <Button onClick={handleDownloadPDF} variant="outline" className="flex-1">
-                <Download className="w-4 h-4 mr-2" />
-                Télécharger PDF
-              </Button>
-              <Button variant="outline" className="flex-1">
-                <Mail className="w-4 h-4 mr-2" />
-                Renvoyer email
-              </Button>
-            </div>
           </CardContent>
         </Card>
 
         {/* Return Home */}
         <Button
-          onClick={() => navigate('/dashboard')}
-          className="w-full"
+          onClick={() => navigate(currentUser?.role === 'manager' ? '/manager' : '/dashboard')}
+          className="w-full shadow-lg hover-scale"
           size="lg"
         >
           <Home className="w-5 h-5 mr-2" />

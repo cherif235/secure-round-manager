@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Shield, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { storage } from '@/lib/storage';
 import { mockUser, mockManager } from '@/lib/mockData';
 import { toast } from 'sonner';
+import logoKgs from '@/assets/logo-kgs.jpg';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -37,15 +38,19 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-accent/5 p-4">
-      <Card className="w-full max-w-md shadow-lg">
-        <CardHeader className="text-center space-y-4">
-          <div className="mx-auto w-16 h-16 bg-gradient-to-br from-primary to-accent rounded-2xl flex items-center justify-center shadow-md">
-            <Shield className="w-10 h-10 text-primary-foreground" />
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 via-success/5 to-accent/10 p-4 animate-fade-in">
+      <div className="absolute inset-0 bg-grid-pattern opacity-5"></div>
+      <Card className="w-full max-w-md shadow-2xl border-primary/20 animate-scale-in relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-success/5 pointer-events-none"></div>
+        <CardHeader className="text-center space-y-6 relative">
+          <div className="mx-auto w-32 h-32 rounded-full overflow-hidden shadow-lg ring-4 ring-primary/20 animate-scale-in hover-scale">
+            <img src={logoKgs} alt="KGS Logo" className="w-full h-full object-cover" />
           </div>
-          <div>
-            <CardTitle className="text-2xl font-bold">SecureRounds</CardTitle>
-            <CardDescription>Gestion des rondes de sécurité</CardDescription>
+          <div className="space-y-2">
+            <CardTitle className="text-3xl font-bold bg-gradient-to-r from-primary to-success bg-clip-text text-transparent">
+              KGS Security
+            </CardTitle>
+            <CardDescription className="text-base">Gestion des rondes de sécurité</CardDescription>
           </div>
         </CardHeader>
         <CardContent>
@@ -73,7 +78,7 @@ const Login = () => {
               />
             </div>
             
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full shadow-lg hover-scale" disabled={loading}>
               <Lock className="w-4 h-4 mr-2" />
               {loading ? 'Connexion...' : 'Se connecter'}
             </Button>
