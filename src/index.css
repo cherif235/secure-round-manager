@@ -135,3 +135,17 @@ All colors MUST be HSL.
     @apply bg-background text-foreground;
   }
 }
+
+@media print {
+  body {
+    background-color: hsl(var(--card)) !important;
+    color: hsl(var(--foreground)) !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  * {
+    -webkit-print-color-adjust: inherit;
+    print-color-adjust: inherit;
+  }
+}
