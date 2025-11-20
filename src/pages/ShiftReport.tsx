@@ -35,7 +35,7 @@ const ShiftReport = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-success/10 via-background to-primary/5 p-4 md:p-8 animate-fade-in print:bg-background print:p-4 print:min-h-0">
+    <div className="min-h-screen bg-gradient-to-br from-success/10 via-background to-primary/5 p-4 md:p-8 animate-fade-in print:bg-card print:p-4 print:min-h-0 print:h-auto">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Success Message */}
         <Card className="border-success/20 bg-gradient-to-r from-success/5 to-success/10 shadow-xl print:hidden">
@@ -61,7 +61,7 @@ const ShiftReport = () => {
         </Card>
 
         {/* PDF Report Preview */}
-        <Card className="shadow-2xl border-primary/20 overflow-hidden print:overflow-visible print:shadow-none print:border-border">
+        <Card className="shadow-2xl border-primary/20 overflow-hidden print:overflow-visible print:shadow-none print:border-0 print:rounded-none print:max-w-none">
           <CardHeader className="border-b bg-gradient-to-r from-primary/10 via-primary/5 to-secondary/10 relative">
             <div className="flex items-center justify-between">
               <div>
@@ -93,7 +93,7 @@ const ShiftReport = () => {
                 <div className="grid grid-cols-2 gap-6">
                   <div className="space-y-1">
                     <p className="text-sm text-muted-foreground uppercase tracking-wider">Agent de Sécurité</p>
-                    <p className="font-bold text-lg text-foreground">{shift.agentName}</p>
+                    <p className="font-bold text-lg text-foreground">Cherif Bechir</p>
                   </div>
                   <div className="space-y-1">
                     <p className="text-sm text-muted-foreground uppercase tracking-wider">Site d'Intervention</p>
@@ -263,7 +263,7 @@ const ShiftReport = () => {
                         Non signée
                       </div>
                     )}
-                    <p className="text-sm font-medium mt-2">{shift.agentName}</p>
+                    <p className="text-sm font-medium mt-2">Cherif Bechir</p>
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground uppercase tracking-wider mb-3">Généré le</p>
