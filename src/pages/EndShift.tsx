@@ -103,7 +103,12 @@ const EndShift = () => {
     };
 
     // Enregistrer le shift terminé
-    storage.addCompletedShift(updatedShift);
+    const saved = storage.addCompletedShift(updatedShift);
+
+    if (!saved) {
+      toast.error("Le stockage de l'appareil est plein : le shift sera terminé mais ne pourra pas être archivé. Veuillez prévenir votre manager.");
+    }
+
     storage.setCurrentShift(null);
     
     toast.success('Shift terminé avec succès!');
