@@ -43,7 +43,12 @@ export const storage = {
   },
 
   setCompletedShifts: (shifts: Shift[]) => {
-    localStorage.setItem(STORAGE_KEYS.COMPLETED_SHIFTS, JSON.stringify(shifts));
+    try {
+      localStorage.setItem(STORAGE_KEYS.COMPLETED_SHIFTS, JSON.stringify(shifts));
+    } catch (error) {
+      console.error('Erreur lors de la sauvegarde des shifts terminés (quota localStorage dépassé ?)', error);
+      throw error;
+    }
   },
 
   getCompletedShifts: (): Shift[] => {
@@ -51,9 +56,16 @@ export const storage = {
     return data ? JSON.parse(data) : [];
   },
 
-  addCompletedShift: (shift: Shift) => {
+  addCompletedShift: (shift: Shift): boolean => {
     const shifts = storage.getCompletedShifts();
     shifts.push(shift);
-    storage.setCompletedShifts(shifts);
+
+    try {
+      storage.setCompletedShifts(shifts);
+      return true;
+    } catch (error) {
+      console.error('Impossible d\'ajouter un shift terminé : quota de stockage atteint.', error);
+      return false;
+    }
   },
 };
