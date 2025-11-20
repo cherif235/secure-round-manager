@@ -39,6 +39,7 @@ const Dashboard = () => {
       siteId: site.id,
       siteName: site.name,
       startTime: new Date().toISOString(),
+      date: new Date().toISOString().split('T')[0],
       status: 'in-progress',
       checkpoints: site.checkpoints,
       incidents: [],

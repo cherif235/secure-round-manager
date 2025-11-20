@@ -39,9 +39,38 @@ const ManagerDashboard = () => {
   };
 
   const handleViewReport = (report: Report) => {
-    // Trouver le shift correspondant dans le storage
-    const shifts = storage.getCompletedShifts();
-    const shift = shifts.find(s => s.id === report.shiftId);
+    // Récupérer ou créer le shift correspondant
+    let shifts = storage.getCompletedShifts();
+    let shift = shifts.find(s => s.id === report.shiftId);
+    
+    // Si le shift n'existe pas, le créer à partir du rapport
+    if (!shift) {
+      const site = mockSites.find(s => s.name === report.siteName);
+      if (site) {
+        shift = {
+          id: report.shiftId,
+          agentId: report.agentId,
+          agentName: report.agentName,
+          siteId: site.id,
+          siteName: site.name,
+          startTime: report.startTime,
+          endTime: report.endTime,
+          date: report.date,
+          checkpoints: site.checkpoints.map((cp, index) => ({
+            ...cp,
+            status: index < report.checkpointsCompleted ? 'completed' : 'pending',
+            validatedAt: index < report.checkpointsCompleted ? new Date().toISOString() : undefined,
+            photo: index < report.checkpointsCompleted ? 'https://images.unsplash.com/photo-1557804506-669a67965ba0?w=400' : undefined,
+            notes: index < report.checkpointsCompleted ? 'Checkpoint validé' : undefined,
+          })),
+          incidents: [],
+          status: 'completed',
+        };
+        // Sauvegarder le shift créé
+        shifts.push(shift);
+        storage.setCompletedShifts(shifts);
+      }
+    }
     
     if (shift) {
       navigate('/shift-report', { state: { shift } });
