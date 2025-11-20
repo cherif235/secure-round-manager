@@ -137,15 +137,26 @@ All colors MUST be HSL.
 }
 
 @media print {
+  @page {
+    margin: 0.5cm;
+    size: A4;
+  }
+
   body {
-    background-color: hsl(var(--card)) !important;
-    color: hsl(var(--foreground)) !important;
+    background-color: white !important;
+    color: black !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
   * {
-    -webkit-print-color-adjust: inherit;
-    print-color-adjust: inherit;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Hide page numbers and URL */
+  @page {
+    margin-top: 0.5cm;
+    margin-bottom: 0.5cm;
   }
 }
