@@ -210,7 +210,7 @@ const EndShift = () => {
 
         {/* Confirmation Dialog */}
         <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
-          <DialogContent>
+          <DialogContent className="z-50">
             <DialogHeader>
               <DialogTitle>Confirmer la fin du shift</DialogTitle>
               <DialogDescription>
@@ -218,10 +218,19 @@ const EndShift = () => {
               </DialogDescription>
             </DialogHeader>
             <div className="flex gap-3 mt-4">
-              <Button variant="outline" onClick={() => setShowConfirmDialog(false)} className="flex-1">
+              <Button 
+                variant="outline" 
+                onClick={() => setShowConfirmDialog(false)} 
+                className="flex-1"
+                type="button"
+              >
                 Annuler
               </Button>
-              <Button onClick={confirmEndShift} className="flex-1">
+              <Button 
+                onClick={confirmEndShift} 
+                className="flex-1 bg-primary hover:bg-primary/90"
+                type="button"
+              >
                 Confirmer
               </Button>
             </div>
