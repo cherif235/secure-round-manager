@@ -60,219 +60,139 @@ const ShiftReport = () => {
           </CardContent>
         </Card>
 
-        {/* PDF Report Preview */}
+        {/* PDF Report Preview - Compact Version */}
         <Card className="shadow-2xl border-primary/20 overflow-hidden print:overflow-visible print:shadow-none print:border-0 print:rounded-none print:max-w-none">
-          <CardHeader className="border-b bg-gradient-to-r from-primary/10 via-primary/5 to-secondary/10 relative">
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-3xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-                  Rapport de Ronde
-                </CardTitle>
-                <CardDescription className="text-base mt-2">Document officiel de sécurité</CardDescription>
-              </div>
-              <div className="w-20 h-20 rounded-full overflow-hidden shadow-xl ring-4 ring-primary/30 bg-white p-2">
-                <img src={logoKgs} alt="KGS Logo" className="w-full h-full object-contain" />
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="p-8 bg-gradient-to-br from-white to-primary/5">
-            {/* Mock PDF Content */}
-            <div className="space-y-8 text-foreground">
-              {/* Header */}
-              <div className="text-center border-b-2 border-primary/20 pb-6">
-                <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-3">
-                  KGS Security
-                </h1>
-                <p className="text-xl text-muted-foreground font-medium">Rapport de Ronde de Sécurité</p>
-                <p className="text-sm text-muted-foreground mt-2">Document confidentiel - Usage interne uniquement</p>
+          <CardContent className="p-8 print:p-6">
+            {/* Compact PDF Content - Single Page */}
+            <div className="space-y-6 text-foreground print:space-y-4">
+              {/* Header with Logo */}
+              <div className="flex items-center justify-between border-b-2 border-primary/20 pb-4">
+                <div>
+                  <h1 className="text-3xl font-bold text-primary print:text-2xl">KGS Security</h1>
+                  <p className="text-lg text-muted-foreground print:text-base">Rapport de Ronde de Sécurité</p>
+                </div>
+                <div className="w-16 h-16 rounded-full overflow-hidden bg-white p-2 print:w-12 print:h-12">
+                  <img src={logoKgs} alt="KGS Logo" className="w-full h-full object-contain" />
+                </div>
               </div>
 
-              {/* Shift Details */}
-              <div className="bg-gradient-to-r from-primary/5 to-secondary/5 p-6 rounded-xl border border-primary/10">
-                <h2 className="text-xl font-bold mb-4 text-primary">Informations de la Ronde</h2>
-                <div className="grid grid-cols-2 gap-6">
-                  <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider">Agent de Sécurité</p>
-                    <p className="font-bold text-lg text-foreground">Cherif Bechir</p>
+              {/* Shift Details - Compact Grid */}
+              <div className="bg-gradient-to-r from-primary/5 to-secondary/5 p-4 rounded-lg print:p-3 print:bg-gray-50">
+                <h2 className="text-lg font-bold mb-3 text-primary print:text-base">Informations de la Ronde</h2>
+                <div className="grid grid-cols-2 gap-4 text-sm print:gap-3 print:text-xs">
+                  <div>
+                    <p className="text-muted-foreground uppercase text-xs">Agent</p>
+                    <p className="font-bold">Cherif Bechir</p>
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider">Site d'Intervention</p>
-                    <p className="font-bold text-lg text-foreground">{shift.siteName}</p>
+                  <div>
+                    <p className="text-muted-foreground uppercase text-xs">Site</p>
+                    <p className="font-bold">{shift.siteName}</p>
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider">Date</p>
-                    <p className="font-bold text-foreground">
+                  <div>
+                    <p className="text-muted-foreground uppercase text-xs">Date</p>
+                    <p className="font-semibold">
                       {new Date(shift.date || shift.startTime).toLocaleDateString('fr-FR', {
-                        weekday: 'long',
-                        year: 'numeric',
-                        month: 'long',
                         day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
                       })}
                     </p>
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider">Heure de Départ</p>
-                    <p className="font-bold text-foreground">
+                  <div>
+                    <p className="text-muted-foreground uppercase text-xs">Durée</p>
+                    <p className="font-semibold">{hours}h {minutes}min</p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground uppercase text-xs">Début</p>
+                    <p className="font-semibold">
                       {new Date(shift.startTime).toLocaleTimeString('fr-FR', {
                         hour: '2-digit',
                         minute: '2-digit',
                       })}
                     </p>
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider">Heure de Fin</p>
-                    <p className="font-bold text-foreground">
+                  <div>
+                    <p className="text-muted-foreground uppercase text-xs">Fin</p>
+                    <p className="font-semibold">
                       {new Date(shift.endTime!).toLocaleTimeString('fr-FR', {
                         hour: '2-digit',
                         minute: '2-digit',
                       })}
                     </p>
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider">Durée Totale</p>
-                    <p className="font-bold text-foreground">
-                      {hours}h {minutes}min
-                    </p>
-                  </div>
-                </div>
-                <p className="mt-4 text-sm text-muted-foreground">
-                  Responsable de la sécurité :{' '}
-                  <span className="font-semibold text-foreground">Cherif Bechir</span>
-                </p>
-              </div>
-
-              {/* Summary */}
-              <div className="grid grid-cols-3 gap-6">
-                <div className="bg-gradient-to-br from-primary/10 to-primary/5 p-6 rounded-xl text-center border border-primary/20 shadow-lg hover-scale transition-all">
-                  <p className="text-4xl font-bold text-primary mb-2">{completedCheckpoints}/{shift.checkpoints.length}</p>
-                  <p className="text-sm text-muted-foreground font-medium uppercase tracking-wider">Points de Contrôle</p>
-                  <div className="w-12 h-1 bg-primary/30 mx-auto mt-3 rounded-full"></div>
-                </div>
-                <div className="bg-gradient-to-br from-warning/10 to-warning/5 p-6 rounded-xl text-center border border-warning/20 shadow-lg hover-scale transition-all">
-                  <p className="text-4xl font-bold text-warning mb-2">{shift.incidents?.length || 0}</p>
-                  <p className="text-sm text-muted-foreground font-medium uppercase tracking-wider">Incidents Signalés</p>
-                  <div className="w-12 h-1 bg-warning/30 mx-auto mt-3 rounded-full"></div>
-                </div>
-                <div className="bg-gradient-to-br from-success/10 to-success/5 p-6 rounded-xl text-center border border-success/20 shadow-lg hover-scale transition-all">
-                  <p className="text-4xl font-bold text-success mb-2">{hours}h {minutes}min</p>
-                  <p className="text-sm text-muted-foreground font-medium uppercase tracking-wider">Durée Totale</p>
-                  <div className="w-12 h-1 bg-success/30 mx-auto mt-3 rounded-full"></div>
                 </div>
               </div>
 
-              {/* Checkpoints */}
-              <div className="bg-white p-6 rounded-xl border border-primary/10 shadow-sm">
-                <h3 className="text-2xl font-bold mb-6 text-primary flex items-center gap-2">
-                  <CheckCircle2 className="w-6 h-6" />
-                  Points de Contrôle Validés
-                </h3>
-                <div className="space-y-4">
-                  {shift.checkpoints
-                    .filter(cp => cp.status === 'completed')
-                    .map((checkpoint, index) => (
-                      <div key={checkpoint.id} className="flex items-start gap-4 p-4 bg-gradient-to-r from-success/5 to-success/10 rounded-xl border border-success/20 hover-scale transition-all">
-                        <div className="w-10 h-10 rounded-full bg-success/20 flex items-center justify-center flex-shrink-0 ring-2 ring-success/30">
-                          <span className="text-success font-bold">{index + 1}</span>
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-bold text-lg text-foreground">{checkpoint.name}</p>
-                          <div className="flex gap-4 mt-2 text-sm text-muted-foreground">
-                            <span className="flex items-center gap-1">
-                              <span className="font-medium">Heure:</span>
-                              {checkpoint.validatedAt && new Date(checkpoint.validatedAt).toLocaleTimeString('fr-FR', { 
-                                hour: '2-digit', 
-                                minute: '2-digit' 
-                              })}
-                            </span>
-                            {checkpoint.qrCode && (
-                              <span className="flex items-center gap-1">
-                                <span className="font-medium">Code:</span>
-                                {checkpoint.qrCode}
-                              </span>
-                            )}
-                          </div>
-                          {checkpoint.notes && (
-                            <p className="text-sm text-muted-foreground mt-2 italic bg-white/50 p-2 rounded">
-                              {checkpoint.notes}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    ))}
+              {/* Summary Stats - Compact */}
+              <div className="grid grid-cols-3 gap-3 print:gap-2">
+                <div className="bg-primary/5 p-4 rounded-lg text-center border border-primary/20 print:p-3">
+                  <p className="text-2xl font-bold text-primary print:text-xl">{completedCheckpoints}/{shift.checkpoints.length}</p>
+                  <p className="text-xs text-muted-foreground font-medium uppercase">Points</p>
+                </div>
+                <div className="bg-warning/5 p-4 rounded-lg text-center border border-warning/20 print:p-3">
+                  <p className="text-2xl font-bold text-warning print:text-xl">{shift.incidents?.length || 0}</p>
+                  <p className="text-xs text-muted-foreground font-medium uppercase">Incidents</p>
+                </div>
+                <div className="bg-success/5 p-4 rounded-lg text-center border border-success/20 print:p-3">
+                  <p className="text-2xl font-bold text-success print:text-xl">{hours}h {minutes}min</p>
+                  <p className="text-xs text-muted-foreground font-medium uppercase">Durée</p>
                 </div>
               </div>
 
-              {/* Incidents */}
+              {/* Incidents Summary - Only if present */}
               {shift.incidents && shift.incidents.length > 0 && (
-                <div className="bg-white p-6 rounded-xl border border-warning/20 shadow-sm">
-                  <h3 className="text-2xl font-bold mb-6 text-warning flex items-center gap-2">
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="bg-warning/5 p-4 rounded-lg border border-warning/20 print:p-3">
+                  <h3 className="text-base font-bold mb-2 text-warning flex items-center gap-2 print:text-sm">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                     </svg>
                     Incidents Signalés
                   </h3>
-                  <div className="space-y-4">
+                  <div className="space-y-2">
                     {shift.incidents.map((incident, index) => (
-                      <div key={incident.id} className="p-5 bg-gradient-to-r from-warning/10 to-danger/10 border-l-4 border-warning rounded-xl shadow-sm">
-                        <div className="flex items-start justify-between mb-3">
-                          <div className="flex items-start gap-3">
-                            <span className="w-8 h-8 rounded-full bg-warning/20 flex items-center justify-center text-warning font-bold text-sm flex-shrink-0">
-                              {index + 1}
-                            </span>
-                            <p className="font-bold text-lg text-foreground">{incident.description}</p>
-                          </div>
-                          <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
+                      <div key={incident.id} className="flex items-start gap-2 text-sm print:text-xs">
+                        <span className="font-bold text-warning">{index + 1}.</span>
+                        <div className="flex-1">
+                          <span className="font-semibold">{incident.description}</span>
+                          <span className={`ml-2 px-2 py-0.5 rounded text-xs font-bold ${
                             incident.severity === 'critical' ? 'bg-danger text-white' :
                             incident.severity === 'high' ? 'bg-warning text-white' :
-                            incident.severity === 'medium' ? 'bg-warning/70 text-white' :
-                            'bg-muted text-foreground'
+                            'bg-warning/70 text-white'
                           }`}>
                             {incident.severity}
                           </span>
                         </div>
-                        <p className="text-sm text-muted-foreground ml-11">
-                          {new Date(incident.timestamp).toLocaleString('fr-FR', {
-                            weekday: 'long',
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
-                        </p>
-                        {incident.actions && (
-                          <p className="text-sm mt-2 ml-11 bg-white/50 p-2 rounded italic">
-                            Actions: {incident.actions}
-                          </p>
-                        )}
                       </div>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Signature */}
-              <div className="border-t-2 border-primary/20 pt-8 mt-8">
-                <div className="grid grid-cols-2 gap-8">
+              {/* Signature Section - Compact */}
+              <div className="border-t-2 border-primary/20 pt-4 mt-4 print:pt-3 print:mt-3">
+                <div className="flex justify-between items-end text-sm print:text-xs">
                   <div>
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider mb-3">Signature de l'Agent</p>
+                    <p className="text-muted-foreground uppercase text-xs mb-2">Signature de l'Agent</p>
                     {shift.signature ? (
-                      <img src={shift.signature} alt="Signature" className="h-24 border-2 border-primary/20 rounded-lg bg-white p-2" />
+                      <img src={shift.signature} alt="Signature" className="h-16 border border-primary/20 rounded bg-white p-1 print:h-12" />
                     ) : (
-                      <div className="h-24 border-2 border-dashed border-muted rounded-lg flex items-center justify-center text-muted-foreground text-sm">
+                      <div className="h-16 w-32 border border-dashed border-muted rounded flex items-center justify-center text-muted-foreground text-xs print:h-12">
                         Non signée
                       </div>
                     )}
-                    <p className="text-sm font-medium mt-2">Cherif Bechir</p>
+                    <p className="font-medium mt-1">Cherif Bechir</p>
                   </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider mb-3">Généré le</p>
-                    <p className="font-bold text-lg">
+                  <div className="text-right">
+                    <p className="text-muted-foreground uppercase text-xs mb-1">Généré le</p>
+                    <p className="font-semibold">
                       {new Date().toLocaleDateString('fr-FR', {
-                        weekday: 'long',
-                        year: 'numeric',
-                        month: 'long',
                         day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                      })}
+                    </p>
+                    <p className="text-muted-foreground text-xs">
+                      {new Date().toLocaleTimeString('fr-FR', {
                         hour: '2-digit',
                         minute: '2-digit'
                       })}
