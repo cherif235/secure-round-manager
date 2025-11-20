@@ -38,8 +38,16 @@ const ManagerDashboard = () => {
     toast.success('Téléchargement du rapport en cours...');
   };
 
-  const handleViewReport = (reportId: string) => {
-    toast.info('Ouverture du rapport...');
+  const handleViewReport = (report: Report) => {
+    // Trouver le shift correspondant dans le storage
+    const shifts = storage.getCompletedShifts();
+    const shift = shifts.find(s => s.id === report.shiftId);
+    
+    if (shift) {
+      navigate('/shift-report', { state: { shift } });
+    } else {
+      toast.error('Rapport non trouvé');
+    }
   };
 
   const filteredReports = reports.filter(report => {
@@ -233,21 +241,25 @@ const ManagerDashboard = () => {
                         )}
                       </TableCell>
                       <TableCell>{getStatusBadge(report.status)}</TableCell>
-                      <TableCell className="text-right">
+                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => handleViewReport(report.id)}
+                            onClick={() => handleViewReport(report)}
+                            className="hover:bg-primary/10"
                           >
-                            <Eye className="w-4 h-4" />
+                            <Eye className="w-4 h-4 mr-1" />
+                            Ouvrir
                           </Button>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleDownloadPDF(report.id)}
+                            className="hover:bg-success/10"
                           >
-                            <Download className="w-4 h-4" />
+                            <Download className="w-4 h-4 mr-1" />
+                            Télécharger
                           </Button>
                         </div>
                       </TableCell>
