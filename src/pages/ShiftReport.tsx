@@ -35,10 +35,10 @@ const ShiftReport = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-success/10 via-background to-primary/5 p-4 md:p-8 animate-fade-in">
+    <div className="min-h-screen bg-gradient-to-br from-success/10 via-background to-primary/5 p-4 md:p-8 animate-fade-in print:bg-background print:p-4 print:min-h-0">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Success Message */}
-        <Card className="border-success/20 bg-gradient-to-r from-success/5 to-success/10 shadow-xl">
+        <Card className="border-success/20 bg-gradient-to-r from-success/5 to-success/10 shadow-xl print:hidden">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
@@ -61,7 +61,7 @@ const ShiftReport = () => {
         </Card>
 
         {/* PDF Report Preview */}
-        <Card className="shadow-2xl border-primary/20 overflow-hidden">
+        <Card className="shadow-2xl border-primary/20 overflow-hidden print:overflow-visible print:shadow-none print:border-border">
           <CardHeader className="border-b bg-gradient-to-r from-primary/10 via-primary/5 to-secondary/10 relative">
             <div className="flex items-center justify-between">
               <div>
@@ -102,37 +102,43 @@ const ShiftReport = () => {
                   <div className="space-y-1">
                     <p className="text-sm text-muted-foreground uppercase tracking-wider">Date</p>
                     <p className="font-bold text-foreground">
-                      {new Date(shift.date || shift.startTime).toLocaleDateString('fr-FR', { 
-                        weekday: 'long', 
-                        year: 'numeric', 
-                        month: 'long', 
-                        day: 'numeric' 
+                      {new Date(shift.date || shift.startTime).toLocaleDateString('fr-FR', {
+                        weekday: 'long',
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
                       })}
                     </p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider">Durée</p>
-                    <p className="font-bold text-foreground">{hours}h {minutes}min</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider">Heure de Début</p>
+                    <p className="text-sm text-muted-foreground uppercase tracking-wider">Heure de Départ</p>
                     <p className="font-bold text-foreground">
-                      {new Date(shift.startTime).toLocaleTimeString('fr-FR', { 
-                        hour: '2-digit', 
-                        minute: '2-digit' 
+                      {new Date(shift.startTime).toLocaleTimeString('fr-FR', {
+                        hour: '2-digit',
+                        minute: '2-digit',
                       })}
                     </p>
                   </div>
                   <div className="space-y-1">
                     <p className="text-sm text-muted-foreground uppercase tracking-wider">Heure de Fin</p>
                     <p className="font-bold text-foreground">
-                      {new Date(shift.endTime!).toLocaleTimeString('fr-FR', { 
-                        hour: '2-digit', 
-                        minute: '2-digit' 
+                      {new Date(shift.endTime!).toLocaleTimeString('fr-FR', {
+                        hour: '2-digit',
+                        minute: '2-digit',
                       })}
                     </p>
                   </div>
+                  <div className="space-y-1">
+                    <p className="text-sm text-muted-foreground uppercase tracking-wider">Durée Totale</p>
+                    <p className="font-bold text-foreground">
+                      {hours}h {minutes}min
+                    </p>
+                  </div>
                 </div>
+                <p className="mt-4 text-sm text-muted-foreground">
+                  Responsable de la sécurité :{' '}
+                  <span className="font-semibold text-foreground">Cherif Bechir</span>
+                </p>
               </div>
 
               {/* Summary */}
@@ -279,7 +285,7 @@ const ShiftReport = () => {
         </Card>
 
         {/* Action Buttons */}
-        <div className="flex justify-center gap-4">
+        <div className="flex justify-center gap-4 print:hidden">
           <Button
             variant="outline"
             onClick={() => navigate(currentUser?.role === 'manager' ? '/manager' : '/dashboard')}
