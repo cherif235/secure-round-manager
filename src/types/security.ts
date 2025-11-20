@@ -36,6 +36,7 @@ export interface Shift {
   siteName: string;
   startTime: string;
   endTime?: string;
+  date: string;
   status: 'in-progress' | 'completed';
   checkpoints: Checkpoint[];
   incidents: Incident[];
@@ -58,6 +59,7 @@ export interface Incident {
 export interface Report {
   id: string;
   shiftId: string;
+  agentId: string;
   agentName: string;
   siteName: string;
   date: string;

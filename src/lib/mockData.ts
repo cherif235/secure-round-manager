@@ -260,6 +260,7 @@ export const mockReports: Report[] = [
   {
     id: 'rpt-001',
     shiftId: 'shift-001',
+    agentId: 'agent-001',
     agentName: 'Jean Dupont',
     siteName: 'PAM',
     date: '2025-11-20',
@@ -274,6 +275,7 @@ export const mockReports: Report[] = [
   {
     id: 'rpt-002',
     shiftId: 'shift-002',
+    agentId: 'agent-001',
     agentName: 'Pierre Martin',
     siteName: 'UNICEF',
     date: '2025-11-19',
@@ -288,6 +290,7 @@ export const mockReports: Report[] = [
   {
     id: 'rpt-003',
     shiftId: 'shift-003',
+    agentId: 'agent-002',
     agentName: 'Sophie Dubois',
     siteName: 'BEAC',
     date: '2025-11-18',
