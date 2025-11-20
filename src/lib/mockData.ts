@@ -17,8 +17,8 @@ export const mockManager: User = {
 export const mockSites: Site[] = [
   {
     id: 'site-1',
-    name: 'Centre Commercial Bellecour',
-    address: '15 Rue de la République, 69002 Lyon',
+    name: 'PAM',
+    address: 'Programme Alimentaire Mondial',
     checkpoints: [
       {
         id: 'cp-1',
@@ -74,14 +74,26 @@ export const mockSites: Site[] = [
   },
   {
     id: 'site-2',
-    name: 'Entrepôt Logistique Nord',
-    address: '42 Avenue de la Logistique, 69007 Lyon',
+    name: 'UNICEF',
+    address: 'Fonds des Nations Unies pour l\'Enfance',
     checkpoints: [],
   },
   {
     id: 'site-3',
-    name: 'Bureau Siège Social',
-    address: '8 Place Bellecour, 69002 Lyon',
+    name: 'UNION EUROPEENNE',
+    address: 'Délégation de l\'Union Européenne',
+    checkpoints: [],
+  },
+  {
+    id: 'site-4',
+    name: 'BEAC',
+    address: 'Banque des États de l\'Afrique Centrale',
+    checkpoints: [],
+  },
+  {
+    id: 'site-5',
+    name: 'PNUD',
+    address: 'Programme des Nations Unies pour le Développement',
     checkpoints: [],
   },
 ];
@@ -105,7 +117,7 @@ export const mockReports: Report[] = [
     id: 'rpt-001',
     shiftId: 'shift-001',
     agentName: 'Jean Dupont',
-    siteName: 'Centre Commercial Bellecour',
+    siteName: 'PAM',
     date: '2025-11-20',
     startTime: '08:00',
     endTime: '16:00',
@@ -119,7 +131,7 @@ export const mockReports: Report[] = [
     id: 'rpt-002',
     shiftId: 'shift-002',
     agentName: 'Pierre Martin',
-    siteName: 'Entrepôt Logistique Nord',
+    siteName: 'UNICEF',
     date: '2025-11-19',
     startTime: '20:00',
     endTime: '04:00',
@@ -133,7 +145,7 @@ export const mockReports: Report[] = [
     id: 'rpt-003',
     shiftId: 'shift-003',
     agentName: 'Sophie Dubois',
-    siteName: 'Bureau Siège Social',
+    siteName: 'BEAC',
     date: '2025-11-18',
     startTime: '06:00',
     endTime: '14:00',

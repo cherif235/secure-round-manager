@@ -107,7 +107,9 @@ const EndShift = () => {
     toast.info('Rapport PDF en cours de génération...');
     
     setTimeout(() => {
-      navigate('/shift-report', { state: { shift: updatedShift } });
+        // Agent returns to dashboard, manager can see report
+        toast.success('Rapport envoyé au manager!');
+        navigate('/dashboard');
     }, 1500);
   };
 
