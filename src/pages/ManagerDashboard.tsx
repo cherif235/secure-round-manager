@@ -14,8 +14,8 @@ import { toast } from 'sonner';
 
 const ManagerDashboard = () => {
   const navigate = useNavigate();
-  const [currentUser, setCurrentUser] = useState(storage.getCurrentUser());
-  const [reports, setReports] = useState<Report[]>(mockReports);
+  const [currentUser] = useState(storage.getCurrentUser());
+  const [reports, setReports] = useState<Report[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterSite, setFilterSite] = useState<string>('all');
   const [filterDate, setFilterDate] = useState<string>('');
@@ -23,7 +23,39 @@ const ManagerDashboard = () => {
   useEffect(() => {
     if (!currentUser || currentUser.role !== 'manager') {
       navigate('/');
+      return;
     }
+
+    const completedShifts = storage.getCompletedShifts();
+    const completedReports: Report[] = completedShifts.map(shift => {
+      const completedCheckpoints = shift.checkpoints.filter(c => c.status === 'completed').length;
+
+      return {
+        id: shift.id,
+        shiftId: shift.id,
+        agentId: shift.agentId,
+        agentName: shift.agentName,
+        siteName: shift.siteName,
+        date: shift.date,
+        startTime: new Date(shift.startTime).toLocaleTimeString('fr-FR', {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+        endTime: shift.endTime
+          ? new Date(shift.endTime).toLocaleTimeString('fr-FR', {
+              hour: '2-digit',
+              minute: '2-digit',
+            })
+          : '',
+        checkpointsCompleted: completedCheckpoints,
+        checkpointsTotal: shift.checkpoints.length,
+        incidentsCount: shift.incidents.length,
+        status: shift.status === 'completed' ? 'completed' : 'pending',
+        emailSent: false,
+      };
+    });
+
+    setReports([...mockReports, ...completedReports]);
   }, [currentUser, navigate]);
 
   if (!currentUser) return null;
@@ -53,8 +85,14 @@ const ManagerDashboard = () => {
           agentName: report.agentName,
           siteId: site.id,
           siteName: site.name,
-          startTime: report.startTime,
-          endTime: report.endTime,
+          startTime: report.startTime.includes('T')
+            ? report.startTime
+            : `${report.date}T${report.startTime}:00`,
+          endTime: report.endTime
+            ? report.endTime.includes('T')
+              ? report.endTime
+              : `${report.date}T${report.endTime}:00`
+            : undefined,
           date: report.date,
           checkpoints: site.checkpoints.map((cp, index) => ({
             ...cp,
