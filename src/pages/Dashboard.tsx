@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Play, Clock, MapPin, LogOut, CheckCircle2 } from 'lucide-react';
+import { Play, Clock, MapPin, LogOut, CheckCircle2, TrendingUp, Shield } from 'lucide-react';
 import { storage } from '@/lib/storage';
 import { mockSites } from '@/lib/mockData';
 import { OfflineBadge } from '@/components/OfflineBadge';
@@ -61,17 +61,24 @@ const Dashboard = () => {
   if (!currentUser) return null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-background">
-      <div className="max-w-4xl mx-auto p-4 space-y-6">
+    <div className="min-h-screen bg-gradient-to-br from-background via-primary-light/20 to-accent-light/20">
+      <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6 animate-fade-in">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">Tableau de bord</h1>
-            <p className="text-muted-foreground">Bonjour, {currentUser.name}</p>
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <div className="space-y-1">
+            <h1 className="text-3xl sm:text-4xl font-display font-bold gradient-text">
+              Tableau de bord
+            </h1>
+            <p className="text-muted-foreground text-lg">Bonjour, {currentUser.name}</p>
           </div>
           <div className="flex items-center gap-3">
             {isOffline && <OfflineBadge />}
-            <Button variant="outline" size="sm" onClick={handleLogout}>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={handleLogout}
+              className="hover-lift hover:border-primary/50"
+            >
               <LogOut className="w-4 h-4 mr-2" />
               Déconnexion
             </Button>
@@ -80,62 +87,95 @@ const Dashboard = () => {
 
         {/* Current Shift Card */}
         {currentShift ? (
-          <Card className="border-success/30 bg-success/5">
+          <Card className="border-success/30 bg-gradient-to-br from-success-light/50 to-success-light/20 shadow-lg hover-lift animate-scale-in">
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-success flex items-center gap-2">
-                    <Clock className="w-5 h-5 animate-pulse" />
+              <div className="flex items-center justify-between flex-wrap gap-4">
+                <div className="space-y-2">
+                  <CardTitle className="text-success flex items-center gap-2 text-xl">
+                    <div className="relative">
+                      <Clock className="w-6 h-6 animate-pulse" />
+                      <div className="absolute inset-0 animate-pulse-glow rounded-full" />
+                    </div>
                     Shift en cours
                   </CardTitle>
-                  <CardDescription>Depuis {new Date(currentShift.startTime).toLocaleTimeString('fr-FR')}</CardDescription>
+                  <CardDescription className="text-base">
+                    Depuis {new Date(currentShift.startTime).toLocaleTimeString('fr-FR', { 
+                      hour: '2-digit', 
+                      minute: '2-digit' 
+                    })}
+                  </CardDescription>
                 </div>
-                <Button onClick={() => navigate('/checkpoints')}>
+                <Button 
+                  onClick={() => navigate('/checkpoints')}
+                  className="bg-gradient-to-r from-success to-success/80 hover:opacity-90 transition-opacity shadow-md"
+                  size="lg"
+                >
+                  <Play className="w-4 h-4 mr-2" />
                   Continuer
                 </Button>
               </div>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
-                <div className="flex items-center text-sm">
-                  <MapPin className="w-4 h-4 mr-2 text-muted-foreground" />
-                  <span className="font-medium">{currentShift.siteName}</span>
+              <div className="space-y-4">
+                <div className="flex items-center text-base glass-effect p-3 rounded-lg">
+                  <MapPin className="w-5 h-5 mr-3 text-success" />
+                  <span className="font-semibold">{currentShift.siteName}</span>
                 </div>
-                <div className="flex items-center justify-between p-3 bg-card rounded-lg">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Checkpoints</p>
-                    <p className="text-lg font-bold">
-                      {currentShift.checkpoints.filter(c => c.status === 'completed').length} / {currentShift.checkpoints.length}
-                    </p>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="glass-effect p-4 rounded-lg hover-lift">
+                    <p className="text-sm text-muted-foreground mb-2">Checkpoints</p>
+                    <div className="flex items-baseline gap-2">
+                      <p className="text-3xl font-bold text-success">
+                        {currentShift.checkpoints.filter(c => c.status === 'completed').length}
+                      </p>
+                      <p className="text-lg text-muted-foreground">
+                        / {currentShift.checkpoints.length}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Incidents</p>
-                    <p className="text-lg font-bold">{currentShift.incidents.length}</p>
+                  <div className="glass-effect p-4 rounded-lg hover-lift">
+                    <p className="text-sm text-muted-foreground mb-2">Incidents</p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-3xl font-bold text-warning">
+                        {currentShift.incidents.length}
+                      </p>
+                      <CheckCircle2 className="w-6 h-6 text-success/50" />
+                    </div>
                   </div>
-                  <CheckCircle2 className="w-8 h-8 text-success" />
                 </div>
               </div>
             </CardContent>
           </Card>
         ) : (
-          <Card>
-            <CardHeader>
-              <CardTitle>Démarrer un nouveau shift</CardTitle>
-              <CardDescription>Sélectionnez un site pour commencer votre ronde</CardDescription>
+          <Card className="shadow-lg border-primary/20 hover-lift animate-scale-in">
+            <CardHeader className="space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-gradient-to-br from-primary to-accent rounded-xl shadow-md">
+                  <Shield className="w-7 h-7 text-primary-foreground" />
+                </div>
+                <div>
+                  <CardTitle className="text-2xl">Démarrer un nouveau shift</CardTitle>
+                  <CardDescription className="text-base mt-1">
+                    Sélectionnez un site pour commencer votre ronde
+                  </CardDescription>
+                </div>
+              </div>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Site d'intervention</label>
+            <CardContent className="space-y-6">
+              <div className="space-y-3">
+                <label className="text-sm font-semibold text-foreground/90">
+                  Site d'intervention
+                </label>
                 <Select value={selectedSite} onValueChange={setSelectedSite}>
-                  <SelectTrigger>
+                  <SelectTrigger className="h-12 border-2 hover:border-primary/50 transition-colors">
                     <SelectValue placeholder="Sélectionnez un site" />
                   </SelectTrigger>
                   <SelectContent>
                     {mockSites.map(site => (
-                      <SelectItem key={site.id} value={site.id}>
-                        <div className="flex items-center">
-                          <MapPin className="w-4 h-4 mr-2" />
-                          {site.name}
+                      <SelectItem key={site.id} value={site.id} className="py-3">
+                        <div className="flex items-center gap-2">
+                          <MapPin className="w-4 h-4 text-primary" />
+                          <span className="font-medium">{site.name}</span>
                         </div>
                       </SelectItem>
                     ))}
@@ -145,7 +185,7 @@ const Dashboard = () => {
 
               <Button 
                 onClick={handleStartShift} 
-                className="w-full bg-gradient-to-r from-primary to-accent hover:opacity-90"
+                className="w-full h-14 bg-gradient-to-r from-primary via-accent to-primary bg-[length:200%_100%] hover:bg-right transition-all duration-500 shadow-lg text-lg font-semibold"
                 size="lg"
               >
                 <Play className="w-5 h-5 mr-2" />
@@ -156,20 +196,30 @@ const Dashboard = () => {
         )}
 
         {/* Quick Stats */}
-        <div className="grid grid-cols-2 gap-4">
-          <Card>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-fade-in">
+          <Card className="glass-effect hover-lift border-primary/30">
             <CardContent className="pt-6">
-              <div className="text-center">
-                <p className="text-3xl font-bold text-primary">12</p>
-                <p className="text-sm text-muted-foreground mt-1">Shifts ce mois</p>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground mb-2 font-medium">Shifts ce mois</p>
+                  <p className="text-4xl font-display font-bold gradient-text">12</p>
+                </div>
+                <div className="p-4 bg-gradient-to-br from-primary-light to-primary-light/50 rounded-2xl">
+                  <TrendingUp className="w-8 h-8 text-primary" />
+                </div>
               </div>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="glass-effect hover-lift border-success/30">
             <CardContent className="pt-6">
-              <div className="text-center">
-                <p className="text-3xl font-bold text-success">98%</p>
-                <p className="text-sm text-muted-foreground mt-1">Checkpoints validés</p>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground mb-2 font-medium">Checkpoints validés</p>
+                  <p className="text-4xl font-display font-bold text-success">98%</p>
+                </div>
+                <div className="p-4 bg-gradient-to-br from-success-light to-success-light/50 rounded-2xl">
+                  <CheckCircle2 className="w-8 h-8 text-success" />
+                </div>
               </div>
             </CardContent>
           </Card>
