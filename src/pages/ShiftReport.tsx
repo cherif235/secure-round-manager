@@ -196,22 +196,37 @@ const ShiftReport = () => {
               </div>
 
               {/* Summary */}
-              <div className="grid grid-cols-3 gap-6 summary-card page-break-inside-avoid">
-                <div className="bg-blue-50 p-6 rounded-xl text-center border-2 border-blue-300 shadow-sm">
-                  <p className="text-4xl font-bold text-blue-700 mb-2">{completedCheckpoints}/{shift.checkpoints.length}</p>
-                  <p className="text-sm text-gray-700 font-medium uppercase tracking-wider">Points de Contrôle</p>
-                  <div className="w-12 h-1 bg-blue-400 mx-auto mt-3 rounded-full"></div>
-                </div>
-                <div className="bg-orange-50 p-6 rounded-xl text-center border-2 border-orange-300 shadow-sm">
-                  <p className="text-4xl font-bold text-orange-700 mb-2">{shift.incidents?.length || 0}</p>
-                  <p className="text-sm text-gray-700 font-medium uppercase tracking-wider">Incidents Signalés</p>
-                  <div className="w-12 h-1 bg-orange-400 mx-auto mt-3 rounded-full"></div>
-                </div>
-                <div className="bg-green-50 p-6 rounded-xl text-center border-2 border-green-300 shadow-sm">
-                  <p className="text-4xl font-bold text-green-700 mb-2">{hours}h {minutes}min</p>
-                  <p className="text-sm text-gray-700 font-medium uppercase tracking-wider">Durée Totale</p>
-                  <div className="w-12 h-1 bg-green-400 mx-auto mt-3 rounded-full"></div>
-                </div>
+              <div className="summary-card page-break-inside-avoid">
+                <table className="w-full border-collapse" style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <tbody>
+                    <tr>
+                      <td className="p-6 text-center border-2 border-blue-300" style={{ width: '33.33%', padding: '24px', textAlign: 'center', backgroundColor: '#eff6ff', border: '2px solid #93c5fd' }}>
+                        <p className="text-4xl font-bold text-blue-700 mb-2" style={{ fontSize: '36px', fontWeight: 'bold', color: '#1d4ed8', marginBottom: '8px' }}>
+                          {completedCheckpoints}/{shift.checkpoints.length}
+                        </p>
+                        <p className="text-sm text-gray-700 font-medium uppercase" style={{ fontSize: '12px', color: '#374151', fontWeight: '600', textTransform: 'uppercase' }}>
+                          Points de Contrôle
+                        </p>
+                      </td>
+                      <td className="p-6 text-center border-2 border-orange-300" style={{ width: '33.33%', padding: '24px', textAlign: 'center', backgroundColor: '#fff7ed', border: '2px solid #fdba74' }}>
+                        <p className="text-4xl font-bold text-orange-700 mb-2" style={{ fontSize: '36px', fontWeight: 'bold', color: '#c2410c', marginBottom: '8px' }}>
+                          {shift.incidents?.length || 0}
+                        </p>
+                        <p className="text-sm text-gray-700 font-medium uppercase" style={{ fontSize: '12px', color: '#374151', fontWeight: '600', textTransform: 'uppercase' }}>
+                          Incidents Signalés
+                        </p>
+                      </td>
+                      <td className="p-6 text-center border-2 border-green-300" style={{ width: '33.33%', padding: '24px', textAlign: 'center', backgroundColor: '#f0fdf4', border: '2px solid #86efac' }}>
+                        <p className="text-4xl font-bold text-green-700 mb-2" style={{ fontSize: '36px', fontWeight: 'bold', color: '#15803d', marginBottom: '8px' }}>
+                          {hours}h {minutes}min
+                        </p>
+                        <p className="text-sm text-gray-700 font-medium uppercase" style={{ fontSize: '12px', color: '#374151', fontWeight: '600', textTransform: 'uppercase' }}>
+                          Durée Totale
+                        </p>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
 
               {/* Checkpoints */}
@@ -224,33 +239,41 @@ const ShiftReport = () => {
                   {shift.checkpoints
                     .filter(cp => cp.status === 'completed')
                     .map((checkpoint, index) => (
-                      <div key={checkpoint.id} className="checkpoint-item flex items-start gap-4 p-4 bg-green-50 rounded-xl border-2 border-green-300">
-                        <div className="w-10 h-10 rounded-full bg-green-200 flex items-center justify-center flex-shrink-0 border-2 border-green-400">
-                          <span className="text-green-800 font-bold">{index + 1}</span>
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-bold text-lg text-gray-900">{checkpoint.name}</p>
-                          <div className="flex gap-4 mt-2 text-sm text-gray-700">
-                            <span className="flex items-center gap-1">
-                              <span className="font-medium">Heure:</span>
-                              {checkpoint.validatedAt && new Date(checkpoint.validatedAt).toLocaleTimeString('fr-FR', { 
-                                hour: '2-digit', 
-                                minute: '2-digit' 
-                              })}
-                            </span>
-                            {checkpoint.qrCode && (
-                              <span className="flex items-center gap-1">
-                                <span className="font-medium">Code:</span>
-                                {checkpoint.qrCode}
-                              </span>
-                            )}
-                          </div>
-                          {checkpoint.notes && (
-                            <p className="text-sm text-gray-700 mt-2 italic bg-white p-2 rounded border border-gray-200">
-                              {checkpoint.notes}
-                            </p>
-                          )}
-                        </div>
+                      <div key={checkpoint.id} className="checkpoint-item p-4 bg-green-50 border-2 border-green-300 mb-3" style={{ padding: '16px', backgroundColor: '#f0fdf4', border: '2px solid #86efac', marginBottom: '12px', borderRadius: '8px' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                          <tbody>
+                            <tr>
+                              <td style={{ width: '40px', verticalAlign: 'top', paddingRight: '16px' }}>
+                                <div style={{ width: '40px', height: '40px', borderRadius: '50%', backgroundColor: '#bbf7d0', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #4ade80', fontSize: '16px', fontWeight: 'bold', color: '#166534' }}>
+                                  {index + 1}
+                                </div>
+                              </td>
+                              <td style={{ verticalAlign: 'top' }}>
+                                <p className="font-bold text-lg text-gray-900" style={{ fontSize: '18px', fontWeight: 'bold', color: '#111827', marginBottom: '8px' }}>
+                                  {checkpoint.name}
+                                </p>
+                                <div style={{ fontSize: '14px', color: '#374151', marginBottom: '4px' }}>
+                                  <span style={{ fontWeight: '600' }}>Heure: </span>
+                                  {checkpoint.validatedAt && new Date(checkpoint.validatedAt).toLocaleTimeString('fr-FR', { 
+                                    hour: '2-digit', 
+                                    minute: '2-digit' 
+                                  })}
+                                  {checkpoint.qrCode && (
+                                    <span style={{ marginLeft: '16px' }}>
+                                      <span style={{ fontWeight: '600' }}>Code: </span>
+                                      {checkpoint.qrCode}
+                                    </span>
+                                  )}
+                                </div>
+                                {checkpoint.notes && (
+                                  <p style={{ fontSize: '14px', color: '#374151', marginTop: '8px', fontStyle: 'italic', backgroundColor: '#ffffff', padding: '8px', border: '1px solid #e5e7eb', borderRadius: '4px' }}>
+                                    {checkpoint.notes}
+                                  </p>
+                                )}
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
                       </div>
                     ))}
                 </div>
@@ -267,38 +290,51 @@ const ShiftReport = () => {
                   </h3>
                   <div className="space-y-4">
                     {shift.incidents.map((incident, index) => (
-                      <div key={incident.id} className="incident-item p-5 bg-orange-50 border-l-4 border-orange-500 rounded-xl shadow-sm">
-                        <div className="flex items-start justify-between mb-3">
-                          <div className="flex items-start gap-3">
-                            <span className="w-8 h-8 rounded-full bg-orange-200 flex items-center justify-center text-orange-800 font-bold text-sm flex-shrink-0 border-2 border-orange-400">
-                              {index + 1}
-                            </span>
-                            <p className="font-bold text-lg text-gray-900">{incident.description}</p>
-                          </div>
-                          <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
-                            incident.severity === 'critical' ? 'bg-red-600 text-white' :
-                            incident.severity === 'high' ? 'bg-orange-600 text-white' :
-                            incident.severity === 'medium' ? 'bg-orange-500 text-white' :
-                            'bg-gray-400 text-white'
-                          }`}>
-                            {incident.severity}
-                          </span>
-                        </div>
-                        <p className="text-sm text-gray-700 ml-11">
-                          {new Date(incident.timestamp).toLocaleString('fr-FR', {
-                            weekday: 'long',
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })}
-                        </p>
-                        {incident.actions && (
-                          <p className="text-sm mt-2 ml-11 bg-white p-2 rounded italic border border-gray-200 text-gray-700">
-                            Actions: {incident.actions}
-                          </p>
-                        )}
+                      <div key={incident.id} className="incident-item p-5 bg-orange-50 border-l-4 border-orange-500 mb-3" style={{ padding: '20px', backgroundColor: '#fff7ed', borderLeft: '4px solid #f97316', marginBottom: '12px', borderRadius: '8px' }}>
+                        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                          <tbody>
+                            <tr>
+                              <td style={{ width: '32px', verticalAlign: 'top', paddingRight: '12px' }}>
+                                <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#fed7aa', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #fb923c', fontSize: '14px', fontWeight: 'bold', color: '#9a3412' }}>
+                                  {index + 1}
+                                </div>
+                              </td>
+                              <td style={{ verticalAlign: 'top', width: '70%' }}>
+                                <p className="font-bold text-lg text-gray-900" style={{ fontSize: '18px', fontWeight: 'bold', color: '#111827', marginBottom: '8px' }}>
+                                  {incident.description}
+                                </p>
+                                <p style={{ fontSize: '14px', color: '#374151', marginBottom: '4px' }}>
+                                  {new Date(incident.timestamp).toLocaleString('fr-FR', {
+                                    weekday: 'long',
+                                    year: 'numeric',
+                                    month: 'long',
+                                    day: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                  })}
+                                </p>
+                                {incident.actions && (
+                                  <p style={{ fontSize: '14px', marginTop: '8px', backgroundColor: '#ffffff', padding: '8px', fontStyle: 'italic', border: '1px solid #e5e7eb', borderRadius: '4px', color: '#374151' }}>
+                                    Actions: {incident.actions}
+                                  </p>
+                                )}
+                              </td>
+                              <td style={{ verticalAlign: 'top', textAlign: 'right', width: '30%' }}>
+                                <span style={{ 
+                                  padding: '6px 12px', 
+                                  borderRadius: '20px', 
+                                  fontSize: '11px', 
+                                  fontWeight: 'bold', 
+                                  textTransform: 'uppercase',
+                                  backgroundColor: incident.severity === 'critical' ? '#dc2626' : incident.severity === 'high' ? '#ea580c' : incident.severity === 'medium' ? '#f97316' : '#9ca3af',
+                                  color: '#ffffff'
+                                }}>
+                                  {incident.severity}
+                                </span>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
                       </div>
                     ))}
                   </div>
