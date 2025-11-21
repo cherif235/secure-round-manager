@@ -87,9 +87,11 @@ const ShiftReport = () => {
 
         {/* PDF Report Preview */}
         <Card id="pdf-content" className="shadow-2xl border-primary/20 overflow-hidden bg-white relative">
-          {/* Logo Watermark Background */}
-          <div className="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none z-0">
-            <img src={logoKgs} alt="Watermark" className="w-[600px] h-[600px] object-contain" />
+          {/* Text Watermark Background */}
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+            <span className="text-[140px] md:text-[220px] font-extrabold tracking-[0.4em] text-gray-200 select-none">
+              K.G.S
+            </span>
           </div>
           
           <CardHeader className="border-b bg-white relative z-10 pb-6">
