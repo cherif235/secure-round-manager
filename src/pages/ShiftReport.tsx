@@ -318,36 +318,44 @@ const ShiftReport = () => {
                                   <div
                                     style={{
                                       marginTop: '12px',
-                                      border: '2px solid #e5e7eb',
-                                      borderRadius: '8px',
-                                      overflow: 'hidden',
-                                      backgroundColor: '#ffffff',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: '8px',
                                     }}
                                   >
                                     <p
                                       style={{
-                                        fontSize: '12px',
+                                        fontSize: '11px',
                                         fontWeight: '600',
                                         color: '#6b7280',
-                                        padding: '6px 10px',
-                                        backgroundColor: '#f9fafb',
                                         margin: '0',
-                                        borderBottom: '1px solid #e5e7eb',
+                                        whiteSpace: 'nowrap',
                                       }}
                                     >
-                                      📸 PHOTO DU POINT DE CONTRÔLE
+                                      📸 PHOTO:
                                     </p>
-                                    <img
-                                      src={checkpoint.photo}
-                                      alt={`Photo ${checkpoint.name}`}
+                                    <div
                                       style={{
-                                        width: '100%',
-                                        maxHeight: '400px',
-                                        objectFit: 'contain',
-                                        display: 'block',
-                                        padding: '8px',
+                                        border: '2px solid #e5e7eb',
+                                        borderRadius: '6px',
+                                        overflow: 'hidden',
+                                        backgroundColor: '#ffffff',
+                                        width: '160px',
+                                        height: '160px',
+                                        flexShrink: 0,
                                       }}
-                                    />
+                                    >
+                                      <img
+                                        src={checkpoint.photo}
+                                        alt={`Photo ${checkpoint.name}`}
+                                        style={{
+                                          width: '160px',
+                                          height: '160px',
+                                          objectFit: 'cover',
+                                          display: 'block',
+                                        }}
+                                      />
+                                    </div>
                                   </div>
                                 )}
                               </td>
@@ -506,30 +514,32 @@ const ShiftReport = () => {
                                     </p>
                                     <div
                                       style={{
-                                        display: 'grid',
-                                        gridTemplateColumns: incident.photos.length === 1 ? '1fr' : 'repeat(2, 1fr)',
-                                        gap: '12px',
+                                        display: 'flex',
+                                        flexWrap: 'wrap',
+                                        gap: '10px',
                                       }}
                                     >
                                       {incident.photos.map((photo, photoIndex) => (
                                         <div
                                           key={photoIndex}
                                           style={{
-                                            border: '1px solid #e5e7eb',
+                                            border: '2px solid #e5e7eb',
                                             borderRadius: '6px',
                                             overflow: 'hidden',
                                             backgroundColor: '#fafafa',
+                                            width: '140px',
+                                            height: '140px',
+                                            flexShrink: 0,
                                           }}
                                         >
                                           <img
                                             src={photo}
                                             alt={`Photo incident ${photoIndex + 1}`}
                                             style={{
-                                              width: '100%',
-                                              maxHeight: '300px',
-                                              objectFit: 'contain',
+                                              width: '140px',
+                                              height: '140px',
+                                              objectFit: 'cover',
                                               display: 'block',
-                                              padding: '8px',
                                             }}
                                           />
                                         </div>
