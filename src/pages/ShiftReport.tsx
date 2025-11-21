@@ -26,12 +26,31 @@ const ShiftReport = () => {
 
   const completedCheckpoints = shift.checkpoints.filter(cp => cp.status === 'completed').length;
   
-  // Calcul de la durée avec vérification
-  const startTime = shift.startTime ? new Date(shift.startTime) : new Date();
-  const endTime = shift.endTime ? new Date(shift.endTime) : new Date();
-  const duration = endTime.getTime() - startTime.getTime();
-  const hours = Math.floor(duration / (1000 * 60 * 60));
-  const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
+  // Gestion robuste des heures de début/fin pour éviter les "Invalid Date" et NaN
+  const parseShiftTime = (date: string, time: string | undefined) => {
+    if (!time) return null;
+    let value = time;
+
+    // Si on reçoit seulement "HH:mm", on le combine avec la date du shift
+    if (!value.includes('T')) {
+      const timePart = value.length >= 5 ? value.slice(0, 5) : value.padStart(5, '0');
+      value = `${date}T${timePart}:00`;
+    }
+
+    const parsed = new Date(value);
+    return isNaN(parsed.getTime()) ? null : parsed;
+  };
+
+  const startTime = parseShiftTime(shift.date, shift.startTime);
+  const endTime = shift.endTime ? parseShiftTime(shift.date, shift.endTime) : null;
+
+  let hours = 0;
+  let minutes = 0;
+  if (startTime && endTime) {
+    const duration = endTime.getTime() - startTime.getTime();
+    hours = Math.max(0, Math.floor(duration / (1000 * 60 * 60)));
+    minutes = Math.max(0, Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60)));
+  }
 
   const handleDownloadPDF = () => {
     const element = document.getElementById('pdf-content');
@@ -142,19 +161,23 @@ const ShiftReport = () => {
                   <div className="space-y-1">
                     <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Heure de Départ</p>
                     <p className="font-bold text-gray-900">
-                      {startTime.toLocaleTimeString('fr-FR', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
+                      {startTime
+                        ? startTime.toLocaleTimeString('fr-FR', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        : 'Non définie'}
                     </p>
                   </div>
                   <div className="space-y-1">
                     <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Heure de Fin</p>
                     <p className="font-bold text-gray-900">
-                      {endTime.toLocaleTimeString('fr-FR', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
+                      {endTime
+                        ? endTime.toLocaleTimeString('fr-FR', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })
+                        : 'Non définie'}
                     </p>
                   </div>
                   <div className="space-y-1">
