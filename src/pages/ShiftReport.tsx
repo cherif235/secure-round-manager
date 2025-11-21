@@ -25,7 +25,11 @@ const ShiftReport = () => {
   }
 
   const completedCheckpoints = shift.checkpoints.filter(cp => cp.status === 'completed').length;
-  const duration = new Date(shift.endTime!).getTime() - new Date(shift.startTime).getTime();
+  
+  // Calcul de la durée avec vérification
+  const startTime = shift.startTime ? new Date(shift.startTime) : new Date();
+  const endTime = shift.endTime ? new Date(shift.endTime) : new Date();
+  const duration = endTime.getTime() - startTime.getTime();
   const hours = Math.floor(duration / (1000 * 60 * 60));
   const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
 
@@ -56,34 +60,8 @@ const ShiftReport = () => {
       },
     };
 
-    // Génération du PDF avec filigrane "K.G.S" sur chaque page
-    // @ts-ignore - html2pdf n'a pas de typage complet
-    const worker: any = html2pdf().set(opt).from(element).toPdf();
-
-    worker
-      .get('pdf')
-      .then((pdf: any) => {
-        const totalPages = pdf.internal.getNumberOfPages();
-        const pageSize = pdf.internal.pageSize;
-        const pageWidth = pageSize.getWidth();
-        const pageHeight = pageSize.getHeight();
-
-        const watermarkColor = 248;
-        pdf.setTextColor(watermarkColor, watermarkColor, watermarkColor);
-        pdf.setFontSize(180);
-        pdf.setFont('helvetica', 'bold');
-
-        for (let i = 1; i <= totalPages; i++) {
-          pdf.setPage(i);
-          pdf.text('K.G.S', pageWidth / 2, pageHeight * 0.6, {
-            align: 'center',
-            angle: 45,
-          });
-        }
-      })
-      .then(() => {
-        worker.save();
-      });
+    // Génération du PDF
+    html2pdf().set(opt).from(element).save();
   };
   return (
     <div className="min-h-screen bg-gradient-to-br from-success/10 via-background to-primary/5 p-4 md:p-8 animate-fade-in">
@@ -113,14 +91,7 @@ const ShiftReport = () => {
 
         {/* PDF Report Preview */}
         <Card id="pdf-content" className="shadow-2xl border-primary/20 overflow-hidden bg-white relative">
-          {/* Text Watermark Background */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
-            <span className="text-[140px] md:text-[220px] font-extrabold tracking-[0.4em] text-gray-200 select-none">
-              K.G.S
-            </span>
-          </div>
-          
-          <CardHeader className="border-b bg-white relative z-10 pb-6">
+          <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-secondary/5 relative z-10 pb-6">
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="text-3xl font-bold text-gray-900">
@@ -148,10 +119,10 @@ const ShiftReport = () => {
               {/* Shift Details */}
               <div className="bg-gray-50 p-6 rounded-xl border-2 border-gray-300 page-break-inside-avoid">
                 <h2 className="text-xl font-bold mb-4 text-gray-900">Informations de la Ronde</h2>
-                <div className="grid grid-cols-2 gap-6">
+                 <div className="grid grid-cols-2 gap-6">
                   <div className="space-y-1">
                     <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Agent de Sécurité</p>
-                    <p className="font-bold text-lg text-gray-900">Cherif Bechir</p>
+                    <p className="font-bold text-lg text-gray-900">Abdoulaye Youssouf</p>
                   </div>
                   <div className="space-y-1">
                     <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Site d'Intervention</p>
@@ -171,7 +142,7 @@ const ShiftReport = () => {
                   <div className="space-y-1">
                     <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Heure de Départ</p>
                     <p className="font-bold text-gray-900">
-                      {new Date(shift.startTime).toLocaleTimeString('fr-FR', {
+                      {startTime.toLocaleTimeString('fr-FR', {
                         hour: '2-digit',
                         minute: '2-digit',
                       })}
@@ -180,7 +151,7 @@ const ShiftReport = () => {
                   <div className="space-y-1">
                     <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Heure de Fin</p>
                     <p className="font-bold text-gray-900">
-                      {new Date(shift.endTime!).toLocaleTimeString('fr-FR', {
+                      {endTime.toLocaleTimeString('fr-FR', {
                         hour: '2-digit',
                         minute: '2-digit',
                       })}
@@ -193,10 +164,12 @@ const ShiftReport = () => {
                     </p>
                   </div>
                 </div>
-                <p className="mt-4 text-sm text-gray-600">
-                  Responsable de la sécurité :{' '}
-                  <span className="font-semibold text-gray-900">Cherif Bechir</span>
-                </p>
+                <div className="mt-6 pt-4 border-t border-gray-200">
+                  <p className="text-sm text-gray-600">
+                    Responsable de la sécurité :{' '}
+                    <span className="font-semibold text-gray-900">Cherif Bechir</span>
+                  </p>
+                </div>
               </div>
 
               {/* Summary */}
@@ -315,13 +288,18 @@ const ShiftReport = () => {
                   <div>
                     <p className="text-sm text-gray-600 uppercase tracking-wider mb-3 font-medium">Signature de l'Agent</p>
                     {shift.signature ? (
-                      <img src={shift.signature} alt="Signature" className="h-24 border-2 border-gray-300 rounded-lg bg-white p-2" />
+                      <div className="space-y-2">
+                        <img src={shift.signature} alt="Signature" className="h-32 border-2 border-gray-300 rounded-lg bg-white p-2" />
+                        <p className="text-sm font-bold text-gray-900">Abdoulaye Youssouf</p>
+                      </div>
                     ) : (
-                      <div className="h-24 border-2 border-dashed border-gray-400 rounded-lg flex items-center justify-center text-gray-500 text-sm">
-                        Non signée
+                      <div>
+                        <div className="h-32 border-2 border-dashed border-gray-400 rounded-lg flex items-center justify-center text-gray-500 text-sm mb-2">
+                          Non signée
+                        </div>
+                        <p className="text-sm font-bold text-gray-900">Abdoulaye Youssouf</p>
                       </div>
                     )}
-                    <p className="text-sm font-medium mt-2 text-gray-900">Cherif Bechir</p>
                   </div>
                   <div>
                     <p className="text-sm text-gray-600 uppercase tracking-wider mb-3 font-medium">Généré le</p>
