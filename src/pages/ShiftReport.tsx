@@ -88,8 +88,8 @@ const ShiftReport = () => {
         {/* PDF Report Preview */}
         <Card id="pdf-content" className="shadow-2xl border-primary/20 overflow-hidden bg-white relative">
           {/* Logo Watermark Background */}
-          <div className="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none z-0">
-            <img src={logoKgs} alt="Watermark" className="w-96 h-96 object-contain" />
+          <div className="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none z-0">
+            <img src={logoKgs} alt="Watermark" className="w-[600px] h-[600px] object-contain" />
           </div>
           
           <CardHeader className="border-b bg-white relative z-10 pb-6">
@@ -111,7 +111,7 @@ const ShiftReport = () => {
               {/* Header */}
               <div className="text-center border-b-2 border-gray-300 pb-6">
                 <h1 className="text-4xl font-bold text-gray-900 mb-3">
-                  KGS Security
+                  KGS
                 </h1>
                 <p className="text-xl text-gray-700 font-medium">Rapport de Ronde de Sécurité</p>
                 <p className="text-sm text-gray-600 mt-2">Document confidentiel - Usage interne uniquement</p>
