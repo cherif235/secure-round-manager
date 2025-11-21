@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { FileText, Download, Eye, Search, Filter, LogOut, CheckCircle2, AlertCircle, Mail, MailX } from 'lucide-react';
+import { FileText, Download, Eye, Search, Filter, LogOut, CheckCircle2, AlertCircle, Mail, MailX, TrendingUp, Users, AlertTriangle } from 'lucide-react';
 import { storage } from '@/lib/storage';
 import { mockReports, mockSites } from '@/lib/mockData';
 import { Report } from '@/types/security';
@@ -71,11 +71,9 @@ const ManagerDashboard = () => {
   };
 
   const handleViewReport = (report: Report) => {
-    // Récupérer ou créer le shift correspondant
     let shifts = storage.getCompletedShifts();
     let shift = shifts.find(s => s.id === report.shiftId);
     
-    // Si le shift n'existe pas, le créer à partir du rapport
     if (!shift) {
       const site = mockSites.find(s => s.name === report.siteName);
       if (site) {
@@ -104,7 +102,6 @@ const ManagerDashboard = () => {
           incidents: [],
           status: 'completed',
         };
-        // Sauvegarder le shift créé
         shifts.push(shift);
         storage.setCompletedShifts(shifts);
       }
@@ -128,12 +125,12 @@ const ManagerDashboard = () => {
 
   const getStatusBadge = (status: Report['status']) => {
     return status === 'completed' ? (
-      <Badge className="bg-success/10 text-success border-success/30">
+      <Badge className="bg-success-light text-success border-success/30 font-medium">
         <CheckCircle2 className="w-3 h-3 mr-1" />
         Terminé
       </Badge>
     ) : (
-      <Badge className="bg-warning/10 text-warning border-warning/30">
+      <Badge className="bg-warning-light text-warning border-warning/30 font-medium">
         <AlertCircle className="w-3 h-3 mr-1" />
         En attente
       </Badge>
@@ -143,88 +140,118 @@ const ManagerDashboard = () => {
   const totalReports = reports.length;
   const completedToday = reports.filter(r => r.date === new Date().toISOString().split('T')[0]).length;
   const totalIncidents = reports.reduce((sum, r) => sum + r.incidentsCount, 0);
+  const completionRate = Math.round(
+    (reports.reduce((sum, r) => sum + (r.checkpointsCompleted / r.checkpointsTotal), 0) / reports.length) * 100
+  ) || 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-background pb-20">
-      <div className="max-w-7xl mx-auto p-4 space-y-6">
+    <div className="min-h-screen bg-gradient-to-br from-background via-primary-light/20 to-accent-light/20 pb-20">
+      <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6 animate-fade-in">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">Dashboard Manager</h1>
-            <p className="text-muted-foreground">Bonjour, {currentUser.name}</p>
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <div className="space-y-1">
+            <h1 className="text-3xl sm:text-4xl font-display font-bold gradient-text">
+              Dashboard Manager
+            </h1>
+            <p className="text-muted-foreground text-lg">Bonjour, {currentUser.name}</p>
           </div>
-          <Button variant="outline" size="sm" onClick={handleLogout}>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={handleLogout}
+            className="hover-lift hover:border-primary/50"
+          >
             <LogOut className="w-4 h-4 mr-2" />
             Déconnexion
           </Button>
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-scale-in">
+          <Card className="glass-effect hover-lift border-primary/30">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground mb-1">Total rapports</p>
-                  <p className="text-3xl font-bold text-primary">{totalReports}</p>
+                  <p className="text-sm text-muted-foreground mb-2 font-medium">Total rapports</p>
+                  <p className="text-4xl font-display font-bold gradient-text">{totalReports}</p>
                 </div>
-                <FileText className="w-10 h-10 text-primary/30" />
+                <div className="p-4 bg-gradient-to-br from-primary-light to-primary-light/50 rounded-2xl">
+                  <FileText className="w-8 h-8 text-primary" />
+                </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="glass-effect hover-lift border-success/30">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground mb-1">Shifts aujourd'hui</p>
-                  <p className="text-3xl font-bold text-success">{completedToday}</p>
+                  <p className="text-sm text-muted-foreground mb-2 font-medium">Shifts aujourd'hui</p>
+                  <p className="text-4xl font-display font-bold text-success">{completedToday}</p>
                 </div>
-                <CheckCircle2 className="w-10 h-10 text-success/30" />
+                <div className="p-4 bg-gradient-to-br from-success-light to-success-light/50 rounded-2xl">
+                  <CheckCircle2 className="w-8 h-8 text-success" />
+                </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="glass-effect hover-lift border-danger/30">
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground mb-1">Incidents totaux</p>
-                  <p className="text-3xl font-bold text-danger">{totalIncidents}</p>
+                  <p className="text-sm text-muted-foreground mb-2 font-medium">Incidents totaux</p>
+                  <p className="text-4xl font-display font-bold text-danger">{totalIncidents}</p>
                 </div>
-                <AlertCircle className="w-10 h-10 text-danger/30" />
+                <div className="p-4 bg-gradient-to-br from-danger-light to-danger-light/50 rounded-2xl">
+                  <AlertTriangle className="w-8 h-8 text-danger" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="glass-effect hover-lift border-accent/30">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground mb-2 font-medium">Taux de complétion</p>
+                  <p className="text-4xl font-display font-bold text-accent">{completionRate}%</p>
+                </div>
+                <div className="p-4 bg-gradient-to-br from-accent-light to-accent-light/50 rounded-2xl">
+                  <TrendingUp className="w-8 h-8 text-accent" />
+                </div>
               </div>
             </CardContent>
           </Card>
         </div>
 
         {/* Filters */}
-        <Card>
+        <Card className="shadow-lg border-primary/20 animate-slide-in-right">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Filter className="w-5 h-5" />
+            <CardTitle className="flex items-center gap-2 text-xl">
+              <Filter className="w-5 h-5 text-primary" />
               Filtres
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Recherche</label>
+                <label className="text-sm font-semibold text-foreground/90">Recherche</label>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
                     placeholder="Agent, site, ID..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-9"
+                    className="pl-10 h-11 border-2 hover:border-primary/50 transition-colors"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Site</label>
+                <label className="text-sm font-semibold text-foreground/90">Site</label>
                 <Select value={filterSite} onValueChange={setFilterSite}>
-                  <SelectTrigger>
+                  <SelectTrigger className="h-11 border-2 hover:border-primary/50 transition-colors">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -239,11 +266,12 @@ const ManagerDashboard = () => {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Date</label>
+                <label className="text-sm font-semibold text-foreground/90">Date</label>
                 <Input
                   type="date"
                   value={filterDate}
                   onChange={(e) => setFilterDate(e.target.value)}
+                  className="h-11 border-2 hover:border-primary/50 transition-colors"
                 />
               </div>
             </div>
@@ -251,43 +279,46 @@ const ManagerDashboard = () => {
         </Card>
 
         {/* Reports Table */}
-        <Card>
+        <Card className="shadow-lg border-primary/20 animate-fade-in">
           <CardHeader>
-            <CardTitle>Rapports récents ({filteredReports.length})</CardTitle>
+            <CardTitle className="text-xl">
+              Rapports récents 
+              <span className="ml-2 text-muted-foreground font-normal">({filteredReports.length})</span>
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>ID</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Agent</TableHead>
-                    <TableHead>Site</TableHead>
-                    <TableHead>Horaires</TableHead>
-                    <TableHead className="text-center">Checkpoints</TableHead>
-                    <TableHead className="text-center">Incidents</TableHead>
-                    <TableHead className="text-center">Email</TableHead>
-                    <TableHead>Statut</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                  <TableRow className="hover:bg-transparent border-border/50">
+                    <TableHead className="font-semibold">ID</TableHead>
+                    <TableHead className="font-semibold">Date</TableHead>
+                    <TableHead className="font-semibold">Agent</TableHead>
+                    <TableHead className="font-semibold">Site</TableHead>
+                    <TableHead className="font-semibold">Horaires</TableHead>
+                    <TableHead className="text-center font-semibold">Checkpoints</TableHead>
+                    <TableHead className="text-center font-semibold">Incidents</TableHead>
+                    <TableHead className="text-center font-semibold">Email</TableHead>
+                    <TableHead className="font-semibold">Statut</TableHead>
+                    <TableHead className="text-right font-semibold">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredReports.map((report) => (
-                    <TableRow key={report.id}>
+                    <TableRow key={report.id} className="hover:bg-muted/50 transition-colors">
                       <TableCell className="font-mono text-xs">{report.id}</TableCell>
-                      <TableCell className="text-sm">
+                      <TableCell className="text-sm font-medium">
                         {new Date(report.date).toLocaleDateString('fr-FR')}
                       </TableCell>
-                      <TableCell className="font-medium">{report.agentName}</TableCell>
+                      <TableCell className="font-semibold">{report.agentName}</TableCell>
                       <TableCell className="text-sm max-w-[200px] truncate">
                         {report.siteName}
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
+                      <TableCell className="text-sm text-muted-foreground font-medium">
                         {report.startTime} - {report.endTime}
                       </TableCell>
                       <TableCell className="text-center">
-                        <span className={`font-semibold ${
+                        <span className={`font-bold text-lg ${
                           report.checkpointsCompleted === report.checkpointsTotal
                             ? 'text-success'
                             : 'text-warning'
@@ -296,25 +327,25 @@ const ManagerDashboard = () => {
                         </span>
                       </TableCell>
                       <TableCell className="text-center">
-                        <Badge variant={report.incidentsCount > 0 ? 'destructive' : 'outline'}>
+                        <Badge variant={report.incidentsCount > 0 ? 'destructive' : 'outline'} className="font-semibold">
                           {report.incidentsCount}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-center">
                         {report.emailSent ? (
-                          <Mail className="w-4 h-4 text-success mx-auto" />
+                          <Mail className="w-5 h-5 text-success mx-auto" />
                         ) : (
-                          <MailX className="w-4 h-4 text-muted-foreground mx-auto" />
+                          <MailX className="w-5 h-5 text-muted-foreground mx-auto" />
                         )}
                       </TableCell>
                       <TableCell>{getStatusBadge(report.status)}</TableCell>
-                       <TableCell className="text-right">
+                      <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-2">
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleViewReport(report)}
-                            className="hover:bg-primary/10"
+                            className="hover:bg-primary-light hover:text-primary transition-colors"
                           >
                             <Eye className="w-4 h-4 mr-1" />
                             Ouvrir
@@ -323,10 +354,10 @@ const ManagerDashboard = () => {
                             variant="ghost"
                             size="sm"
                             onClick={() => handleDownloadPDF(report.id)}
-                            className="hover:bg-success/10"
+                            className="hover:bg-success-light hover:text-success transition-colors"
                           >
                             <Download className="w-4 h-4 mr-1" />
-                            Télécharger
+                            PDF
                           </Button>
                         </div>
                       </TableCell>
