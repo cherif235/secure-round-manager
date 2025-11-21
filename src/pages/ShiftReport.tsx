@@ -68,13 +68,14 @@ const ShiftReport = () => {
         const pageWidth = pageSize.getWidth();
         const pageHeight = pageSize.getHeight();
 
-        pdf.setTextColor(240, 240, 240);
-        pdf.setFontSize(140);
+        const watermarkColor = 248;
+        pdf.setTextColor(watermarkColor, watermarkColor, watermarkColor);
+        pdf.setFontSize(180);
         pdf.setFont('helvetica', 'bold');
 
         for (let i = 1; i <= totalPages; i++) {
           pdf.setPage(i);
-          pdf.text('K.G.S', pageWidth / 2, pageHeight / 2, {
+          pdf.text('K.G.S', pageWidth / 2, pageHeight * 0.6, {
             align: 'center',
             angle: 45,
           });
