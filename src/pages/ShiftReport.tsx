@@ -36,11 +36,24 @@ const ShiftReport = () => {
     toast.success('Génération du rapport PDF...');
 
     const opt = {
-      margin: [10, 10, 10, 10] as [number, number, number, number],
+      margin: [15, 15, 15, 15] as [number, number, number, number],
       filename: `Rapport-Ronde-${shift.siteName}-${new Date(shift.date || shift.startTime).toLocaleDateString('fr-FR')}.pdf`,
       image: { type: 'jpeg' as const, quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, logging: false },
-      jsPDF: { unit: 'mm' as const, format: 'a4' as const, orientation: 'portrait' as const }
+      html2canvas: { 
+        scale: 2, 
+        useCORS: true, 
+        logging: false,
+        backgroundColor: '#ffffff'
+      },
+      jsPDF: { 
+        unit: 'mm' as const, 
+        format: 'a4' as const, 
+        orientation: 'portrait' as const 
+      },
+      pagebreak: { 
+        mode: ['avoid-all', 'css', 'legacy'],
+        avoid: ['.checkpoint-item', '.incident-item', '.summary-card']
+      }
     };
 
     html2pdf().set(opt).from(element).save();
@@ -73,47 +86,52 @@ const ShiftReport = () => {
         </Card>
 
         {/* PDF Report Preview */}
-        <Card id="pdf-content" className="shadow-2xl border-primary/20 overflow-hidden bg-white">
-          <CardHeader className="border-b bg-gradient-to-r from-primary/10 via-primary/5 to-secondary/10 relative">
+        <Card id="pdf-content" className="shadow-2xl border-primary/20 overflow-hidden bg-white relative">
+          {/* Logo Watermark Background */}
+          <div className="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none z-0">
+            <img src={logoKgs} alt="Watermark" className="w-96 h-96 object-contain" />
+          </div>
+          
+          <CardHeader className="border-b bg-white relative z-10 pb-6">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-3xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                <CardTitle className="text-3xl font-bold text-gray-900">
                   Rapport de Ronde
                 </CardTitle>
-                <CardDescription className="text-base mt-2">Document officiel de sécurité</CardDescription>
+                <CardDescription className="text-base mt-2 text-gray-600">Document officiel de sécurité</CardDescription>
               </div>
-              <div className="w-20 h-20 rounded-full overflow-hidden shadow-xl ring-4 ring-primary/30 bg-white p-2">
+              <div className="w-24 h-24 rounded-lg overflow-hidden shadow-lg border-2 border-gray-200 bg-white p-2">
                 <img src={logoKgs} alt="KGS Logo" className="w-full h-full object-contain" />
               </div>
             </div>
           </CardHeader>
-          <CardContent className="p-8 bg-gradient-to-br from-white to-primary/5">
+          <CardContent className="p-8 bg-white relative z-10">
             {/* Mock PDF Content */}
             <div className="space-y-8 text-foreground">
               {/* Header */}
-              <div className="text-center border-b-2 border-primary/20 pb-6">
-                <h1 className="text-4xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-3">
+              <div className="text-center border-b-2 border-gray-300 pb-6">
+                <h1 className="text-4xl font-bold text-gray-900 mb-3">
                   KGS Security
                 </h1>
-                <p className="text-xl text-muted-foreground font-medium">Rapport de Ronde de Sécurité</p>
-                <p className="text-sm text-muted-foreground mt-2">Document confidentiel - Usage interne uniquement</p>
+                <p className="text-xl text-gray-700 font-medium">Rapport de Ronde de Sécurité</p>
+                <p className="text-sm text-gray-600 mt-2">Document confidentiel - Usage interne uniquement</p>
               </div>
 
               {/* Shift Details */}
-              <div className="bg-gradient-to-r from-primary/5 to-secondary/5 p-6 rounded-xl border border-primary/10">
-                <h2 className="text-xl font-bold mb-4 text-primary">Informations de la Ronde</h2>
+              <div className="bg-gray-50 p-6 rounded-xl border-2 border-gray-300 page-break-inside-avoid">
+                <h2 className="text-xl font-bold mb-4 text-gray-900">Informations de la Ronde</h2>
                 <div className="grid grid-cols-2 gap-6">
                   <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider">Agent de Sécurité</p>
-                    <p className="font-bold text-lg text-foreground">Cherif Bechir</p>
+                    <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Agent de Sécurité</p>
+                    <p className="font-bold text-lg text-gray-900">Cherif Bechir</p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider">Site d'Intervention</p>
-                    <p className="font-bold text-lg text-foreground">{shift.siteName}</p>
+                    <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Site d'Intervention</p>
+                    <p className="font-bold text-lg text-gray-900">{shift.siteName}</p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider">Date</p>
-                    <p className="font-bold text-foreground">
+                    <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Date</p>
+                    <p className="font-bold text-gray-900">
                       {new Date(shift.date || shift.startTime).toLocaleDateString('fr-FR', {
                         weekday: 'long',
                         year: 'numeric',
@@ -123,8 +141,8 @@ const ShiftReport = () => {
                     </p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider">Heure de Départ</p>
-                    <p className="font-bold text-foreground">
+                    <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Heure de Départ</p>
+                    <p className="font-bold text-gray-900">
                       {new Date(shift.startTime).toLocaleTimeString('fr-FR', {
                         hour: '2-digit',
                         minute: '2-digit',
@@ -132,8 +150,8 @@ const ShiftReport = () => {
                     </p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider">Heure de Fin</p>
-                    <p className="font-bold text-foreground">
+                    <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Heure de Fin</p>
+                    <p className="font-bold text-gray-900">
                       {new Date(shift.endTime!).toLocaleTimeString('fr-FR', {
                         hour: '2-digit',
                         minute: '2-digit',
@@ -141,54 +159,54 @@ const ShiftReport = () => {
                     </p>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider">Durée Totale</p>
-                    <p className="font-bold text-foreground">
+                    <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Durée Totale</p>
+                    <p className="font-bold text-gray-900">
                       {hours}h {minutes}min
                     </p>
                   </div>
                 </div>
-                <p className="mt-4 text-sm text-muted-foreground">
+                <p className="mt-4 text-sm text-gray-600">
                   Responsable de la sécurité :{' '}
-                  <span className="font-semibold text-foreground">Cherif Bechir</span>
+                  <span className="font-semibold text-gray-900">Cherif Bechir</span>
                 </p>
               </div>
 
               {/* Summary */}
-              <div className="grid grid-cols-3 gap-6">
-                <div className="bg-gradient-to-br from-primary/10 to-primary/5 p-6 rounded-xl text-center border border-primary/20 shadow-lg hover-scale transition-all">
-                  <p className="text-4xl font-bold text-primary mb-2">{completedCheckpoints}/{shift.checkpoints.length}</p>
-                  <p className="text-sm text-muted-foreground font-medium uppercase tracking-wider">Points de Contrôle</p>
-                  <div className="w-12 h-1 bg-primary/30 mx-auto mt-3 rounded-full"></div>
+              <div className="grid grid-cols-3 gap-6 summary-card page-break-inside-avoid">
+                <div className="bg-blue-50 p-6 rounded-xl text-center border-2 border-blue-300 shadow-sm">
+                  <p className="text-4xl font-bold text-blue-700 mb-2">{completedCheckpoints}/{shift.checkpoints.length}</p>
+                  <p className="text-sm text-gray-700 font-medium uppercase tracking-wider">Points de Contrôle</p>
+                  <div className="w-12 h-1 bg-blue-400 mx-auto mt-3 rounded-full"></div>
                 </div>
-                <div className="bg-gradient-to-br from-warning/10 to-warning/5 p-6 rounded-xl text-center border border-warning/20 shadow-lg hover-scale transition-all">
-                  <p className="text-4xl font-bold text-warning mb-2">{shift.incidents?.length || 0}</p>
-                  <p className="text-sm text-muted-foreground font-medium uppercase tracking-wider">Incidents Signalés</p>
-                  <div className="w-12 h-1 bg-warning/30 mx-auto mt-3 rounded-full"></div>
+                <div className="bg-orange-50 p-6 rounded-xl text-center border-2 border-orange-300 shadow-sm">
+                  <p className="text-4xl font-bold text-orange-700 mb-2">{shift.incidents?.length || 0}</p>
+                  <p className="text-sm text-gray-700 font-medium uppercase tracking-wider">Incidents Signalés</p>
+                  <div className="w-12 h-1 bg-orange-400 mx-auto mt-3 rounded-full"></div>
                 </div>
-                <div className="bg-gradient-to-br from-success/10 to-success/5 p-6 rounded-xl text-center border border-success/20 shadow-lg hover-scale transition-all">
-                  <p className="text-4xl font-bold text-success mb-2">{hours}h {minutes}min</p>
-                  <p className="text-sm text-muted-foreground font-medium uppercase tracking-wider">Durée Totale</p>
-                  <div className="w-12 h-1 bg-success/30 mx-auto mt-3 rounded-full"></div>
+                <div className="bg-green-50 p-6 rounded-xl text-center border-2 border-green-300 shadow-sm">
+                  <p className="text-4xl font-bold text-green-700 mb-2">{hours}h {minutes}min</p>
+                  <p className="text-sm text-gray-700 font-medium uppercase tracking-wider">Durée Totale</p>
+                  <div className="w-12 h-1 bg-green-400 mx-auto mt-3 rounded-full"></div>
                 </div>
               </div>
 
               {/* Checkpoints */}
-              <div className="bg-white p-6 rounded-xl border border-primary/10 shadow-sm">
-                <h3 className="text-2xl font-bold mb-6 text-primary flex items-center gap-2">
-                  <CheckCircle2 className="w-6 h-6" />
+              <div className="bg-white p-6 rounded-xl border-2 border-gray-300 shadow-sm page-break-inside-avoid">
+                <h3 className="text-2xl font-bold mb-6 text-gray-900 flex items-center gap-2">
+                  <CheckCircle2 className="w-6 h-6 text-green-600" />
                   Points de Contrôle Validés
                 </h3>
                 <div className="space-y-4">
                   {shift.checkpoints
                     .filter(cp => cp.status === 'completed')
                     .map((checkpoint, index) => (
-                      <div key={checkpoint.id} className="flex items-start gap-4 p-4 bg-gradient-to-r from-success/5 to-success/10 rounded-xl border border-success/20 hover-scale transition-all">
-                        <div className="w-10 h-10 rounded-full bg-success/20 flex items-center justify-center flex-shrink-0 ring-2 ring-success/30">
-                          <span className="text-success font-bold">{index + 1}</span>
+                      <div key={checkpoint.id} className="checkpoint-item flex items-start gap-4 p-4 bg-green-50 rounded-xl border-2 border-green-300">
+                        <div className="w-10 h-10 rounded-full bg-green-200 flex items-center justify-center flex-shrink-0 border-2 border-green-400">
+                          <span className="text-green-800 font-bold">{index + 1}</span>
                         </div>
                         <div className="flex-1">
-                          <p className="font-bold text-lg text-foreground">{checkpoint.name}</p>
-                          <div className="flex gap-4 mt-2 text-sm text-muted-foreground">
+                          <p className="font-bold text-lg text-gray-900">{checkpoint.name}</p>
+                          <div className="flex gap-4 mt-2 text-sm text-gray-700">
                             <span className="flex items-center gap-1">
                               <span className="font-medium">Heure:</span>
                               {checkpoint.validatedAt && new Date(checkpoint.validatedAt).toLocaleTimeString('fr-FR', { 
@@ -204,7 +222,7 @@ const ShiftReport = () => {
                             )}
                           </div>
                           {checkpoint.notes && (
-                            <p className="text-sm text-muted-foreground mt-2 italic bg-white/50 p-2 rounded">
+                            <p className="text-sm text-gray-700 mt-2 italic bg-white p-2 rounded border border-gray-200">
                               {checkpoint.notes}
                             </p>
                           )}
@@ -216,8 +234,8 @@ const ShiftReport = () => {
 
               {/* Incidents */}
               {shift.incidents && shift.incidents.length > 0 && (
-                <div className="bg-white p-6 rounded-xl border border-warning/20 shadow-sm">
-                  <h3 className="text-2xl font-bold mb-6 text-warning flex items-center gap-2">
+                <div className="bg-white p-6 rounded-xl border-2 border-orange-300 shadow-sm page-break-inside-avoid">
+                  <h3 className="text-2xl font-bold mb-6 text-orange-700 flex items-center gap-2">
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                     </svg>
@@ -225,24 +243,24 @@ const ShiftReport = () => {
                   </h3>
                   <div className="space-y-4">
                     {shift.incidents.map((incident, index) => (
-                      <div key={incident.id} className="p-5 bg-gradient-to-r from-warning/10 to-danger/10 border-l-4 border-warning rounded-xl shadow-sm">
+                      <div key={incident.id} className="incident-item p-5 bg-orange-50 border-l-4 border-orange-500 rounded-xl shadow-sm">
                         <div className="flex items-start justify-between mb-3">
                           <div className="flex items-start gap-3">
-                            <span className="w-8 h-8 rounded-full bg-warning/20 flex items-center justify-center text-warning font-bold text-sm flex-shrink-0">
+                            <span className="w-8 h-8 rounded-full bg-orange-200 flex items-center justify-center text-orange-800 font-bold text-sm flex-shrink-0 border-2 border-orange-400">
                               {index + 1}
                             </span>
-                            <p className="font-bold text-lg text-foreground">{incident.description}</p>
+                            <p className="font-bold text-lg text-gray-900">{incident.description}</p>
                           </div>
                           <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
-                            incident.severity === 'critical' ? 'bg-danger text-white' :
-                            incident.severity === 'high' ? 'bg-warning text-white' :
-                            incident.severity === 'medium' ? 'bg-warning/70 text-white' :
-                            'bg-muted text-foreground'
+                            incident.severity === 'critical' ? 'bg-red-600 text-white' :
+                            incident.severity === 'high' ? 'bg-orange-600 text-white' :
+                            incident.severity === 'medium' ? 'bg-orange-500 text-white' :
+                            'bg-gray-400 text-white'
                           }`}>
                             {incident.severity}
                           </span>
                         </div>
-                        <p className="text-sm text-muted-foreground ml-11">
+                        <p className="text-sm text-gray-700 ml-11">
                           {new Date(incident.timestamp).toLocaleString('fr-FR', {
                             weekday: 'long',
                             year: 'numeric',
@@ -253,7 +271,7 @@ const ShiftReport = () => {
                           })}
                         </p>
                         {incident.actions && (
-                          <p className="text-sm mt-2 ml-11 bg-white/50 p-2 rounded italic">
+                          <p className="text-sm mt-2 ml-11 bg-white p-2 rounded italic border border-gray-200 text-gray-700">
                             Actions: {incident.actions}
                           </p>
                         )}
@@ -264,22 +282,22 @@ const ShiftReport = () => {
               )}
 
               {/* Signature */}
-              <div className="border-t-2 border-primary/20 pt-8 mt-8">
+              <div className="border-t-2 border-gray-300 pt-8 mt-8 page-break-inside-avoid">
                 <div className="grid grid-cols-2 gap-8">
                   <div>
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider mb-3">Signature de l'Agent</p>
+                    <p className="text-sm text-gray-600 uppercase tracking-wider mb-3 font-medium">Signature de l'Agent</p>
                     {shift.signature ? (
-                      <img src={shift.signature} alt="Signature" className="h-24 border-2 border-primary/20 rounded-lg bg-white p-2" />
+                      <img src={shift.signature} alt="Signature" className="h-24 border-2 border-gray-300 rounded-lg bg-white p-2" />
                     ) : (
-                      <div className="h-24 border-2 border-dashed border-muted rounded-lg flex items-center justify-center text-muted-foreground text-sm">
+                      <div className="h-24 border-2 border-dashed border-gray-400 rounded-lg flex items-center justify-center text-gray-500 text-sm">
                         Non signée
                       </div>
                     )}
-                    <p className="text-sm font-medium mt-2">Cherif Bechir</p>
+                    <p className="text-sm font-medium mt-2 text-gray-900">Cherif Bechir</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground uppercase tracking-wider mb-3">Généré le</p>
-                    <p className="font-bold text-lg">
+                    <p className="text-sm text-gray-600 uppercase tracking-wider mb-3 font-medium">Généré le</p>
+                    <p className="font-bold text-lg text-gray-900">
                       {new Date().toLocaleDateString('fr-FR', {
                         weekday: 'long',
                         year: 'numeric',
