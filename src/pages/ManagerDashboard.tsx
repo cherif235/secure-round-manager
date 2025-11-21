@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { FileText, Download, Eye, Search, Filter, LogOut, CheckCircle2, AlertCircle, Mail, MailX, TrendingUp, Users, AlertTriangle } from 'lucide-react';
+import { FileText, Download, Eye, Search, Filter, LogOut, CheckCircle2, AlertCircle, Mail, MailX, TrendingUp, Users, AlertTriangle, RefreshCw } from 'lucide-react';
 import { storage } from '@/lib/storage';
 import { mockReports, mockSites } from '@/lib/mockData';
 import { Report } from '@/types/security';
@@ -20,12 +20,7 @@ const ManagerDashboard = () => {
   const [filterSite, setFilterSite] = useState<string>('all');
   const [filterDate, setFilterDate] = useState<string>('');
 
-  useEffect(() => {
-    if (!currentUser || currentUser.role !== 'manager') {
-      navigate('/');
-      return;
-    }
-
+  const loadReports = () => {
     const completedShifts = storage.getCompletedShifts();
     const completedReports: Report[] = completedShifts.map(shift => {
       const completedCheckpoints = shift.checkpoints.filter(c => c.status === 'completed').length;
@@ -56,6 +51,22 @@ const ManagerDashboard = () => {
     });
 
     setReports([...mockReports, ...completedReports]);
+  };
+
+  useEffect(() => {
+    if (!currentUser || currentUser.role !== 'manager') {
+      navigate('/');
+      return;
+    }
+
+    loadReports();
+
+    // Rafraîchissement automatique toutes les 5 secondes
+    const interval = setInterval(() => {
+      loadReports();
+    }, 5000);
+
+    return () => clearInterval(interval);
   }, [currentUser, navigate]);
 
   if (!currentUser) return null;
@@ -155,15 +166,29 @@ const ManagerDashboard = () => {
             </h1>
             <p className="text-muted-foreground text-lg">Bonjour, {currentUser.name}</p>
           </div>
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={handleLogout}
-            className="hover-lift hover:border-primary/50"
-          >
-            <LogOut className="w-4 h-4 mr-2" />
-            Déconnexion
-          </Button>
+          <div className="flex gap-2">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => {
+                loadReports();
+                toast.success('Données actualisées');
+              }}
+              className="hover-lift hover:border-primary/50"
+            >
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Actualiser
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={handleLogout}
+              className="hover-lift hover:border-primary/50"
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Déconnexion
+            </Button>
+          </div>
         </div>
 
         {/* Stats Cards */}
