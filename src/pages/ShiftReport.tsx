@@ -5,6 +5,7 @@ import { CheckCircle2, ArrowLeft, Download } from 'lucide-react';
 import { storage } from '@/lib/storage';
 import { toast } from 'sonner';
 import logoKgs from '@/assets/logo-kgs.jpg';
+import html2pdf from 'html2pdf.js';
 
 const ShiftReport = () => {
   const navigate = useNavigate();
@@ -29,16 +30,27 @@ const ShiftReport = () => {
   const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
 
   const handleDownloadPDF = () => {
-    toast.success('Téléchargement du rapport PDF...');
-    // En production, générer et télécharger le vrai PDF
-    window.print();
+    const element = document.getElementById('pdf-content');
+    if (!element) return;
+
+    toast.success('Génération du rapport PDF...');
+
+    const opt = {
+      margin: [10, 10, 10, 10] as [number, number, number, number],
+      filename: `Rapport-Ronde-${shift.siteName}-${new Date(shift.date || shift.startTime).toLocaleDateString('fr-FR')}.pdf`,
+      image: { type: 'jpeg' as const, quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true, logging: false },
+      jsPDF: { unit: 'mm' as const, format: 'a4' as const, orientation: 'portrait' as const }
+    };
+
+    html2pdf().set(opt).from(element).save();
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-success/10 via-background to-primary/5 p-4 md:p-8 animate-fade-in print:bg-card print:p-4 print:min-h-0 print:h-auto">
+    <div className="min-h-screen bg-gradient-to-br from-success/10 via-background to-primary/5 p-4 md:p-8 animate-fade-in">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Success Message */}
-        <Card className="border-success/20 bg-gradient-to-r from-success/5 to-success/10 shadow-xl print:hidden">
+        <Card className="border-success/20 bg-gradient-to-r from-success/5 to-success/10 shadow-xl">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
@@ -61,7 +73,7 @@ const ShiftReport = () => {
         </Card>
 
         {/* PDF Report Preview */}
-        <Card className="shadow-2xl border-primary/20 overflow-hidden print:overflow-visible print:shadow-none print:border-0 print:rounded-none print:max-w-none">
+        <Card id="pdf-content" className="shadow-2xl border-primary/20 overflow-hidden bg-white">
           <CardHeader className="border-b bg-gradient-to-r from-primary/10 via-primary/5 to-secondary/10 relative">
             <div className="flex items-center justify-between">
               <div>
@@ -285,7 +297,7 @@ const ShiftReport = () => {
         </Card>
 
         {/* Action Buttons */}
-        <div className="flex justify-center gap-4 print:hidden">
+        <div className="flex justify-center gap-4">
           <Button
             variant="outline"
             onClick={() => navigate(currentUser?.role === 'manager' ? '/manager' : '/dashboard')}
