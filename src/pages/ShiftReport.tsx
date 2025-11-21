@@ -68,8 +68,8 @@ const ShiftReport = () => {
         const pageWidth = pageSize.getWidth();
         const pageHeight = pageSize.getHeight();
 
-        pdf.setTextColor(230, 230, 230);
-        pdf.setFontSize(90);
+        pdf.setTextColor(240, 240, 240);
+        pdf.setFontSize(140);
         pdf.setFont('helvetica', 'bold');
 
         for (let i = 1; i <= totalPages; i++) {
