@@ -39,26 +39,51 @@ const ShiftReport = () => {
       margin: [15, 15, 15, 15] as [number, number, number, number],
       filename: `Rapport-Ronde-${shift.siteName}-${new Date(shift.date || shift.startTime).toLocaleDateString('fr-FR')}.pdf`,
       image: { type: 'jpeg' as const, quality: 0.98 },
-      html2canvas: { 
-        scale: 2, 
-        useCORS: true, 
+      html2canvas: {
+        scale: 2,
+        useCORS: true,
         logging: false,
-        backgroundColor: '#ffffff'
+        backgroundColor: '#ffffff',
       },
-      jsPDF: { 
-        unit: 'mm' as const, 
-        format: 'a4' as const, 
-        orientation: 'portrait' as const 
+      jsPDF: {
+        unit: 'mm' as const,
+        format: 'a4' as const,
+        orientation: 'portrait' as const,
       },
-      pagebreak: { 
+      pagebreak: {
         mode: ['avoid-all', 'css', 'legacy'],
-        avoid: ['.checkpoint-item', '.incident-item', '.summary-card']
-      }
+        avoid: ['.checkpoint-item', '.incident-item', '.summary-card'],
+      },
     };
 
-    html2pdf().set(opt).from(element).save();
-  };
+    // Génération du PDF avec filigrane "K.G.S" sur chaque page
+    // @ts-ignore - html2pdf n'a pas de typage complet
+    const worker: any = html2pdf().set(opt).from(element).toPdf();
 
+    worker
+      .get('pdf')
+      .then((pdf: any) => {
+        const totalPages = pdf.internal.getNumberOfPages();
+        const pageSize = pdf.internal.pageSize;
+        const pageWidth = pageSize.getWidth();
+        const pageHeight = pageSize.getHeight();
+
+        pdf.setTextColor(230, 230, 230);
+        pdf.setFontSize(90);
+        pdf.setFont('helvetica', 'bold');
+
+        for (let i = 1; i <= totalPages; i++) {
+          pdf.setPage(i);
+          pdf.text('K.G.S', pageWidth / 2, pageHeight / 2, {
+            align: 'center',
+            angle: 45,
+          });
+        }
+      })
+      .then(() => {
+        worker.save();
+      });
+  };
   return (
     <div className="min-h-screen bg-gradient-to-br from-success/10 via-background to-primary/5 p-4 md:p-8 animate-fade-in">
       <div className="max-w-4xl mx-auto space-y-6">
