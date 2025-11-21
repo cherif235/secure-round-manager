@@ -239,17 +239,23 @@ const ShiftReport = () => {
                   {shift.checkpoints
                     .filter(cp => cp.status === 'completed')
                     .map((checkpoint, index) => (
-                      <div key={checkpoint.id} className="checkpoint-item p-4 bg-green-50 border-2 border-green-300 mb-3" style={{ padding: '16px', backgroundColor: '#f0fdf4', border: '2px solid #86efac', marginBottom: '12px', borderRadius: '8px' }}>
+                      <div key={checkpoint.id} className="checkpoint-item" style={{ padding: '16px', backgroundColor: '#f0fdf4', border: '2px solid #86efac', marginBottom: '12px', borderRadius: '8px' }}>
                         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                           <tbody>
                             <tr>
-                              <td style={{ width: '40px', verticalAlign: 'top', paddingRight: '16px' }}>
-                                <div style={{ width: '40px', height: '40px', borderRadius: '50%', backgroundColor: '#bbf7d0', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #4ade80', fontSize: '16px', fontWeight: 'bold', color: '#166534' }}>
-                                  {index + 1}
-                                </div>
+                              <td style={{ width: '50px', verticalAlign: 'top', paddingRight: '12px' }}>
+                                <table style={{ width: '40px', height: '40px', borderRadius: '50%', backgroundColor: '#bbf7d0', border: '2px solid #4ade80' }}>
+                                  <tbody>
+                                    <tr>
+                                      <td style={{ textAlign: 'center', verticalAlign: 'middle', fontSize: '18px', fontWeight: 'bold', color: '#166534' }}>
+                                        {index + 1}
+                                      </td>
+                                    </tr>
+                                  </tbody>
+                                </table>
                               </td>
                               <td style={{ verticalAlign: 'top' }}>
-                                <p className="font-bold text-lg text-gray-900" style={{ fontSize: '18px', fontWeight: 'bold', color: '#111827', marginBottom: '8px' }}>
+                                <p style={{ fontSize: '18px', fontWeight: 'bold', color: '#111827', marginBottom: '8px', marginTop: '0' }}>
                                   {checkpoint.name}
                                 </p>
                                 <div style={{ fontSize: '14px', color: '#374151', marginBottom: '4px' }}>
@@ -266,7 +272,7 @@ const ShiftReport = () => {
                                   )}
                                 </div>
                                 {checkpoint.notes && (
-                                  <p style={{ fontSize: '14px', color: '#374151', marginTop: '8px', fontStyle: 'italic', backgroundColor: '#ffffff', padding: '8px', border: '1px solid #e5e7eb', borderRadius: '4px' }}>
+                                  <p style={{ fontSize: '14px', color: '#374151', marginTop: '8px', fontStyle: 'italic', backgroundColor: '#ffffff', padding: '8px', border: '1px solid #e5e7eb', borderRadius: '4px', marginBottom: '0' }}>
                                     {checkpoint.notes}
                                   </p>
                                 )}
@@ -290,20 +296,26 @@ const ShiftReport = () => {
                   </h3>
                   <div className="space-y-4">
                     {shift.incidents.map((incident, index) => (
-                      <div key={incident.id} className="incident-item p-5 bg-orange-50 border-l-4 border-orange-500 mb-3" style={{ padding: '20px', backgroundColor: '#fff7ed', borderLeft: '4px solid #f97316', marginBottom: '12px', borderRadius: '8px' }}>
+                      <div key={incident.id} className="incident-item" style={{ padding: '20px', backgroundColor: '#fff7ed', borderLeft: '4px solid #f97316', marginBottom: '12px', borderRadius: '8px' }}>
                         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                           <tbody>
                             <tr>
-                              <td style={{ width: '32px', verticalAlign: 'top', paddingRight: '12px' }}>
-                                <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#fed7aa', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid #fb923c', fontSize: '14px', fontWeight: 'bold', color: '#9a3412' }}>
-                                  {index + 1}
-                                </div>
+                              <td style={{ width: '45px', verticalAlign: 'top', paddingRight: '12px' }}>
+                                <table style={{ width: '36px', height: '36px', borderRadius: '50%', backgroundColor: '#fed7aa', border: '2px solid #fb923c' }}>
+                                  <tbody>
+                                    <tr>
+                                      <td style={{ textAlign: 'center', verticalAlign: 'middle', fontSize: '16px', fontWeight: 'bold', color: '#9a3412' }}>
+                                        {index + 1}
+                                      </td>
+                                    </tr>
+                                  </tbody>
+                                </table>
                               </td>
-                              <td style={{ verticalAlign: 'top', width: '70%' }}>
-                                <p className="font-bold text-lg text-gray-900" style={{ fontSize: '18px', fontWeight: 'bold', color: '#111827', marginBottom: '8px' }}>
+                              <td style={{ verticalAlign: 'top', paddingRight: '12px' }}>
+                                <p style={{ fontSize: '18px', fontWeight: 'bold', color: '#111827', marginBottom: '8px', marginTop: '0' }}>
                                   {incident.description}
                                 </p>
-                                <p style={{ fontSize: '14px', color: '#374151', marginBottom: '4px' }}>
+                                <p style={{ fontSize: '14px', color: '#374151', marginBottom: '4px', marginTop: '0' }}>
                                   {new Date(incident.timestamp).toLocaleString('fr-FR', {
                                     weekday: 'long',
                                     year: 'numeric',
@@ -314,23 +326,31 @@ const ShiftReport = () => {
                                   })}
                                 </p>
                                 {incident.actions && (
-                                  <p style={{ fontSize: '14px', marginTop: '8px', backgroundColor: '#ffffff', padding: '8px', fontStyle: 'italic', border: '1px solid #e5e7eb', borderRadius: '4px', color: '#374151' }}>
+                                  <p style={{ fontSize: '14px', marginTop: '8px', backgroundColor: '#ffffff', padding: '8px', fontStyle: 'italic', border: '1px solid #e5e7eb', borderRadius: '4px', color: '#374151', marginBottom: '0' }}>
                                     Actions: {incident.actions}
                                   </p>
                                 )}
                               </td>
-                              <td style={{ verticalAlign: 'top', textAlign: 'right', width: '30%' }}>
-                                <span style={{ 
-                                  padding: '6px 12px', 
-                                  borderRadius: '20px', 
-                                  fontSize: '11px', 
-                                  fontWeight: 'bold', 
-                                  textTransform: 'uppercase',
-                                  backgroundColor: incident.severity === 'critical' ? '#dc2626' : incident.severity === 'high' ? '#ea580c' : incident.severity === 'medium' ? '#f97316' : '#9ca3af',
-                                  color: '#ffffff'
-                                }}>
-                                  {incident.severity}
-                                </span>
+                              <td style={{ verticalAlign: 'top', textAlign: 'right', width: '100px', paddingLeft: '12px' }}>
+                                <table style={{ marginLeft: 'auto' }}>
+                                  <tbody>
+                                    <tr>
+                                      <td style={{ 
+                                        padding: '8px 14px', 
+                                        borderRadius: '20px', 
+                                        fontSize: '12px', 
+                                        fontWeight: 'bold', 
+                                        textTransform: 'uppercase',
+                                        backgroundColor: incident.severity === 'critical' ? '#dc2626' : incident.severity === 'high' ? '#ea580c' : incident.severity === 'medium' ? '#f97316' : '#9ca3af',
+                                        color: '#ffffff',
+                                        whiteSpace: 'nowrap',
+                                        textAlign: 'center'
+                                      }}>
+                                        {incident.severity}
+                                      </td>
+                                    </tr>
+                                  </tbody>
+                                </table>
                               </td>
                             </tr>
                           </tbody>
