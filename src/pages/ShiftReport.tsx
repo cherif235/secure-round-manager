@@ -59,7 +59,7 @@ const ShiftReport = () => {
     toast.success('Génération du rapport PDF...');
 
     const opt = {
-      margin: [15, 15, 15, 15] as [number, number, number, number],
+      margin: [10, 10, 10, 10] as [number, number, number, number],
       filename: `Rapport-Ronde-${shift.siteName}-${new Date(shift.date || shift.startTime).toLocaleDateString('fr-FR')}.pdf`,
       image: { type: 'jpeg' as const, quality: 0.98 },
       html2canvas: {
@@ -75,7 +75,7 @@ const ShiftReport = () => {
       },
       pagebreak: {
         mode: ['avoid-all', 'css', 'legacy'],
-        avoid: ['.checkpoint-item', '.incident-item', '.summary-card'],
+        avoid: ['.checkpoint-item', '.incident-item', '.summary-card', '.shift-details'],
       },
     };
 
@@ -123,44 +123,43 @@ const ShiftReport = () => {
               </div>
             </div>
           </CardHeader>
-          <CardContent className="p-8 bg-white relative z-10">
+          <CardContent className="p-6 bg-white relative z-10">
             {/* Mock PDF Content */}
-            <div className="space-y-8 text-foreground">
+            <div className="space-y-4 text-foreground">
               {/* Header */}
-              <div className="text-center border-b-2 border-gray-300 pb-6">
-                <h1 className="text-4xl font-bold text-gray-900 mb-3">
+              <div className="text-center border-b-2 border-gray-300 pb-4">
+                <h1 className="text-3xl font-bold text-gray-900 mb-2">
                   KGS
                 </h1>
-                <p className="text-xl text-gray-700 font-medium">Rapport de Ronde de Sécurité</p>
-                <p className="text-sm text-gray-600 mt-2">Document confidentiel - Usage interne uniquement</p>
+                <p className="text-lg text-gray-700 font-medium">Rapport de Ronde de Sécurité</p>
+                <p className="text-xs text-gray-600 mt-1">Document confidentiel - Usage interne uniquement</p>
               </div>
 
               {/* Shift Details */}
-              <div className="bg-gray-50 p-6 rounded-xl border-2 border-gray-300 page-break-inside-avoid">
-                <h2 className="text-xl font-bold mb-4 text-gray-900">Informations de la Ronde</h2>
-                 <div className="grid grid-cols-2 gap-6">
-                  <div className="space-y-1">
-                    <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Agent de Sécurité</p>
-                    <p className="font-bold text-lg text-gray-900">Abdoulaye Youssouf</p>
+              <div className="shift-details bg-gray-50 p-4 rounded-lg border-2 border-gray-300 page-break-inside-avoid">
+                <h2 className="text-lg font-bold mb-3 text-gray-900">Informations de la Ronde</h2>
+                 <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-0.5">
+                    <p className="text-xs text-gray-600 uppercase tracking-wider font-medium">Agent de Sécurité</p>
+                    <p className="font-bold text-base text-gray-900">Abdoulaye Youssouf</p>
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Site d'Intervention</p>
-                    <p className="font-bold text-lg text-gray-900">{shift.siteName}</p>
+                  <div className="space-y-0.5">
+                    <p className="text-xs text-gray-600 uppercase tracking-wider font-medium">Site d'Intervention</p>
+                    <p className="font-bold text-base text-gray-900">{shift.siteName}</p>
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Date</p>
-                    <p className="font-bold text-gray-900">
+                  <div className="space-y-0.5">
+                    <p className="text-xs text-gray-600 uppercase tracking-wider font-medium">Date</p>
+                    <p className="font-bold text-sm text-gray-900">
                       {new Date(shift.date || shift.startTime).toLocaleDateString('fr-FR', {
-                        weekday: 'long',
                         year: 'numeric',
                         month: 'long',
                         day: 'numeric',
                       })}
                     </p>
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Heure de Départ</p>
-                    <p className="font-bold text-gray-900">
+                  <div className="space-y-0.5">
+                    <p className="text-xs text-gray-600 uppercase tracking-wider font-medium">Heure de Départ</p>
+                    <p className="font-bold text-sm text-gray-900">
                       {startTime
                         ? startTime.toLocaleTimeString('fr-FR', {
                             hour: '2-digit',
@@ -169,9 +168,9 @@ const ShiftReport = () => {
                         : 'Non définie'}
                     </p>
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Heure de Fin</p>
-                    <p className="font-bold text-gray-900">
+                  <div className="space-y-0.5">
+                    <p className="text-xs text-gray-600 uppercase tracking-wider font-medium">Heure de Fin</p>
+                    <p className="font-bold text-sm text-gray-900">
                       {endTime
                         ? endTime.toLocaleTimeString('fr-FR', {
                             hour: '2-digit',
@@ -180,15 +179,15 @@ const ShiftReport = () => {
                         : 'Non définie'}
                     </p>
                   </div>
-                  <div className="space-y-1">
-                    <p className="text-sm text-gray-600 uppercase tracking-wider font-medium">Durée Totale</p>
-                    <p className="font-bold text-gray-900">
+                  <div className="space-y-0.5">
+                    <p className="text-xs text-gray-600 uppercase tracking-wider font-medium">Durée Totale</p>
+                    <p className="font-bold text-sm text-gray-900">
                       {hours}h {minutes}min
                     </p>
                   </div>
                 </div>
-                <div className="mt-6 pt-4 border-t border-gray-200">
-                  <p className="text-sm text-gray-600">
+                <div className="mt-3 pt-3 border-t border-gray-200">
+                  <p className="text-xs text-gray-600">
                     Responsable de la sécurité :{' '}
                     <span className="font-semibold text-gray-900">Cherif Bechir</span>
                   </p>
@@ -200,27 +199,27 @@ const ShiftReport = () => {
                 <table className="w-full border-collapse" style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <tbody>
                     <tr>
-                      <td className="p-6 text-center border-2 border-blue-300" style={{ width: '33.33%', padding: '24px', textAlign: 'center', backgroundColor: '#eff6ff', border: '2px solid #93c5fd' }}>
-                        <p className="text-4xl font-bold text-blue-700 mb-2" style={{ fontSize: '36px', fontWeight: 'bold', color: '#1d4ed8', marginBottom: '8px' }}>
+                      <td className="p-4 text-center border-2 border-blue-300" style={{ width: '33.33%', padding: '16px', textAlign: 'center', backgroundColor: '#eff6ff', border: '2px solid #93c5fd' }}>
+                        <p className="text-3xl font-bold text-blue-700 mb-1" style={{ fontSize: '28px', fontWeight: 'bold', color: '#1d4ed8', marginBottom: '4px' }}>
                           {completedCheckpoints}/{shift.checkpoints.length}
                         </p>
-                        <p className="text-sm text-gray-700 font-medium uppercase" style={{ fontSize: '12px', color: '#374151', fontWeight: '600', textTransform: 'uppercase' }}>
+                        <p className="text-xs text-gray-700 font-medium uppercase" style={{ fontSize: '11px', color: '#374151', fontWeight: '600', textTransform: 'uppercase' }}>
                           Points de Contrôle
                         </p>
                       </td>
-                      <td className="p-6 text-center border-2 border-orange-300" style={{ width: '33.33%', padding: '24px', textAlign: 'center', backgroundColor: '#fff7ed', border: '2px solid #fdba74' }}>
-                        <p className="text-4xl font-bold text-orange-700 mb-2" style={{ fontSize: '36px', fontWeight: 'bold', color: '#c2410c', marginBottom: '8px' }}>
+                      <td className="p-4 text-center border-2 border-orange-300" style={{ width: '33.33%', padding: '16px', textAlign: 'center', backgroundColor: '#fff7ed', border: '2px solid #fdba74' }}>
+                        <p className="text-3xl font-bold text-orange-700 mb-1" style={{ fontSize: '28px', fontWeight: 'bold', color: '#c2410c', marginBottom: '4px' }}>
                           {shift.incidents?.length || 0}
                         </p>
-                        <p className="text-sm text-gray-700 font-medium uppercase" style={{ fontSize: '12px', color: '#374151', fontWeight: '600', textTransform: 'uppercase' }}>
+                        <p className="text-xs text-gray-700 font-medium uppercase" style={{ fontSize: '11px', color: '#374151', fontWeight: '600', textTransform: 'uppercase' }}>
                           Incidents Signalés
                         </p>
                       </td>
-                      <td className="p-6 text-center border-2 border-green-300" style={{ width: '33.33%', padding: '24px', textAlign: 'center', backgroundColor: '#f0fdf4', border: '2px solid #86efac' }}>
-                        <p className="text-4xl font-bold text-green-700 mb-2" style={{ fontSize: '36px', fontWeight: 'bold', color: '#15803d', marginBottom: '8px' }}>
+                      <td className="p-4 text-center border-2 border-green-300" style={{ width: '33.33%', padding: '16px', textAlign: 'center', backgroundColor: '#f0fdf4', border: '2px solid #86efac' }}>
+                        <p className="text-3xl font-bold text-green-700 mb-1" style={{ fontSize: '28px', fontWeight: 'bold', color: '#15803d', marginBottom: '4px' }}>
                           {hours}h {minutes}min
                         </p>
-                        <p className="text-sm text-gray-700 font-medium uppercase" style={{ fontSize: '12px', color: '#374151', fontWeight: '600', textTransform: 'uppercase' }}>
+                        <p className="text-xs text-gray-700 font-medium uppercase" style={{ fontSize: '11px', color: '#374151', fontWeight: '600', textTransform: 'uppercase' }}>
                           Durée Totale
                         </p>
                       </td>
@@ -230,12 +229,12 @@ const ShiftReport = () => {
               </div>
 
               {/* Checkpoints */}
-              <div className="bg-white p-6 rounded-xl border-2 border-gray-300 shadow-sm page-break-inside-avoid">
-                <h3 className="text-2xl font-bold mb-6 text-gray-900 flex items-center gap-2">
-                  <CheckCircle2 className="w-6 h-6 text-green-600" />
+              <div className="bg-white p-4 rounded-lg border-2 border-gray-300 shadow-sm page-break-inside-avoid">
+                <h3 className="text-lg font-bold mb-3 text-gray-900 flex items-center gap-2">
+                  <CheckCircle2 className="w-5 h-5 text-green-600" />
                   Points de Contrôle Validés
                 </h3>
-                <div className="space-y-4">
+                <div className="space-y-2">
                   {shift.checkpoints
                     .filter(cp => cp.status === 'completed')
                     .map((checkpoint, index) => (
@@ -243,11 +242,11 @@ const ShiftReport = () => {
                         key={checkpoint.id}
                         className="checkpoint-item"
                         style={{
-                          padding: '16px',
+                          padding: '12px',
                           backgroundColor: '#f0fdf4',
                           border: '2px solid #86efac',
-                          marginBottom: '12px',
-                          borderRadius: '8px',
+                          marginBottom: '8px',
+                          borderRadius: '6px',
                         }}
                       >
                         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -255,10 +254,10 @@ const ShiftReport = () => {
                             <tr>
                               <td
                                 style={{
-                                  width: '30px',
+                                  width: '25px',
                                   verticalAlign: 'top',
-                                  paddingRight: '12px',
-                                  fontSize: '16px',
+                                  paddingRight: '8px',
+                                  fontSize: '14px',
                                   fontWeight: 'bold',
                                   color: '#166534',
                                 }}
@@ -268,10 +267,10 @@ const ShiftReport = () => {
                               <td style={{ verticalAlign: 'top' }}>
                                 <p
                                   style={{
-                                    fontSize: '18px',
+                                    fontSize: '15px',
                                     fontWeight: 'bold',
                                     color: '#111827',
-                                    marginBottom: '8px',
+                                    marginBottom: '4px',
                                     marginTop: '0',
                                   }}
                                 >
@@ -279,9 +278,9 @@ const ShiftReport = () => {
                                 </p>
                                 <div
                                   style={{
-                                    fontSize: '14px',
+                                    fontSize: '12px',
                                     color: '#374151',
-                                    marginBottom: '4px',
+                                    marginBottom: '2px',
                                   }}
                                 >
                                   <span style={{ fontWeight: '600' }}>Heure: </span>
@@ -300,12 +299,12 @@ const ShiftReport = () => {
                                 {checkpoint.notes && (
                                   <p
                                     style={{
-                                      fontSize: '14px',
+                                      fontSize: '12px',
                                       color: '#374151',
-                                      marginTop: '8px',
+                                      marginTop: '6px',
                                       fontStyle: 'italic',
                                       backgroundColor: '#ffffff',
-                                      padding: '8px',
+                                      padding: '6px',
                                       border: '1px solid #e5e7eb',
                                       borderRadius: '4px',
                                       marginBottom: '0',
@@ -317,28 +316,28 @@ const ShiftReport = () => {
                                 {checkpoint.photo && (
                                   <div
                                     style={{
-                                      marginTop: '16px',
-                                      paddingTop: '12px',
+                                      marginTop: '10px',
+                                      paddingTop: '8px',
                                       borderTop: '1px solid #e5e7eb',
                                     }}
                                   >
                                     <div
                                       style={{
                                         border: '2px solid #d1d5db',
-                                        borderRadius: '8px',
+                                        borderRadius: '6px',
                                         overflow: 'hidden',
                                         backgroundColor: '#ffffff',
-                                        width: '200px',
-                                        height: '200px',
-                                        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+                                        width: '180px',
+                                        height: '180px',
+                                        boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)',
                                       }}
                                     >
                                       <img
                                         src={checkpoint.photo}
                                         alt={`Photo ${checkpoint.name}`}
                                         style={{
-                                          width: '200px',
-                                          height: '200px',
+                                          width: '180px',
+                                          height: '180px',
                                           objectFit: 'cover',
                                           display: 'block',
                                         }}
@@ -357,24 +356,24 @@ const ShiftReport = () => {
 
               {/* Incidents */}
               {shift.incidents && shift.incidents.length > 0 && (
-                <div className="bg-white p-6 rounded-xl border-2 border-orange-300 shadow-sm page-break-inside-avoid">
-                  <h3 className="text-2xl font-bold mb-6 text-orange-700 flex items-center gap-2">
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="bg-white p-4 rounded-lg border-2 border-orange-300 shadow-sm page-break-inside-avoid">
+                  <h3 className="text-lg font-bold mb-3 text-orange-700 flex items-center gap-2">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                     </svg>
                     Incidents Signalés
                   </h3>
-                  <div className="space-y-4">
+                  <div className="space-y-2">
                     {shift.incidents.map((incident, index) => (
                       <div
                         key={incident.id}
                         className="incident-item"
                         style={{
-                          padding: '20px',
+                          padding: '12px',
                           backgroundColor: '#fff7ed',
-                          borderLeft: '4px solid #f97316',
-                          marginBottom: '12px',
-                          borderRadius: '8px',
+                          borderLeft: '3px solid #f97316',
+                          marginBottom: '8px',
+                          borderRadius: '6px',
                         }}
                       >
                         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -382,23 +381,23 @@ const ShiftReport = () => {
                             <tr>
                               <td
                                 style={{
-                                  width: '30px',
+                                  width: '25px',
                                   verticalAlign: 'top',
-                                  paddingRight: '12px',
-                                  fontSize: '16px',
+                                  paddingRight: '8px',
+                                  fontSize: '14px',
                                   fontWeight: 'bold',
                                   color: '#9a3412',
                                 }}
                               >
                                 {index + 1}.
                               </td>
-                              <td style={{ verticalAlign: 'top', paddingRight: '12px' }}>
+                              <td style={{ verticalAlign: 'top', paddingRight: '8px' }}>
                                 <p
                                   style={{
-                                    fontSize: '18px',
+                                    fontSize: '15px',
                                     fontWeight: 'bold',
                                     color: '#111827',
-                                    marginBottom: '8px',
+                                    marginBottom: '4px',
                                     marginTop: '0',
                                   }}
                                 >
@@ -406,16 +405,15 @@ const ShiftReport = () => {
                                 </p>
                                 <p
                                   style={{
-                                    fontSize: '14px',
+                                    fontSize: '11px',
                                     color: '#374151',
-                                    marginBottom: '4px',
+                                    marginBottom: '2px',
                                     marginTop: '0',
                                   }}
                                 >
                                   {new Date(incident.timestamp).toLocaleString('fr-FR', {
-                                    weekday: 'long',
                                     year: 'numeric',
-                                    month: 'long',
+                                    month: 'short',
                                     day: 'numeric',
                                     hour: '2-digit',
                                     minute: '2-digit',
@@ -424,10 +422,10 @@ const ShiftReport = () => {
                                 {incident.actions && (
                                   <p
                                     style={{
-                                      fontSize: '14px',
-                                      marginTop: '8px',
+                                      fontSize: '12px',
+                                      marginTop: '6px',
                                       backgroundColor: '#ffffff',
-                                      padding: '8px',
+                                      padding: '6px',
                                       fontStyle: 'italic',
                                       border: '1px solid #e5e7eb',
                                       borderRadius: '4px',
@@ -443,8 +441,8 @@ const ShiftReport = () => {
                                 style={{
                                   verticalAlign: 'top',
                                   textAlign: 'right',
-                                  width: '100px',
-                                  paddingLeft: '12px',
+                                  width: '80px',
+                                  paddingLeft: '8px',
                                 }}
                               >
                                 <table style={{ marginLeft: 'auto' }}>
@@ -452,9 +450,9 @@ const ShiftReport = () => {
                                     <tr>
                                       <td
                                         style={{
-                                          padding: '8px 14px',
-                                          borderRadius: '20px',
-                                          fontSize: '12px',
+                                          padding: '4px 10px',
+                                          borderRadius: '12px',
+                                          fontSize: '10px',
                                           fontWeight: 'bold',
                                           textTransform: 'uppercase',
                                           backgroundColor:
@@ -482,8 +480,8 @@ const ShiftReport = () => {
                                 <td colSpan={3}>
                                   <div
                                     style={{
-                                      marginTop: '16px',
-                                      paddingTop: '16px',
+                                      marginTop: '10px',
+                                      paddingTop: '10px',
                                       borderTop: '1px solid #fed7aa',
                                     }}
                                   >
@@ -491,7 +489,7 @@ const ShiftReport = () => {
                                       style={{
                                         display: 'flex',
                                         flexWrap: 'wrap',
-                                        gap: '12px',
+                                        gap: '8px',
                                       }}
                                     >
                                       {incident.photos.map((photo, photoIndex) => (
@@ -499,12 +497,12 @@ const ShiftReport = () => {
                                           key={photoIndex}
                                           style={{
                                             border: '2px solid #d1d5db',
-                                            borderRadius: '8px',
+                                            borderRadius: '6px',
                                             overflow: 'hidden',
                                             backgroundColor: '#ffffff',
-                                            width: '180px',
-                                            height: '180px',
-                                            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+                                            width: '160px',
+                                            height: '160px',
+                                            boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)',
                                             flexShrink: 0,
                                           }}
                                         >
@@ -512,8 +510,8 @@ const ShiftReport = () => {
                                             src={photo}
                                             alt={`Photo incident ${photoIndex + 1}`}
                                             style={{
-                                              width: '180px',
-                                              height: '180px',
+                                              width: '160px',
+                                              height: '160px',
                                               objectFit: 'cover',
                                               display: 'block',
                                             }}
@@ -534,29 +532,28 @@ const ShiftReport = () => {
               )}
 
               {/* Signature */}
-              <div className="border-t-2 border-gray-300 pt-8 mt-8 page-break-inside-avoid">
-                <div className="grid grid-cols-2 gap-8">
+              <div className="border-t-2 border-gray-300 pt-4 mt-4 page-break-inside-avoid">
+                <div className="grid grid-cols-2 gap-6">
                   <div>
-                    <p className="text-sm text-gray-600 uppercase tracking-wider mb-3 font-medium">Signature de l'Agent</p>
+                    <p className="text-xs text-gray-600 uppercase tracking-wider mb-2 font-medium">Signature de l'Agent</p>
                     {shift.signature ? (
-                      <div className="space-y-2">
-                        <img src={shift.signature} alt="Signature" className="h-32 border-2 border-gray-300 rounded-lg bg-white p-2" />
-                        <p className="text-sm font-bold text-gray-900">Abdoulaye Youssouf</p>
+                      <div className="space-y-1">
+                        <img src={shift.signature} alt="Signature" className="h-24 border-2 border-gray-300 rounded-lg bg-white p-2" />
+                        <p className="text-xs font-bold text-gray-900">Abdoulaye Youssouf</p>
                       </div>
                     ) : (
                       <div>
-                        <div className="h-32 border-2 border-dashed border-gray-400 rounded-lg flex items-center justify-center text-gray-500 text-sm mb-2">
+                        <div className="h-24 border-2 border-dashed border-gray-400 rounded-lg flex items-center justify-center text-gray-500 text-xs mb-1">
                           Non signée
                         </div>
-                        <p className="text-sm font-bold text-gray-900">Abdoulaye Youssouf</p>
+                        <p className="text-xs font-bold text-gray-900">Abdoulaye Youssouf</p>
                       </div>
                     )}
                   </div>
                   <div>
-                    <p className="text-sm text-gray-600 uppercase tracking-wider mb-3 font-medium">Généré le</p>
-                    <p className="font-bold text-lg text-gray-900">
+                    <p className="text-xs text-gray-600 uppercase tracking-wider mb-2 font-medium">Généré le</p>
+                    <p className="font-bold text-sm text-gray-900">
                       {new Date().toLocaleDateString('fr-FR', {
-                        weekday: 'long',
                         year: 'numeric',
                         month: 'long',
                         day: 'numeric',
