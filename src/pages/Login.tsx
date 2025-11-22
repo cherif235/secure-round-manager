@@ -57,7 +57,7 @@ const Login = () => {
             </div>
             <div className="space-y-2">
               <CardTitle className="text-4xl font-display font-bold gradient-text">
-                KGS Security
+                KGS
               </CardTitle>
               <CardDescription className="text-base text-muted-foreground">
                 Gestion des rondes de sécurité
@@ -109,6 +109,18 @@ const Login = () => {
                   <span className="font-medium">Manager:</span> manager@security.com / manager123
                 </p>
               </div>
+            </div>
+
+            <div className="text-center">
+              <Button 
+                type="button"
+                variant="outline" 
+                size="sm"
+                onClick={() => window.location.href = '/documentation'}
+                className="gap-2 hover:bg-primary/10 hover:border-primary/50"
+              >
+                📄 Consulter la documentation complète
+              </Button>
             </div>
           </form>
         </CardContent>
