@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { MapPin, Camera, Check, QrCode, Nfc, ArrowLeft, Upload } from 'lucide-react';
 import { storage } from '@/lib/storage';
 import { toast } from 'sonner';
+import CameraCapture from '@/components/CameraCapture';
 
 const ValidateCheckpoint = () => {
   const navigate = useNavigate();
@@ -15,6 +16,7 @@ const ValidateCheckpoint = () => {
   const [notes, setNotes] = useState('');
   const [photo, setPhoto] = useState<string>('');
   const [gpsValidated, setGpsValidated] = useState(false);
+  const [showCamera, setShowCamera] = useState(false);
 
   const checkpoint = currentShift?.checkpoints.find(c => c.id === checkpointId);
 
@@ -184,22 +186,42 @@ const ValidateCheckpoint = () => {
                     variant="secondary"
                     size="sm"
                     className="absolute top-2 right-2"
-                    onClick={() => setPhoto('')}
+                    type="button"
+                    onClick={() => {
+                      setPhoto('');
+                      setShowCamera(false);
+                    }}
                   >
                     Changer
                   </Button>
                 </div>
+              ) : showCamera ? (
+                <CameraCapture
+                  onCapture={(dataUrl) => setPhoto(dataUrl)}
+                  onClose={() => setShowCamera(false)}
+                />
               ) : (
-                <label className="flex flex-col items-center justify-center h-48 border-2 border-dashed border-border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
-                  <Upload className="w-8 h-8 text-muted-foreground mb-2" />
-                  <span className="text-sm text-muted-foreground">Cliquer pour ajouter une photo</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handlePhotoUpload}
-                  />
-                </label>
+                <>
+                  <label className="flex flex-col items-center justify-center h-48 border-2 border-dashed border-border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
+                    <Upload className="w-8 h-8 text-muted-foreground mb-2" />
+                    <span className="text-sm text-muted-foreground">Cliquer pour ajouter une photo depuis la galerie</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handlePhotoUpload}
+                    />
+                  </label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full mt-2"
+                    onClick={() => setShowCamera(true)}
+                  >
+                    <Camera className="w-4 h-4 mr-2" />
+                    Utiliser la caméra
+                  </Button>
+                </>
               )}
             </div>
           </CardContent>
