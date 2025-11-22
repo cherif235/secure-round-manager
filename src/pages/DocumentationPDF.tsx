@@ -3,7 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Download, ArrowLeft, Shield, MapPin, AlertCircle, CheckCircle2, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import logoKgs from '@/assets/logo-kgs.jpg';
-import heroSecurity from '@/assets/hero-security.jpg';
+import heroKgsProfessional from '@/assets/hero-kgs-professional.jpg';
+import screenshotLogin from '@/assets/screenshot-login.png';
 import screenshotDashboard from '@/assets/screenshot-dashboard.png';
 import screenshotDashboardSites from '@/assets/screenshot-dashboard-sites.png';
 import screenshotCheckpoints from '@/assets/screenshot-checkpoints.png';
@@ -82,7 +83,7 @@ const DocumentationPDF = () => {
                 Par KGS - Experts en Sécurité
               </p>
               <div className="w-full h-64 rounded-xl overflow-hidden shadow-2xl border-4 border-gray-200">
-                <img src={heroSecurity} alt="Sécurité" className="w-full h-full object-cover" />
+                <img src={heroKgsProfessional} alt="Centre de sécurité KGS" className="w-full h-full object-cover" />
               </div>
               <p className="text-sm text-gray-500 italic mt-6">
                 Documentation technique et fonctionnelle - {new Date().toLocaleDateString('fr-FR', {
@@ -203,8 +204,8 @@ const DocumentationPDF = () => {
 
                 <div className="screenshot-container bg-white border-4 border-gray-300 rounded-lg p-2 shadow-lg">
                   <p className="text-xs text-gray-500 mb-2 text-center italic">Capture d'écran de la page de connexion</p>
-                  <div className="w-full h-96 bg-gradient-to-br from-primary-light to-accent-light rounded flex items-center justify-center">
-                    <p className="text-gray-500 text-sm">[Capture d'écran de la page de connexion]</p>
+                  <div className="w-full rounded overflow-hidden">
+                    <img src={screenshotLogin} alt="Page de connexion KGS" className="w-full h-auto" />
                   </div>
                 </div>
               </div>
@@ -530,11 +531,18 @@ const DocumentationPDF = () => {
                   </div>
                 </div>
 
-                <div className="screenshot-container bg-white border-4 border-gray-300 rounded-lg p-2 shadow-lg">
-                  <p className="text-xs text-gray-500 mb-2 text-center italic">Aperçu du rapport PDF généré</p>
-                  <div className="w-full h-96 bg-gradient-to-br from-green-50 to-blue-50 rounded flex items-center justify-center">
-                    <p className="text-gray-500 text-sm">[Aperçu du rapport PDF]</p>
+                <div className="p-6 bg-gradient-to-br from-green-50 via-green-100 to-emerald-100 border-4 border-green-400 rounded-xl shadow-lg">
+                  <div className="flex items-center justify-center gap-4 mb-4">
+                    <div className="text-6xl">📄</div>
+                    <div className="text-6xl animate-bounce">➡️</div>
+                    <div className="text-6xl">✅</div>
                   </div>
+                  <p className="text-xl font-bold text-green-900 text-center mb-2">
+                    Le rapport complet est disponible en PDF séparé
+                  </p>
+                  <p className="text-base text-green-800 text-center">
+                    Consultez le fichier <strong>"Rapport-Ronde-UNICEF-22_11_2025.pdf"</strong> joint à cette documentation pour voir un exemple complet de rapport généré par SecureRounds.
+                  </p>
                 </div>
               </div>
             </div>
