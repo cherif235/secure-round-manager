@@ -136,12 +136,12 @@ const ManagerDashboard = () => {
 
   const getStatusBadge = (status: Report['status']) => {
     return status === 'completed' ? (
-      <Badge className="bg-success-light text-success border-success/30 font-medium">
+      <Badge variant="success" className="shadow-sm">
         <CheckCircle2 className="w-3 h-3 mr-1" />
         Terminé
       </Badge>
     ) : (
-      <Badge className="bg-warning-light text-warning border-warning/30 font-medium">
+      <Badge variant="warning" className="shadow-sm">
         <AlertCircle className="w-3 h-3 mr-1" />
         En attente
       </Badge>
@@ -351,11 +351,14 @@ const ManagerDashboard = () => {
                           {report.checkpointsCompleted}/{report.checkpointsTotal}
                         </span>
                       </TableCell>
-                      <TableCell className="text-center">
-                        <Badge variant={report.incidentsCount > 0 ? 'destructive' : 'outline'} className="font-semibold">
-                          {report.incidentsCount}
-                        </Badge>
-                      </TableCell>
+                       <TableCell className="text-center">
+                         <Badge 
+                           variant={report.incidentsCount > 0 ? 'destructive' : 'ghost'} 
+                           className={`font-bold ${report.incidentsCount > 0 ? 'shadow-sm' : ''}`}
+                         >
+                           {report.incidentsCount}
+                         </Badge>
+                       </TableCell>
                       <TableCell className="text-center">
                         {report.emailSent ? (
                           <Mail className="w-5 h-5 text-success mx-auto" />
@@ -364,28 +367,28 @@ const ManagerDashboard = () => {
                         )}
                       </TableCell>
                       <TableCell>{getStatusBadge(report.status)}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleViewReport(report)}
-                            className="hover:bg-primary-light hover:text-primary transition-colors"
-                          >
-                            <Eye className="w-4 h-4 mr-1" />
-                            Ouvrir
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDownloadPDF(report.id)}
-                            className="hover:bg-success-light hover:text-success transition-colors"
-                          >
-                            <Download className="w-4 h-4 mr-1" />
-                            PDF
-                          </Button>
-                        </div>
-                      </TableCell>
+                       <TableCell className="text-right">
+                         <div className="flex items-center justify-end gap-2">
+                           <Button
+                             variant="ghost"
+                             size="sm"
+                             onClick={() => handleViewReport(report)}
+                             className="hover-lift hover:bg-primary/10 hover:text-primary transition-all"
+                           >
+                             <Eye className="w-4 h-4 mr-1" />
+                             Ouvrir
+                           </Button>
+                           <Button
+                             variant="ghost"
+                             size="sm"
+                             onClick={() => handleDownloadPDF(report.id)}
+                             className="hover-lift hover:bg-success/10 hover:text-success transition-all"
+                           >
+                             <Download className="w-4 h-4 mr-1" />
+                             PDF
+                           </Button>
+                         </div>
+                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

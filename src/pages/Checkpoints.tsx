@@ -53,11 +53,16 @@ const Checkpoints = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-background pb-20">
-      <div className="max-w-4xl mx-auto p-4 space-y-6">
+    <div className="min-h-screen bg-gradient-to-br from-background via-primary-light/10 to-accent-light/10 pb-20 animate-fade-in">
+      <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            onClick={() => navigate('/dashboard')}
+            className="hover-lift hover:bg-primary/5"
+          >
             <ArrowLeft className="w-4 h-4 mr-2" />
             Retour
           </Button>
@@ -65,43 +70,47 @@ const Checkpoints = () => {
         </div>
 
         {/* Progress Card */}
-        <Card className="shadow-lg">
-          <CardContent className="pt-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-xl font-bold">{currentShift.siteName}</h2>
-                <p className="text-sm text-muted-foreground">
+        <Card className="shadow-xl border-primary/20 hover-lift glass-effect-strong animate-scale-in">
+          <CardContent className="pt-6 space-y-5">
+            <div className="flex items-center justify-between flex-wrap gap-4">
+              <div className="space-y-1">
+                <h2 className="text-2xl font-display font-bold gradient-text">{currentShift.siteName}</h2>
+                <p className="text-sm text-muted-foreground flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-primary" />
                   Démarré à {new Date(currentShift.startTime).toLocaleTimeString('fr-FR')}
                 </p>
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-3 glass-effect p-4 rounded-xl">
               <div className="flex items-center justify-between text-sm">
-                <span className="font-medium">Progression</span>
-                <span className="text-muted-foreground">{completedCount} / {totalCount}</span>
+                <span className="font-semibold">Progression des checkpoints</span>
+                <span className="text-primary font-bold">{completedCount} / {totalCount}</span>
               </div>
-              <Progress value={progressPercentage} className="h-3" />
+              <Progress value={progressPercentage} className="h-3 bg-muted" />
+              <p className="text-xs text-muted-foreground text-center">
+                {progressPercentage.toFixed(0)}% complété
+              </p>
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex gap-3 pt-2">
               <Button
                 onClick={() => navigate('/report-incident')}
                 variant="destructive"
-                size="sm"
-                className="flex-1"
+                size="lg"
+                className="flex-1 shadow-md hover:shadow-glow-primary"
               >
-                <AlertCircle className="w-4 h-4 mr-2" />
+                <AlertCircle className="w-5 h-5 mr-2" />
                 Signaler un incident
               </Button>
               {completedCount === totalCount && (
                 <Button
                   onClick={() => navigate('/end-shift')}
-                  className="flex-1 bg-gradient-to-r from-success to-success/80"
-                  size="sm"
+                  className="flex-1 btn-premium shadow-glow-success"
+                  size="lg"
                 >
-                  <Flag className="w-4 h-4 mr-2" />
-                  Terminer
+                  <Flag className="w-5 h-5 mr-2" />
+                  Terminer le shift
                 </Button>
               )}
             </div>
@@ -109,33 +118,44 @@ const Checkpoints = () => {
         </Card>
 
         {/* Checkpoints List */}
-        <div className="space-y-3">
-          <h3 className="text-lg font-semibold px-1">Checkpoints ({totalCount})</h3>
+        <div className="space-y-4">
+          <h3 className="text-xl font-display font-bold gradient-text px-1">
+            Checkpoints ({totalCount})
+          </h3>
           {currentShift.checkpoints.map((checkpoint, index) => (
             <Card
               key={checkpoint.id}
-              className={`cursor-pointer transition-all hover:shadow-md ${
-                checkpoint.status === 'completed' ? 'border-success/30 bg-success/5' : ''
-              }`}
+              className={`cursor-pointer transition-all duration-300 hover-lift ${
+                checkpoint.status === 'completed' 
+                  ? 'border-success/40 bg-gradient-to-br from-success-light/30 to-success-light/10 shadow-md' 
+                  : 'shadow-md hover:shadow-xl hover:border-primary/30'
+              } ${checkpoint.status === 'pending' ? 'animate-pulse-glow' : ''}`}
               onClick={() => checkpoint.status === 'pending' && handleValidateCheckpoint(checkpoint)}
             >
-              <CardContent className="p-4">
+              <CardContent className="p-5">
                 <div className="flex items-start gap-4">
-                  <div className="flex flex-col items-center gap-1">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary">
+                  <div className="flex flex-col items-center gap-2">
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg shadow-md transition-all ${
+                      checkpoint.status === 'completed'
+                        ? 'bg-gradient-to-br from-success to-success-dark text-success-foreground'
+                        : 'bg-gradient-to-br from-primary-light to-primary-light/50 text-primary'
+                    }`}>
                       {index + 1}
                     </div>
                     {checkpoint.distance !== undefined && (
-                      <span className="text-xs text-muted-foreground">{checkpoint.distance}m</span>
+                      <Badge variant="ghost" className="text-xs px-2 py-0.5">
+                        {checkpoint.distance}m
+                      </Badge>
                     )}
                   </div>
 
-                  <div className="flex-1 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h4 className="font-semibold text-foreground">{checkpoint.name}</h4>
+                  <div className="flex-1 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <h4 className="font-bold text-foreground text-lg">{checkpoint.name}</h4>
                         {checkpoint.validatedAt && (
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-sm text-success flex items-center gap-1">
+                            <CheckCircle2 className="w-4 h-4" />
                             Validé à {new Date(checkpoint.validatedAt).toLocaleTimeString('fr-FR')}
                           </p>
                         )}
@@ -146,27 +166,31 @@ const Checkpoints = () => {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                      <div className="flex items-center gap-1">
-                        <MapPin className="w-3 h-3" />
-                        <span>GPS</span>
-                      </div>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge variant="outline" className="text-xs border-primary/30">
+                        <MapPin className="w-3 h-3 mr-1" />
+                        GPS requis
+                      </Badge>
                       {checkpoint.qrCode && (
-                        <Badge variant="outline" className="text-xs">QR Code</Badge>
+                        <Badge variant="outline" className="text-xs border-accent/30 text-accent">
+                          QR Code
+                        </Badge>
                       )}
                       {checkpoint.nfcTag && (
-                        <Badge variant="outline" className="text-xs">NFC</Badge>
+                        <Badge variant="outline" className="text-xs border-accent/30 text-accent">
+                          NFC
+                        </Badge>
                       )}
                       {checkpoint.photoRequired && (
-                        <div className="flex items-center gap-1 text-warning">
-                          <Camera className="w-3 h-3" />
-                          <span>Photo requise</span>
-                        </div>
+                        <Badge variant="warning" className="text-xs">
+                          <Camera className="w-3 h-3 mr-1" />
+                          Photo requise
+                        </Badge>
                       )}
                     </div>
 
                     {checkpoint.notes && (
-                      <p className="text-sm text-muted-foreground bg-muted/50 p-2 rounded">
+                      <p className="text-sm text-muted-foreground glass-effect p-3 rounded-lg">
                         {checkpoint.notes}
                       </p>
                     )}

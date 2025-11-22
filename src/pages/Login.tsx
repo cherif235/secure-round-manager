@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Lock } from 'lucide-react';
+import { Lock, Shield } from 'lucide-react';
 import { storage } from '@/lib/storage';
 import { mockUser, mockManager } from '@/lib/mockData';
 import { toast } from 'sonner';
@@ -48,18 +48,22 @@ const Login = () => {
         />
       </div>
       
-      <Card className="w-full max-w-md shadow-2xl border-primary/20 relative z-10">
-        <CardHeader className="space-y-3 text-center pb-8">
-          <div className="flex justify-center mb-4">
-            <div className="w-32 h-32 rounded-full overflow-hidden shadow-2xl ring-4 ring-primary/40 bg-white p-2">
-              <img src={logoKgs} alt="KGS Logo" className="w-full h-full object-contain" />
+        <Card className="w-full max-w-md glass-effect-strong shadow-2xl border-primary/30 relative z-10 animate-scale-in backdrop-blur-3xl">
+          <CardHeader className="space-y-4 text-center pb-8">
+            <div className="flex justify-center mb-2">
+              <div className="w-32 h-32 rounded-3xl overflow-hidden shadow-2xl ring-4 ring-primary/30 bg-gradient-to-br from-card to-card/90 p-3 animate-float">
+                <img src={logoKgs} alt="KGS Logo" className="w-full h-full object-contain" />
+              </div>
             </div>
-          </div>
-          <CardTitle className="text-3xl font-bold bg-gradient-to-r from-primary to-primary-light bg-clip-text text-transparent">
-            KGS
-          </CardTitle>
-          <CardDescription className="text-base">Gestion des rondes de sécurité</CardDescription>
-        </CardHeader>
+            <div className="space-y-2">
+              <CardTitle className="text-4xl font-display font-bold gradient-text">
+                KGS Security
+              </CardTitle>
+              <CardDescription className="text-base text-muted-foreground">
+                Gestion des rondes de sécurité
+              </CardDescription>
+            </div>
+          </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
@@ -85,16 +89,25 @@ const Login = () => {
               />
             </div>
             
-            <Button type="submit" className="w-full shadow-lg hover-scale" disabled={loading}>
-              <Lock className="w-4 h-4 mr-2" />
-              {loading ? 'Connexion...' : 'Se connecter'}
+            <Button type="submit" className="w-full btn-premium shadow-glow-primary h-12 text-base" size="lg" disabled={loading}>
+              <Lock className="w-5 h-5 mr-2" />
+              {loading ? 'Connexion en cours...' : 'Se connecter'}
             </Button>
 
-            <div className="mt-6 p-4 bg-muted rounded-lg space-y-2 text-sm">
-              <p className="font-semibold text-foreground">Comptes de démo:</p>
-              <div className="space-y-1 text-muted-foreground">
-                <p>👮 Agent: agent@security.com / agent123</p>
-                <p>👔 Manager: manager@security.com / manager123</p>
+            <div className="mt-6 p-5 glass-effect rounded-xl space-y-3 text-sm border border-primary/10">
+              <p className="font-semibold text-foreground flex items-center gap-2">
+                <Shield className="w-4 h-4 text-primary" />
+                Comptes de démonstration
+              </p>
+              <div className="space-y-2 text-muted-foreground pl-6">
+                <p className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-primary animate-pulse-glow" />
+                  <span className="font-medium">Agent:</span> agent@security.com / agent123
+                </p>
+                <p className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-accent animate-pulse-glow" />
+                  <span className="font-medium">Manager:</span> manager@security.com / manager123
+                </p>
               </div>
             </div>
           </form>
