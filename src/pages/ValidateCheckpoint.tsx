@@ -35,10 +35,13 @@ const ValidateCheckpoint = () => {
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    console.log('Photo upload triggered, file:', file);
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
-        setPhoto(reader.result as string);
+        const photoData = reader.result as string;
+        console.log('Photo loaded, length:', photoData?.length);
+        setPhoto(photoData);
         toast.success('Photo ajoutée');
       };
       reader.readAsDataURL(file);
@@ -46,6 +49,8 @@ const ValidateCheckpoint = () => {
   };
 
   const handleValidate = () => {
+    console.log('Validate clicked - GPS:', gpsValidated, 'Photo required:', checkpoint.photoRequired, 'Photo length:', photo.length);
+    
     if (checkpoint.photoRequired && !photo) {
       toast.error('Une photo est requise pour ce checkpoint');
       return;
@@ -217,7 +222,7 @@ const ValidateCheckpoint = () => {
         {/* Validate Button */}
         <Button
           onClick={handleValidate}
-          disabled={!gpsValidated || (checkpoint.photoRequired && !photo)}
+          disabled={!gpsValidated || (checkpoint.photoRequired && photo.length === 0)}
           className="w-full bg-gradient-to-r from-success to-success/80"
           size="lg"
         >
