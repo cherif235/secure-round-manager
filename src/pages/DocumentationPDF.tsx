@@ -4,6 +4,12 @@ import { Download, ArrowLeft, Shield, MapPin, AlertCircle, CheckCircle2, FileTex
 import { useNavigate } from 'react-router-dom';
 import logoKgs from '@/assets/logo-kgs.jpg';
 import heroSecurity from '@/assets/hero-security.jpg';
+import screenshotDashboard from '@/assets/screenshot-dashboard.png';
+import screenshotDashboardSites from '@/assets/screenshot-dashboard-sites.png';
+import screenshotCheckpoints from '@/assets/screenshot-checkpoints.png';
+import screenshotValidation from '@/assets/screenshot-validation.png';
+import screenshotIncident from '@/assets/screenshot-incident.png';
+import screenshotManager from '@/assets/screenshot-manager.png';
 import html2pdf from 'html2pdf.js';
 import { toast } from 'sonner';
 
@@ -263,9 +269,16 @@ const DocumentationPDF = () => {
                 </div>
 
                 <div className="screenshot-container bg-white border-4 border-gray-300 rounded-lg p-2 shadow-lg">
-                  <p className="text-xs text-gray-500 mb-2 text-center italic">Capture du tableau de bord agent</p>
-                  <div className="w-full h-96 bg-gradient-to-br from-green-50 to-blue-50 rounded flex items-center justify-center">
-                    <p className="text-gray-500 text-sm">[Capture du tableau de bord]</p>
+                  <p className="text-xs text-gray-500 mb-2 text-center italic">Capture du tableau de bord agent - Vue initiale</p>
+                  <div className="w-full rounded overflow-hidden">
+                    <img src={screenshotDashboard} alt="Tableau de bord agent" className="w-full h-auto" />
+                  </div>
+                </div>
+
+                <div className="screenshot-container bg-white border-4 border-gray-300 rounded-lg p-2 shadow-lg mt-4">
+                  <p className="text-xs text-gray-500 mb-2 text-center italic">Capture du tableau de bord agent - Sélection du site</p>
+                  <div className="w-full rounded overflow-hidden">
+                    <img src={screenshotDashboardSites} alt="Sélection du site" className="w-full h-auto" />
                   </div>
                 </div>
               </div>
@@ -309,8 +322,8 @@ const DocumentationPDF = () => {
 
                 <div className="screenshot-container bg-white border-4 border-gray-300 rounded-lg p-2 shadow-lg">
                   <p className="text-xs text-gray-500 mb-2 text-center italic">Liste des checkpoints avec progression</p>
-                  <div className="w-full h-96 bg-gradient-to-br from-purple-50 to-pink-50 rounded flex items-center justify-center">
-                    <p className="text-gray-500 text-sm">[Capture de la liste des checkpoints]</p>
+                  <div className="w-full rounded overflow-hidden">
+                    <img src={screenshotCheckpoints} alt="Liste des checkpoints" className="w-full h-auto" />
                   </div>
                 </div>
               </div>
@@ -375,8 +388,8 @@ const DocumentationPDF = () => {
 
                 <div className="screenshot-container bg-white border-4 border-gray-300 rounded-lg p-2 shadow-lg">
                   <p className="text-xs text-gray-500 mb-2 text-center italic">Page de validation d'un checkpoint</p>
-                  <div className="w-full h-96 bg-gradient-to-br from-green-50 to-emerald-50 rounded flex items-center justify-center">
-                    <p className="text-gray-500 text-sm">[Capture de la validation]</p>
+                  <div className="w-full rounded overflow-hidden">
+                    <img src={screenshotValidation} alt="Validation d'un checkpoint" className="w-full h-auto" />
                   </div>
                 </div>
               </div>
@@ -454,8 +467,8 @@ const DocumentationPDF = () => {
 
                 <div className="screenshot-container bg-white border-4 border-gray-300 rounded-lg p-2 shadow-lg">
                   <p className="text-xs text-gray-500 mb-2 text-center italic">Formulaire de signalement d'incident</p>
-                  <div className="w-full h-96 bg-gradient-to-br from-orange-50 to-red-50 rounded flex items-center justify-center">
-                    <p className="text-gray-500 text-sm">[Capture du formulaire incident]</p>
+                  <div className="w-full rounded overflow-hidden">
+                    <img src={screenshotIncident} alt="Formulaire de signalement d'incident" className="w-full h-auto" />
                   </div>
                 </div>
               </div>
@@ -564,8 +577,8 @@ const DocumentationPDF = () => {
 
                 <div className="screenshot-container bg-white border-4 border-gray-300 rounded-lg p-2 shadow-lg">
                   <p className="text-xs text-gray-500 mb-2 text-center italic">Dashboard manager avec liste des shifts</p>
-                  <div className="w-full h-96 bg-gradient-to-br from-purple-50 to-indigo-50 rounded flex items-center justify-center">
-                    <p className="text-gray-500 text-sm">[Capture du dashboard manager]</p>
+                  <div className="w-full rounded overflow-hidden">
+                    <img src={screenshotManager} alt="Dashboard manager" className="w-full h-auto" />
                   </div>
                 </div>
               </div>
