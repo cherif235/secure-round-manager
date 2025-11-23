@@ -40,27 +40,27 @@ const Login = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary via-primary-dark to-secondary p-4 animate-fade-in relative overflow-hidden">
       {/* Logo en fond flou */}
-      <div className="absolute inset-0 flex items-center justify-center opacity-50">
+      <div className="absolute inset-0 flex items-center justify-center opacity-30">
         <img
           src={logoKgs}
           alt="KGS Background"
-          className="w-full h-full object-cover blur-sm"
+          className="w-full h-full object-cover blur-md"
         />
       </div>
       
         <Card className="w-full max-w-md glass-effect-strong shadow-2xl border-primary/30 relative z-10 animate-scale-in backdrop-blur-3xl">
-          <CardHeader className="space-y-4 text-center pb-8">
+          <CardHeader className="space-y-3 text-center pb-6">
             <div className="flex justify-center mb-2">
-              <div className="w-32 h-32 rounded-3xl overflow-hidden shadow-2xl ring-4 ring-primary/30 bg-gradient-to-br from-card to-card/90 p-3 animate-float">
+              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden shadow-xl ring-4 ring-primary/20 bg-gradient-to-br from-card to-card/95 p-2.5 animate-float">
                 <img src={logoKgs} alt="KGS Logo" className="w-full h-full object-contain" />
               </div>
             </div>
-            <div className="space-y-2">
-              <CardTitle className="text-4xl font-display font-bold gradient-text">
-                KGS
+            <div className="space-y-1.5">
+              <CardTitle className="text-3xl sm:text-4xl font-display font-bold gradient-text">
+                KGS Professional
               </CardTitle>
-              <CardDescription className="text-base text-muted-foreground">
-                Gestion des rondes de sécurité
+              <CardDescription className="text-sm sm:text-base text-muted-foreground/90">
+                Solution de gestion des rondes de sécurité
               </CardDescription>
             </div>
           </CardHeader>
@@ -89,23 +89,23 @@ const Login = () => {
               />
             </div>
             
-            <Button type="submit" className="w-full btn-premium shadow-glow-primary h-12 text-base" size="lg" disabled={loading}>
-              <Lock className="w-5 h-5 mr-2" />
-              {loading ? 'Connexion en cours...' : 'Se connecter'}
+            <Button type="submit" className="w-full btn-premium shadow-glow-primary h-11 text-sm sm:text-base font-medium" disabled={loading}>
+              <Lock className="w-4 h-4 mr-2" />
+              {loading ? 'Connexion...' : 'Se connecter'}
             </Button>
 
-            <div className="mt-6 p-5 glass-effect rounded-xl space-y-3 text-sm border border-primary/10">
-              <p className="font-semibold text-foreground flex items-center gap-2">
-                <Shield className="w-4 h-4 text-primary" />
-                Comptes de démonstration
+            <div className="mt-5 p-3 sm:p-4 glass-effect rounded-lg space-y-2 text-xs sm:text-sm border border-primary/10">
+              <p className="font-medium text-foreground/80 flex items-center gap-1.5 text-xs">
+                <Shield className="w-3.5 h-3.5 text-primary/70" />
+                Comptes de test
               </p>
-              <div className="space-y-2 text-muted-foreground pl-6">
-                <p className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-primary animate-pulse-glow" />
+              <div className="space-y-1.5 text-muted-foreground/80 pl-5">
+                <p className="flex items-center gap-2 text-xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary/60" />
                   <span className="font-medium">Agent:</span> agent@security.com / agent123
                 </p>
-                <p className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-accent animate-pulse-glow" />
+                <p className="flex items-center gap-2 text-xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-accent/60" />
                   <span className="font-medium">Manager:</span> manager@security.com / manager123
                 </p>
               </div>
@@ -114,12 +114,12 @@ const Login = () => {
             <div className="text-center">
               <Button 
                 type="button"
-                variant="outline" 
+                variant="ghost" 
                 size="sm"
                 onClick={() => window.location.href = '/documentation'}
-                className="gap-2 hover:bg-primary/10 hover:border-primary/50"
+                className="text-xs sm:text-sm gap-1.5 hover:bg-primary/5 text-muted-foreground/80 h-8"
               >
-                📄 Consulter la documentation complète
+                📄 Documentation
               </Button>
             </div>
           </form>
