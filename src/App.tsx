@@ -13,6 +13,7 @@ import ShiftReport from "./pages/ShiftReport";
 import ManagerDashboard from "./pages/ManagerDashboard";
 import NotFound from "./pages/NotFound";
 import DocumentationPDF from "./pages/DocumentationPDF";
+import DevisPDF from "./pages/DevisPDF";
 
 const queryClient = new QueryClient();
 
@@ -32,6 +33,7 @@ const App = () => (
           <Route path="/shift-report" element={<ShiftReport />} />
           <Route path="/manager" element={<ManagerDashboard />} />
           <Route path="/documentation" element={<DocumentationPDF />} />
+          <Route path="/devis" element={<DevisPDF />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
