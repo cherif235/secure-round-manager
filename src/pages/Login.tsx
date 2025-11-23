@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Lock, Shield } from 'lucide-react';
+import { Lock, Shield, FileText } from 'lucide-react';
 import { storage } from '@/lib/storage';
 import { mockUser, mockManager } from '@/lib/mockData';
 import { toast } from 'sonner';
@@ -89,34 +89,49 @@ const Login = () => {
               />
             </div>
             
-            <Button type="submit" className="w-full btn-premium shadow-glow-primary h-11 text-sm sm:text-base font-medium" disabled={loading}>
+            <Button
+              type="submit"
+              className="w-full sm:w-auto mx-auto btn-premium shadow-glow-primary h-10 text-sm font-semibold px-6 sm:px-8"
+              disabled={loading}
+            >
               <Lock className="w-4 h-4 mr-2" />
               {loading ? 'Connexion...' : 'Se connecter'}
             </Button>
 
-            <div className="mt-5 p-3 sm:p-4 glass-effect rounded-lg space-y-2 text-xs sm:text-sm border border-primary/10">
-              <p className="font-medium text-foreground/80 flex items-center gap-1.5 text-xs">
+            <div className="hidden sm:block mt-4 p-3 glass-effect rounded-lg space-y-1.5 text-xs border border-primary/10 opacity-80">
+              <p className="font-medium text-foreground/80 flex items-center gap-1.5 text-[11px]">
                 <Shield className="w-3.5 h-3.5 text-primary/70" />
                 Comptes de test
               </p>
               <div className="space-y-1.5 text-muted-foreground/80 pl-5">
-                <p className="flex items-center gap-2 text-xs">
+                <p className="flex items-center gap-2 text-[11px]">
                   <span className="w-1.5 h-1.5 rounded-full bg-primary/60" />
                   <span className="font-medium">Agent:</span> agent@security.com / agent123
                 </p>
-                <p className="flex items-center gap-2 text-xs">
+                <p className="flex items-center gap-2 text-[11px]">
                   <span className="w-1.5 h-1.5 rounded-full bg-accent/60" />
                   <span className="font-medium">Manager:</span> manager@security.com / manager123
                 </p>
               </div>
             </div>
 
-            <div className="text-center">
-              <Button 
+            <div className="mt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
+              <Button
                 type="button"
-                variant="ghost" 
+                variant="outline"
                 size="sm"
-                onClick={() => window.location.href = '/documentation'}
+                onClick={() => navigate('/devis')}
+                className="text-xs sm:text-sm gap-1.5 h-8 px-3 sm:px-4 hover-lift"
+              >
+                <FileText className="w-3 h-3" />
+                Voir le devis
+              </Button>
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate('/documentation')}
                 className="text-xs sm:text-sm gap-1.5 hover:bg-primary/5 text-muted-foreground/80 h-8"
               >
                 📄 Documentation
