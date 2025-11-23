@@ -83,10 +83,10 @@ const DocumentationPDF = () => {
                 SecureRounds
               </h1>
               <h2 className="text-xl md:text-3xl font-semibold text-gray-800 mb-2">
-                Solution Numérique de Gestion des Rondes de Sécurité
+                Solution Digitale pour la Gestion des Rondes de Sécurité
               </h2>
               <p className="text-xl text-gray-600 mb-6">
-                Par KGS - Experts en Sécurité
+                Proposition de Maquette pour KGS Professional
               </p>
               <div className="w-full h-48 rounded-xl overflow-hidden shadow-2xl border-4 border-gray-200 no-break">
                 <img src={heroKgsProfessional} alt="Centre de sécurité KGS" className="w-full h-full object-cover" />
@@ -107,10 +107,13 @@ const DocumentationPDF = () => {
               </h2>
               <div className="space-y-3 text-sm leading-relaxed">
                 <p>
-                  <strong className="text-primary">SecureRounds</strong> est une application web et mobile révolutionnaire conçue par <strong>KGS</strong> pour transformer la gestion des rondes de sécurité. Cette solution digitale de pointe permet aux agents de sécurité et aux responsables de site de bénéficier d'un système complet, moderne et performant.
+                  <strong className="text-primary">SecureRounds</strong> est une maquette d'application web et mobile développée pour <strong>KGS Professional</strong>, entreprise leader en sécurité intervenant auprès d'organisations comme le PNUD, PAM, et UNICEF. Cette solution digitale vise à transformer la gestion des rondes de sécurité en offrant aux agents et responsables un système complet, moderne et performant.
                 </p>
                 <p>
-                  Notre plateforme se distingue par son <strong className="text-primary">interface intuitive</strong>, ses <strong className="text-primary">fonctionnalités avancées</strong> et sa <strong className="text-primary">fiabilité exceptionnelle</strong>. Chaque aspect a été pensé pour optimiser le travail quotidien des équipes de sécurité.
+                  Ce prototype se distingue par son <strong className="text-primary">interface intuitive</strong>, ses <strong className="text-primary">fonctionnalités avancées</strong> et sa <strong className="text-primary">traçabilité complète</strong>. Chaque aspect a été pensé pour optimiser le travail quotidien des équipes de sécurité KGS et garantir une documentation rigoureuse de toutes les interventions.
+                </p>
+                <p>
+                  <strong className="text-primary">Objectif du projet :</strong> Proposer à KGS une solution clé en main qui simplifie les rondes, assure la traçabilité totale des interventions, et génère automatiquement des rapports professionnels, réduisant ainsi la charge administrative tout en augmentant la qualité du service.
                 </p>
               </div>
             </div>
@@ -118,43 +121,43 @@ const DocumentationPDF = () => {
             {/* Valeurs et Avantages */}
             <div className="section-card no-break space-y-3">
               <h2 className="text-2xl font-bold text-primary border-b-2 border-primary/30 pb-2">
-                Valeurs et Avantages Clés
+                Bénéfices pour KGS Professional
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="p-3 bg-gradient-to-br from-blue-50 to-blue-100 border-2 border-blue-300 rounded-lg no-break">
                   <div className="flex items-center gap-2 mb-1.5">
                     <Shield className="w-5 h-5 text-blue-700" />
-                    <h3 className="font-bold text-base text-blue-900">Traçabilité Totale</h3>
+                    <h3 className="font-bold text-base text-blue-900">Traçabilité Complète</h3>
                   </div>
                   <p className="text-xs text-gray-700">
-                    Chaque action est horodatée et géolocalisée avec précision. Validation GPS automatique pour une traçabilité complète.
+                    Toutes les interventions des agents KGS sont horodatées et géolocalisées automatiquement. Preuve irréfutable pour vos clients (PNUD, PAM, UNICEF, etc.).
                   </p>
                 </div>
                 <div className="p-3 bg-gradient-to-br from-green-50 to-green-100 border-2 border-green-300 rounded-lg no-break">
                   <div className="flex items-center gap-2 mb-1.5">
                     <CheckCircle2 className="w-5 h-5 text-green-700" />
-                    <h3 className="font-bold text-base text-green-900">Efficacité Optimale</h3>
+                    <h3 className="font-bold text-base text-green-900">Gain de Temps Majeur</h3>
                   </div>
                   <p className="text-xs text-gray-700">
-                    Interface mobile intuitive permettant de réaliser les rondes 2x plus rapidement qu'avec les méthodes traditionnelles.
+                    Fini les rapports papier chronophages ! Rondes réalisées 2x plus rapidement avec validation instantanée et rapports automatiques.
                   </p>
                 </div>
                 <div className="p-3 bg-gradient-to-br from-orange-50 to-orange-100 border-2 border-orange-300 rounded-lg no-break">
                   <div className="flex items-center gap-2 mb-1.5">
                     <AlertCircle className="w-5 h-5 text-orange-700" />
-                    <h3 className="font-bold text-base text-orange-900">Gestion des Incidents</h3>
+                    <h3 className="font-bold text-base text-orange-900">Documentation Incidents</h3>
                   </div>
                   <p className="text-xs text-gray-700">
-                    Signalement instantané avec photos, géolocalisation et description détaillée. Traçabilité complète de tous les événements.
+                    Vos agents signalent les incidents en temps réel avec photos, localisation GPS et descriptions détaillées. Tout est archivé et accessible.
                   </p>
                 </div>
                 <div className="p-3 bg-gradient-to-br from-purple-50 to-purple-100 border-2 border-purple-300 rounded-lg no-break">
                   <div className="flex items-center gap-2 mb-1.5">
                     <FileText className="w-5 h-5 text-purple-700" />
-                    <h3 className="font-bold text-base text-purple-900">Rapports Automatiques</h3>
+                    <h3 className="font-bold text-base text-purple-900">Rapports Professionnels</h3>
                   </div>
                   <p className="text-xs text-gray-700">
-                    Génération automatique de rapports PDF professionnels avec toutes les données, photos et signatures.
+                    Rapports PDF automatiques et professionnels générés instantanément. Parfaits pour vos clients (PNUD, PAM, UNICEF) exigeant une documentation rigoureuse.
                   </p>
                 </div>
               </div>
