@@ -11,6 +11,7 @@ import screenshotCheckpoints from '@/assets/screenshot-checkpoints.png';
 import screenshotValidation from '@/assets/screenshot-validation.png';
 import screenshotIncident from '@/assets/screenshot-incident.png';
 import screenshotManager from '@/assets/screenshot-manager.png';
+import screenshotDashboardManager from '@/assets/screenshot-dashboard-manager.png';
 import html2pdf from 'html2pdf.js';
 import { toast } from 'sonner';
 
@@ -563,7 +564,7 @@ const DocumentationPDF = () => {
               </h2>
               <div className="space-y-3">
                 <p className="text-sm leading-relaxed">
-                  Interface de supervision permettant aux responsables de <strong className="text-primary">visualiser en temps réel tous les shifts</strong> de leurs équipes et d'accéder aux rapports détaillés.
+                  Interface de supervision permettant aux responsables de <strong className="text-primary">visualiser en temps réel tous les shifts</strong> de leurs équipes et d'accéder aux rapports détaillés. Le dashboard manager offre une vue d'ensemble complète avec statistiques en temps réel et graphiques interactifs.
                 </p>
                 
                 <div className="feature-block no-break bg-purple-50 border-2 border-purple-300 rounded-lg p-3">
@@ -571,31 +572,64 @@ const DocumentationPDF = () => {
                   <ul className="space-y-1.5 text-xs text-gray-700">
                     <li className="flex items-start gap-2">
                       <span className="text-purple-600 font-bold">•</span>
-                      <span><strong>Vue d'ensemble</strong> : Tableau récapitulatif de tous les shifts terminés</span>
+                      <span><strong>Statistiques en temps réel</strong> : Cartes KPI avec total rapports, shifts aujourd'hui, incidents et taux de complétion</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-purple-600 font-bold">•</span>
-                      <span><strong>Filtres avancés</strong> : Par date, agent, site ou statut</span>
+                      <span><strong>Graphiques analytiques</strong> : Activité des 7 derniers jours, répartition par site, distribution des statuts</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-purple-600 font-bold">•</span>
-                      <span><strong>Statistiques visuelles</strong> : Badges colorés pour checkpoints et incidents</span>
+                      <span><strong>Vue d'ensemble</strong> : Tableau récapitulatif de tous les shifts terminés avec design élégant</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-purple-600 font-bold">•</span>
-                      <span><strong>Accès rapide aux rapports</strong> : Consultation et téléchargement PDF en un clic</span>
+                      <span><strong>Filtres avancés</strong> : Par date, agent, site ou statut pour recherche rapide</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="text-purple-600 font-bold">•</span>
-                      <span><strong>Indicateurs temps réel</strong> : Durée, taux de complétion, anomalies</span>
+                      <span><strong>Indicateurs visuels</strong> : Badges colorés pour checkpoints et incidents avec code couleur intuitif</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-purple-600 font-bold">•</span>
+                      <span><strong>Accès rapide aux rapports</strong> : Consultation et téléchargement PDF en un clic par rapport</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-purple-600 font-bold">•</span>
+                      <span><strong>Actualisation automatique</strong> : Rafraîchissement toutes les 5 secondes pour supervision en temps réel</span>
                     </li>
                   </ul>
                 </div>
 
+                <div className="feature-block no-break bg-blue-50 border-2 border-blue-300 rounded-lg p-3">
+                  <h3 className="font-bold text-base text-blue-900 mb-2">Tableaux de Bord Visuels</h3>
+                  <div className="space-y-2 text-xs text-gray-700">
+                    <p>
+                      <strong className="text-blue-900">Cartes KPI :</strong> Visualisation instantanée des indicateurs clés (total rapports, shifts du jour, incidents, taux de complétion) avec icônes colorées et animations au survol.
+                    </p>
+                    <p>
+                      <strong className="text-blue-900">Graphique d'activité :</strong> Courbe temporelle montrant l'évolution des shifts, incidents et taux de complétion sur les 7 derniers jours pour identifier les tendances.
+                    </p>
+                    <p>
+                      <strong className="text-blue-900">Analyse par site :</strong> Graphique en barres comparant le nombre de shifts effectués sur chaque site (PAM, UNICEF, BEAC, etc.).
+                    </p>
+                    <p>
+                      <strong className="text-blue-900">Répartition des statuts :</strong> Graphique circulaire affichant la proportion de shifts terminés vs en attente avec pourcentages précis.
+                    </p>
+                  </div>
+                </div>
+
                 <div className="screenshot-container no-break bg-white border-4 border-gray-300 rounded-lg p-1.5 shadow-lg">
-                  <p className="text-xs text-gray-500 mb-1 text-center italic">Dashboard manager avec liste des shifts</p>
+                  <p className="text-xs text-gray-500 mb-1 text-center italic">Dashboard manager avec statistiques et graphiques analytiques</p>
                   <div className="w-full rounded overflow-hidden">
-                    <img src={screenshotManager} alt="Dashboard manager" className="w-full h-auto" />
+                    <img src={screenshotDashboardManager} alt="Dashboard manager avec analytics" className="w-full h-auto" />
+                  </div>
+                </div>
+
+                <div className="screenshot-container no-break bg-white border-4 border-gray-300 rounded-lg p-1.5 shadow-lg mt-2">
+                  <p className="text-xs text-gray-500 mb-1 text-center italic">Dashboard manager - Vue du tableau détaillé des rapports</p>
+                  <div className="w-full rounded overflow-hidden">
+                    <img src={screenshotManager} alt="Dashboard manager - tableau" className="w-full h-auto" />
                   </div>
                 </div>
               </div>
