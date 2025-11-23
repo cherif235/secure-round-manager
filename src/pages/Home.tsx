@@ -95,21 +95,32 @@ const Home = () => {
       </header>
 
       {/* Features Grid */}
-      <section className="container mx-auto px-4 py-8 sm:py-12 md:py-16">
-        <h2 className="text-2xl sm:text-3xl font-display font-bold text-center mb-6 sm:mb-8 md:mb-12 animate-fade-in">
-          Fonctionnalités clés
+      <section className="container mx-auto px-4 py-8 sm:py-12 md:py-16 relative">
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-primary/5 to-transparent pointer-events-none"></div>
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-center mb-8 sm:mb-12 md:mb-16 animate-fade-in relative">
+          <span className="gradient-text">Fonctionnalités clés</span>
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 md:gap-8 relative">
           {features.map((feature, index) => (
             <Card 
               key={index} 
-              className="glass-effect border-primary/20 hover:border-primary/40 transition-all duration-500 hover-lift animate-scale-in group cursor-pointer"
+              className="glass-effect-strong border-2 border-primary/20 hover:border-primary/50 transition-all duration-500 hover-lift animate-scale-in group cursor-pointer overflow-hidden relative"
               style={{ animationDelay: `${index * 0.1}s` }}
             >
-              <CardContent className="p-4 sm:p-6">
-                <feature.icon className="w-10 h-10 sm:w-12 sm:h-12 text-primary mb-3 sm:mb-4 transition-all duration-500 group-hover:scale-110 group-hover:text-accent" />
-                <h3 className="text-lg sm:text-xl font-semibold mb-2 transition-colors duration-300 group-hover:text-primary">{feature.title}</h3>
-                <p className="text-sm sm:text-base text-muted-foreground transition-colors duration-300 group-hover:text-foreground">{feature.description}</p>
+              <div className="absolute inset-0 bg-gradient-to-br from-primary/0 via-primary/0 to-primary/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+              <CardContent className="p-5 sm:p-6 md:p-8 relative z-10">
+                <div className="flex items-start justify-between mb-4 sm:mb-6">
+                  <div className="p-3 sm:p-4 bg-gradient-to-br from-primary-light to-primary-light/30 rounded-2xl shadow-lg transition-all duration-500 group-hover:scale-110 group-hover:rotate-6 group-hover:shadow-glow-primary">
+                    <feature.icon className="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 text-primary transition-all duration-500 group-hover:text-accent" />
+                  </div>
+                </div>
+                <h3 className="text-lg sm:text-xl md:text-2xl font-bold mb-2 sm:mb-3 transition-colors duration-300 group-hover:text-primary leading-tight">
+                  {feature.title}
+                </h3>
+                <p className="text-sm sm:text-base text-muted-foreground transition-colors duration-300 group-hover:text-foreground leading-relaxed">
+                  {feature.description}
+                </p>
               </CardContent>
             </Card>
           ))}
