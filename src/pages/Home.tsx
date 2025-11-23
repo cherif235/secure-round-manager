@@ -6,6 +6,7 @@ import logoKgs from '@/assets/logo-kgs.jpg';
 import screenshotDashboard from '@/assets/screenshot-dashboard.png';
 import screenshotCheckpoints from '@/assets/screenshot-checkpoints.png';
 import screenshotValidation from '@/assets/screenshot-validation.png';
+import screenshotDashboardManager from '@/assets/screenshot-dashboard-manager.png';
 
 const Home = () => {
   const navigate = useNavigate();
@@ -44,9 +45,9 @@ const Home = () => {
   ];
 
   const screenshots = [
-    { src: screenshotDashboard, alt: 'Dashboard agent', title: 'Interface agent' },
-    { src: screenshotCheckpoints, alt: 'Liste checkpoints', title: 'Checkpoints' },
-    { src: screenshotValidation, alt: 'Validation checkpoint', title: 'Validation' }
+    { src: screenshotDashboardManager, alt: 'Dashboard manager avec statistiques', title: 'Dashboard Manager' },
+    { src: screenshotCheckpoints, alt: 'Liste checkpoints avec progression', title: 'Gestion des rondes' },
+    { src: screenshotValidation, alt: 'Validation checkpoint avec photo GPS', title: 'Validation terrain' }
   ];
 
   return (
@@ -128,28 +129,32 @@ const Home = () => {
       </section>
 
       {/* Screenshots Section */}
-      <section className="container mx-auto px-4 py-8 sm:py-12 md:py-16">
-        <h2 className="text-2xl sm:text-3xl font-display font-bold text-center mb-6 sm:mb-8 md:mb-12 animate-fade-in">
-          Interface intuitive
+      <section className="container mx-auto px-4 py-8 sm:py-12 md:py-16 relative">
+        <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-accent/5 pointer-events-none"></div>
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-center mb-8 sm:mb-12 md:mb-16 animate-fade-in relative">
+          <span className="gradient-text">Interface intuitive</span>
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 md:gap-8 relative">
           {screenshots.map((screenshot, index) => (
             <Card 
               key={index} 
-              className="glass-effect border-primary/20 overflow-hidden hover-lift animate-scale-in group"
+              className="glass-effect-strong border-2 border-primary/20 hover:border-accent/50 overflow-hidden hover-lift animate-scale-in group relative"
               style={{ animationDelay: `${index * 0.15}s` }}
             >
-              <CardContent className="p-0">
-                <div className="overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-br from-accent/0 via-accent/0 to-accent/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+              <CardContent className="p-0 relative">
+                <div className="overflow-hidden relative">
+                  <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10 pointer-events-none"></div>
                   <img 
                     src={screenshot.src} 
                     alt={screenshot.alt}
-                    className="w-full h-auto object-cover transition-transform duration-700 group-hover:scale-105"
+                    className="w-full h-auto object-cover transition-all duration-700 group-hover:scale-110"
                     loading="lazy"
                   />
                 </div>
-                <div className="p-3 sm:p-4 bg-card/50 backdrop-blur-sm transition-colors duration-300 group-hover:bg-primary/10">
-                  <p className="text-sm sm:text-base font-medium text-center transition-colors duration-300 group-hover:text-primary">{screenshot.title}</p>
+                <div className="p-4 sm:p-5 bg-gradient-to-br from-card/80 to-card/95 backdrop-blur-md border-t border-border/50 transition-all duration-500 group-hover:from-primary/10 group-hover:to-accent/10 relative z-10">
+                  <p className="text-base sm:text-lg font-bold text-center transition-colors duration-300 group-hover:text-primary leading-tight">{screenshot.title}</p>
+                  <p className="text-xs sm:text-sm text-muted-foreground text-center mt-1 opacity-0 group-hover:opacity-100 transition-opacity duration-500">{screenshot.alt}</p>
                 </div>
               </CardContent>
             </Card>
