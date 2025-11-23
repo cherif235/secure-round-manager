@@ -88,18 +88,18 @@ const ShiftReport = () => {
         {/* Success Message */}
         <Card className="border-success/20 bg-gradient-to-r from-success/5 to-success/10 shadow-xl">
           <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-full bg-success/20 flex items-center justify-center animate-scale-in ring-4 ring-success/10">
-                  <CheckCircle2 className="w-10 h-10 text-success" />
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3 sm:gap-4">
+                <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-success/20 flex items-center justify-center animate-scale-in ring-4 ring-success/10 flex-shrink-0">
+                  <CheckCircle2 className="w-8 h-8 sm:w-10 sm:h-10 text-success" />
                 </div>
                 <div>
-                  <h2 className="text-2xl font-bold text-success mb-1">Ronde terminée avec succès!</h2>
-                  <p className="text-muted-foreground">Le rapport a été généré et est disponible ci-dessous.</p>
+                  <h2 className="text-lg sm:text-2xl font-bold text-success mb-1">Ronde terminée avec succès!</h2>
+                  <p className="text-sm text-muted-foreground">Le rapport a été généré et est disponible ci-dessous.</p>
                 </div>
               </div>
               {currentUser?.role === 'manager' && (
-                <Button onClick={handleDownloadPDF} className="gap-2 shadow-lg hover-scale">
+                <Button onClick={handleDownloadPDF} className="gap-2 shadow-lg hover-scale w-full sm:w-auto flex-shrink-0">
                   <Download className="w-4 h-4" />
                   Télécharger PDF
                 </Button>
@@ -110,35 +110,35 @@ const ShiftReport = () => {
 
         {/* PDF Report Preview */}
         <Card id="pdf-content" className="shadow-2xl border-primary/20 overflow-hidden bg-white relative">
-          <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-secondary/5 relative z-10 pb-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-3xl font-bold text-gray-900">
+          <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-secondary/5 relative z-10 pb-4 sm:pb-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex-1 min-w-0">
+                <CardTitle className="text-xl sm:text-3xl font-bold text-gray-900">
                   Rapport de Ronde
                 </CardTitle>
-                <CardDescription className="text-base mt-2 text-gray-600">Document officiel de sécurité</CardDescription>
+                <CardDescription className="text-sm sm:text-base mt-1 sm:mt-2 text-gray-600">Document officiel de sécurité</CardDescription>
               </div>
-              <div className="w-24 h-24 rounded-lg overflow-hidden shadow-lg border-2 border-gray-200 bg-white p-2">
+              <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-lg overflow-hidden shadow-lg border-2 border-gray-200 bg-white p-1 sm:p-2 flex-shrink-0">
                 <img src={logoKgs} alt="KGS Logo" className="w-full h-full object-contain" />
               </div>
             </div>
           </CardHeader>
-          <CardContent className="p-6 bg-white relative z-10">
+          <CardContent className="p-3 sm:p-6 bg-white relative z-10">
             {/* Mock PDF Content */}
-            <div className="space-y-4 text-foreground">
+            <div className="space-y-3 sm:space-y-4 text-foreground">
               {/* Header */}
-              <div className="text-center border-b-2 border-gray-300 pb-4">
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              <div className="text-center border-b-2 border-gray-300 pb-3 sm:pb-4">
+                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
                   KGS
                 </h1>
-                <p className="text-lg text-gray-700 font-medium">Rapport de Ronde de Sécurité</p>
+                <p className="text-base sm:text-lg text-gray-700 font-medium">Rapport de Ronde de Sécurité</p>
                 <p className="text-xs text-gray-600 mt-1">Document confidentiel - Usage interne uniquement</p>
               </div>
 
               {/* Shift Details */}
-              <div className="shift-details bg-gray-50 p-4 rounded-lg border-2 border-gray-300 page-break-inside-avoid">
-                <h2 className="text-lg font-bold mb-3 text-gray-900">Informations de la Ronde</h2>
-                 <div className="grid grid-cols-2 gap-4">
+              <div className="shift-details bg-gray-50 p-3 sm:p-4 rounded-lg border-2 border-gray-300 page-break-inside-avoid">
+                <h2 className="text-base sm:text-lg font-bold mb-2 sm:mb-3 text-gray-900">Informations de la Ronde</h2>
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div className="space-y-0.5">
                     <p className="text-xs text-gray-600 uppercase tracking-wider font-medium">Agent de Sécurité</p>
                     <p className="font-bold text-base text-gray-900">Abdoulaye Youssouf</p>
@@ -315,35 +315,36 @@ const ShiftReport = () => {
                                 )}
                                 {checkpoint.photo && (
                                   <div
-                                    style={{
-                                      marginTop: '10px',
-                                      paddingTop: '8px',
-                                      borderTop: '1px solid #e5e7eb',
-                                    }}
-                                  >
-                                    <div
-                                      style={{
-                                        border: '2px solid #d1d5db',
-                                        borderRadius: '6px',
-                                        overflow: 'hidden',
-                                        backgroundColor: '#ffffff',
-                                        width: '180px',
-                                        height: '180px',
-                                        boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)',
-                                      }}
-                                    >
-                                      <img
-                                        src={checkpoint.photo}
-                                        alt={`Photo ${checkpoint.name}`}
-                                        style={{
-                                          width: '180px',
-                                          height: '180px',
-                                          objectFit: 'cover',
-                                          display: 'block',
-                                        }}
-                                      />
-                                    </div>
-                                  </div>
+                                     style={{
+                                       marginTop: '10px',
+                                       paddingTop: '8px',
+                                       borderTop: '1px solid #e5e7eb',
+                                     }}
+                                   >
+                                     <div
+                                       style={{
+                                         border: '2px solid #d1d5db',
+                                         borderRadius: '6px',
+                                         overflow: 'hidden',
+                                         backgroundColor: '#ffffff',
+                                         maxWidth: '180px',
+                                         width: '100%',
+                                         aspectRatio: '1',
+                                         boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)',
+                                       }}
+                                     >
+                                       <img
+                                         src={checkpoint.photo}
+                                         alt={`Photo ${checkpoint.name}`}
+                                         style={{
+                                           width: '100%',
+                                           height: '100%',
+                                           objectFit: 'cover',
+                                           display: 'block',
+                                         }}
+                                       />
+                                     </div>
+                                   </div>
                                 )}
                               </td>
                             </tr>
@@ -492,32 +493,33 @@ const ShiftReport = () => {
                                         gap: '8px',
                                       }}
                                     >
-                                      {incident.photos.map((photo, photoIndex) => (
-                                        <div
-                                          key={photoIndex}
-                                          style={{
-                                            border: '2px solid #d1d5db',
-                                            borderRadius: '6px',
-                                            overflow: 'hidden',
-                                            backgroundColor: '#ffffff',
-                                            width: '160px',
-                                            height: '160px',
-                                            boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)',
-                                            flexShrink: 0,
-                                          }}
-                                        >
-                                          <img
-                                            src={photo}
-                                            alt={`Photo incident ${photoIndex + 1}`}
-                                            style={{
-                                              width: '160px',
-                                              height: '160px',
-                                              objectFit: 'cover',
-                                              display: 'block',
-                                            }}
-                                          />
-                                        </div>
-                                      ))}
+                                       {incident.photos.map((photo, photoIndex) => (
+                                         <div
+                                           key={photoIndex}
+                                           style={{
+                                             border: '2px solid #d1d5db',
+                                             borderRadius: '6px',
+                                             overflow: 'hidden',
+                                             backgroundColor: '#ffffff',
+                                             maxWidth: '140px',
+                                             width: '100%',
+                                             aspectRatio: '1',
+                                             boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)',
+                                             flexShrink: 0,
+                                           }}
+                                         >
+                                           <img
+                                             src={photo}
+                                             alt={`Photo incident ${photoIndex + 1}`}
+                                             style={{
+                                               width: '100%',
+                                               height: '100%',
+                                               objectFit: 'cover',
+                                               display: 'block',
+                                             }}
+                                           />
+                                         </div>
+                                       ))}
                                     </div>
                                   </div>
                                 </td>
@@ -532,8 +534,8 @@ const ShiftReport = () => {
               )}
 
               {/* Signature */}
-              <div className="border-t-2 border-gray-300 pt-4 mt-4 page-break-inside-avoid">
-                <div className="grid grid-cols-2 gap-6">
+              <div className="border-t-2 border-gray-300 pt-3 sm:pt-4 mt-3 sm:mt-4 page-break-inside-avoid">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                   <div>
                     <p className="text-xs text-gray-600 uppercase tracking-wider mb-2 font-medium">Signature de l'Agent</p>
                     {shift.signature ? (
@@ -569,11 +571,11 @@ const ShiftReport = () => {
         </Card>
 
         {/* Action Buttons */}
-        <div className="flex justify-center gap-4">
+        <div className="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4">
           <Button
             variant="outline"
             onClick={() => navigate(currentUser?.role === 'manager' ? '/manager' : '/dashboard')}
-            className="gap-2 shadow-lg hover-scale"
+            className="gap-2 shadow-lg hover-scale w-full sm:w-auto"
           >
             <ArrowLeft className="w-4 h-4" />
             Retour au tableau de bord
@@ -581,7 +583,7 @@ const ShiftReport = () => {
           {currentUser?.role === 'manager' && (
             <Button
               onClick={handleDownloadPDF}
-              className="gap-2 shadow-lg hover-scale bg-gradient-to-r from-primary to-secondary"
+              className="gap-2 shadow-lg hover-scale bg-gradient-to-r from-primary to-secondary w-full sm:w-auto"
             >
               <Download className="w-4 h-4" />
               Télécharger le Rapport
