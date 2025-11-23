@@ -224,7 +224,7 @@ const Home = memo(() => {
       {/* Footer */}
       <footer className="border-t border-border/40 py-6 sm:py-8">
         <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-          <p>© 2024 KGS - Solution proposée par DELTARIA</p>
+          <p>© {new Date().getFullYear()} KGS - Solution proposée par DELTARIA</p>
         </div>
       </footer>
     </div>
