@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, memo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,13 +10,13 @@ import { mockUser, mockManager } from '@/lib/mockData';
 import { toast } from 'sonner';
 import logoKgs from '@/assets/logo-kgs.jpg';
 
-const Login = () => {
+const Login = memo(() => {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
@@ -35,7 +35,7 @@ const Login = () => {
       }
       setLoading(false);
     }, 1000);
-  };
+  }, [email, password, navigate]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary via-primary-dark to-secondary p-4 animate-fade-in relative overflow-hidden">
@@ -143,6 +143,8 @@ const Login = () => {
       </Card>
     </div>
   );
-};
+});
+
+Login.displayName = 'Login';
 
 export default Login;

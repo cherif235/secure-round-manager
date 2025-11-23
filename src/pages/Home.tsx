@@ -2,13 +2,14 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Shield, MapPin, Camera, FileText, TrendingUp, Clock } from 'lucide-react';
+import { memo } from 'react';
 import logoKgs from '@/assets/logo-kgs.jpg';
 import screenshotDashboard from '@/assets/screenshot-dashboard.png';
 import screenshotCheckpoints from '@/assets/screenshot-checkpoints.png';
 import screenshotValidation from '@/assets/screenshot-validation.png';
 import screenshotDashboardManager from '@/assets/screenshot-dashboard-manager.png';
 
-const Home = () => {
+const Home = memo(() => {
   const navigate = useNavigate();
 
   const features = [
@@ -228,6 +229,8 @@ const Home = () => {
       </footer>
     </div>
   );
-};
+});
+
+Home.displayName = 'Home';
 
 export default Home;
