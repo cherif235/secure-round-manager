@@ -54,8 +54,13 @@ const Home = () => {
       {/* Hero Section */}
       <header className="container mx-auto px-4 py-6 sm:py-8">
         <div className="flex flex-col items-center text-center space-y-6 sm:space-y-8 animate-fade-in">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden shadow-xl ring-4 ring-primary/20 bg-card p-2 animate-float">
-            <img src={logoKgs} alt="KGS Logo" className="w-full h-full object-contain" />
+          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden shadow-xl ring-4 ring-primary/20 bg-card p-2 animate-float hover:ring-primary/40 transition-all duration-500">
+            <img 
+              src={logoKgs} 
+              alt="KGS Logo" 
+              className="w-full h-full object-contain"
+              loading="eager"
+            />
           </div>
           
           <div className="space-y-3 sm:space-y-4 max-w-3xl">
@@ -67,22 +72,22 @@ const Home = () => {
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto px-4">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto px-4 animate-fade-in" style={{ animationDelay: '0.2s' }}>
             <Button 
               onClick={() => navigate('/login')} 
               size="lg"
-              className="btn-premium shadow-glow-primary text-base sm:text-lg h-12 sm:h-14 px-6 sm:px-8 w-full sm:w-auto"
+              className="btn-premium shadow-glow-primary text-base sm:text-lg h-12 sm:h-14 px-6 sm:px-8 w-full sm:w-auto group"
             >
-              <Shield className="w-5 h-5 mr-2" />
+              <Shield className="w-5 h-5 mr-2 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" />
               Accéder à l'application
             </Button>
             <Button 
               onClick={() => navigate('/documentation')} 
               variant="outline"
               size="lg"
-              className="text-base sm:text-lg h-12 sm:h-14 px-6 sm:px-8 border-primary/30 hover:bg-primary/5 w-full sm:w-auto"
+              className="text-base sm:text-lg h-12 sm:h-14 px-6 sm:px-8 border-primary/30 hover:bg-primary/5 hover:border-primary/50 w-full sm:w-auto transition-all duration-300 group"
             >
-              <FileText className="w-5 h-5 mr-2" />
+              <FileText className="w-5 h-5 mr-2 transition-transform duration-300 group-hover:scale-110" />
               Documentation
             </Button>
           </div>
@@ -91,20 +96,20 @@ const Home = () => {
 
       {/* Features Grid */}
       <section className="container mx-auto px-4 py-8 sm:py-12 md:py-16">
-        <h2 className="text-2xl sm:text-3xl font-display font-bold text-center mb-6 sm:mb-8 md:mb-12">
+        <h2 className="text-2xl sm:text-3xl font-display font-bold text-center mb-6 sm:mb-8 md:mb-12 animate-fade-in">
           Fonctionnalités clés
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {features.map((feature, index) => (
             <Card 
               key={index} 
-              className="glass-effect border-primary/20 hover:border-primary/40 transition-all duration-300 hover-lift animate-scale-in"
+              className="glass-effect border-primary/20 hover:border-primary/40 transition-all duration-500 hover-lift animate-scale-in group cursor-pointer"
               style={{ animationDelay: `${index * 0.1}s` }}
             >
               <CardContent className="p-4 sm:p-6">
-                <feature.icon className="w-10 h-10 sm:w-12 sm:h-12 text-primary mb-3 sm:mb-4" />
-                <h3 className="text-lg sm:text-xl font-semibold mb-2">{feature.title}</h3>
-                <p className="text-sm sm:text-base text-muted-foreground">{feature.description}</p>
+                <feature.icon className="w-10 h-10 sm:w-12 sm:h-12 text-primary mb-3 sm:mb-4 transition-all duration-500 group-hover:scale-110 group-hover:text-accent" />
+                <h3 className="text-lg sm:text-xl font-semibold mb-2 transition-colors duration-300 group-hover:text-primary">{feature.title}</h3>
+                <p className="text-sm sm:text-base text-muted-foreground transition-colors duration-300 group-hover:text-foreground">{feature.description}</p>
               </CardContent>
             </Card>
           ))}
@@ -113,25 +118,27 @@ const Home = () => {
 
       {/* Screenshots Section */}
       <section className="container mx-auto px-4 py-8 sm:py-12 md:py-16">
-        <h2 className="text-2xl sm:text-3xl font-display font-bold text-center mb-6 sm:mb-8 md:mb-12">
+        <h2 className="text-2xl sm:text-3xl font-display font-bold text-center mb-6 sm:mb-8 md:mb-12 animate-fade-in">
           Interface intuitive
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 md:gap-8">
           {screenshots.map((screenshot, index) => (
             <Card 
               key={index} 
-              className="glass-effect border-primary/20 overflow-hidden hover-lift animate-scale-in"
+              className="glass-effect border-primary/20 overflow-hidden hover-lift animate-scale-in group"
               style={{ animationDelay: `${index * 0.15}s` }}
             >
               <CardContent className="p-0">
-                <img 
-                  src={screenshot.src} 
-                  alt={screenshot.alt}
-                  className="w-full h-auto object-cover"
-                  loading="lazy"
-                />
-                <div className="p-3 sm:p-4 bg-card/50 backdrop-blur-sm">
-                  <p className="text-sm sm:text-base font-medium text-center">{screenshot.title}</p>
+                <div className="overflow-hidden">
+                  <img 
+                    src={screenshot.src} 
+                    alt={screenshot.alt}
+                    className="w-full h-auto object-cover transition-transform duration-700 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                </div>
+                <div className="p-3 sm:p-4 bg-card/50 backdrop-blur-sm transition-colors duration-300 group-hover:bg-primary/10">
+                  <p className="text-sm sm:text-base font-medium text-center transition-colors duration-300 group-hover:text-primary">{screenshot.title}</p>
                 </div>
               </CardContent>
             </Card>
@@ -141,38 +148,38 @@ const Home = () => {
 
       {/* Benefits Section */}
       <section className="container mx-auto px-4 py-8 sm:py-12 md:py-16">
-        <Card className="glass-effect-strong border-primary/30 max-w-4xl mx-auto">
+        <Card className="glass-effect-strong border-primary/30 max-w-4xl mx-auto hover-lift transition-all duration-500">
           <CardContent className="p-6 sm:p-8 md:p-10">
             <h2 className="text-2xl sm:text-3xl font-display font-bold text-center mb-6 sm:mb-8 gradient-text">
               Avantages pour KGS
             </h2>
             <div className="space-y-4 sm:space-y-6">
-              <div className="flex gap-3 sm:gap-4">
-                <div className="w-2 h-2 rounded-full bg-primary mt-2 flex-shrink-0"></div>
+              <div className="flex gap-3 sm:gap-4 animate-fade-in group" style={{ animationDelay: '0.1s' }}>
+                <div className="w-2 h-2 rounded-full bg-primary mt-2 flex-shrink-0 transition-all duration-300 group-hover:scale-150 group-hover:bg-accent"></div>
                 <div>
-                  <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2">Gain de temps considérable</h3>
-                  <p className="text-sm sm:text-base text-muted-foreground">Élimination des rapports papier et saisie manuelle. Génération automatique des comptes-rendus.</p>
+                  <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2 transition-colors duration-300 group-hover:text-primary">Gain de temps considérable</h3>
+                  <p className="text-sm sm:text-base text-muted-foreground transition-colors duration-300 group-hover:text-foreground">Élimination des rapports papier et saisie manuelle. Génération automatique des comptes-rendus.</p>
                 </div>
               </div>
-              <div className="flex gap-3 sm:gap-4">
-                <div className="w-2 h-2 rounded-full bg-primary mt-2 flex-shrink-0"></div>
+              <div className="flex gap-3 sm:gap-4 animate-fade-in group" style={{ animationDelay: '0.2s' }}>
+                <div className="w-2 h-2 rounded-full bg-primary mt-2 flex-shrink-0 transition-all duration-300 group-hover:scale-150 group-hover:bg-accent"></div>
                 <div>
-                  <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2">Confiance client renforcée</h3>
-                  <p className="text-sm sm:text-base text-muted-foreground">Preuves GPS et photos horodatées pour vos clients PNUD, PAM, UNICEF. Traçabilité complète et incontestable.</p>
+                  <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2 transition-colors duration-300 group-hover:text-primary">Confiance client renforcée</h3>
+                  <p className="text-sm sm:text-base text-muted-foreground transition-colors duration-300 group-hover:text-foreground">Preuves GPS et photos horodatées pour vos clients PNUD, PAM, UNICEF. Traçabilité complète et incontestable.</p>
                 </div>
               </div>
-              <div className="flex gap-3 sm:gap-4">
-                <div className="w-2 h-2 rounded-full bg-primary mt-2 flex-shrink-0"></div>
+              <div className="flex gap-3 sm:gap-4 animate-fade-in group" style={{ animationDelay: '0.3s' }}>
+                <div className="w-2 h-2 rounded-full bg-primary mt-2 flex-shrink-0 transition-all duration-300 group-hover:scale-150 group-hover:bg-accent"></div>
                 <div>
-                  <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2">Supervision simplifiée</h3>
-                  <p className="text-sm sm:text-base text-muted-foreground">Dashboard manager pour suivre en temps réel toutes les équipes et identifier rapidement les anomalies.</p>
+                  <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2 transition-colors duration-300 group-hover:text-primary">Supervision simplifiée</h3>
+                  <p className="text-sm sm:text-base text-muted-foreground transition-colors duration-300 group-hover:text-foreground">Dashboard manager pour suivre en temps réel toutes les équipes et identifier rapidement les anomalies.</p>
                 </div>
               </div>
-              <div className="flex gap-3 sm:gap-4">
-                <div className="w-2 h-2 rounded-full bg-primary mt-2 flex-shrink-0"></div>
+              <div className="flex gap-3 sm:gap-4 animate-fade-in group" style={{ animationDelay: '0.4s' }}>
+                <div className="w-2 h-2 rounded-full bg-primary mt-2 flex-shrink-0 transition-all duration-300 group-hover:scale-150 group-hover:bg-accent"></div>
                 <div>
-                  <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2">Fiabilité terrain</h3>
-                  <p className="text-sm sm:text-base text-muted-foreground">Mode hors-ligne pour fonctionner même sans réseau. Données sécurisées et synchronisées automatiquement.</p>
+                  <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2 transition-colors duration-300 group-hover:text-primary">Fiabilité terrain</h3>
+                  <p className="text-sm sm:text-base text-muted-foreground transition-colors duration-300 group-hover:text-foreground">Mode hors-ligne pour fonctionner même sans réseau. Données sécurisées et synchronisées automatiquement.</p>
                 </div>
               </div>
             </div>
@@ -182,16 +189,16 @@ const Home = () => {
 
       {/* CTA Section */}
       <section className="container mx-auto px-4 py-12 sm:py-16 md:py-20 text-center">
-        <div className="max-w-2xl mx-auto space-y-6 sm:space-y-8">
+        <div className="max-w-2xl mx-auto space-y-6 sm:space-y-8 animate-fade-in">
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold gradient-text">
             Prêt à moderniser vos rondes de sécurité ?
           </h2>
           <Button 
             onClick={() => navigate('/login')} 
             size="lg"
-            className="btn-premium shadow-glow-primary text-base sm:text-lg h-12 sm:h-14 px-8 sm:px-12 w-full sm:w-auto"
+            className="btn-premium shadow-glow-primary text-base sm:text-lg h-12 sm:h-14 px-8 sm:px-12 w-full sm:w-auto group animate-pulse-glow"
           >
-            <Shield className="w-5 h-5 mr-2" />
+            <Shield className="w-5 h-5 mr-2 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" />
             Tester l'application
           </Button>
         </div>
