@@ -406,6 +406,134 @@ const DocumentationPDF = () => {
               </div>
             </div>
 
+            {/* Validation par QR Code - Anti-Fraude */}
+            <div className="section-card space-y-3 page-break-before">
+              <h2 className="text-2xl font-bold text-primary border-b-2 border-primary/30 pb-2">
+                4.5. Validation par QR Code - Système Anti-Fraude
+              </h2>
+              <div className="space-y-3">
+                <p className="text-sm leading-relaxed">
+                  Le <strong className="text-primary">scan de QR Code</strong> est une couche de sécurité supplémentaire garantissant que l'agent est <strong className="text-primary">physiquement présent</strong> au point de contrôle. Cette fonctionnalité répond directement à la problématique des rondes incomplètes ou frauduleuses.
+                </p>
+
+                <div className="feature-block no-break bg-red-50 border-2 border-red-300 rounded-lg p-3">
+                  <h3 className="font-bold text-base text-red-900 mb-2">Problématique Résolue</h3>
+                  <div className="space-y-2 text-xs text-gray-700">
+                    <p className="flex items-start gap-2">
+                      <span className="text-red-600 font-bold text-base">⚠️</span>
+                      <span><strong>Agents qui ne font pas correctement les rondes</strong> : Certains agents peuvent valider des checkpoints sans se déplacer réellement</span>
+                    </p>
+                    <p className="flex items-start gap-2">
+                      <span className="text-red-600 font-bold text-base">⚠️</span>
+                      <span><strong>Validation GPS seule insuffisante</strong> : La géolocalisation peut être imprécise ou manipulée dans certains cas</span>
+                    </p>
+                    <p className="flex items-start gap-2">
+                      <span className="text-green-600 font-bold text-base">✓</span>
+                      <span><strong>Solution QR Code</strong> : L'agent doit scanner physiquement le QR code fixé au point de contrôle pour valider sa présence</span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="feature-block no-break bg-blue-50 border-2 border-blue-300 rounded-lg p-3">
+                  <h3 className="font-bold text-base text-blue-900 mb-2">Fonctionnement du Système</h3>
+                  <ol className="space-y-2 text-xs text-gray-700">
+                    <li className="flex items-start gap-3">
+                      <span className="flex-shrink-0 w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold text-xs">1</span>
+                      <div>
+                        <strong className="text-blue-900">Génération des QR Codes</strong>
+                        <p className="text-gray-600 mt-0.5">Chaque checkpoint reçoit un QR code unique contenant son identifiant crypté et ses coordonnées GPS</p>
+                      </div>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <span className="flex-shrink-0 w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold text-xs">2</span>
+                      <div>
+                        <strong className="text-blue-900">Installation Physique</strong>
+                        <p className="text-gray-600 mt-0.5">Les QR codes sont imprimés, plastifiés et fixés aux emplacements exacts des checkpoints (hauteur ~1.50m)</p>
+                      </div>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <span className="flex-shrink-0 w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold text-xs">3</span>
+                      <div>
+                        <strong className="text-blue-900">Scan par l'Agent</strong>
+                        <p className="text-gray-600 mt-0.5">L'agent ouvre la caméra dans l'application et scanne le QR code pour prouver sa présence physique</p>
+                      </div>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <span className="flex-shrink-0 w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold text-xs">4</span>
+                      <div>
+                        <strong className="text-blue-900">Validation Automatique</strong>
+                        <p className="text-gray-600 mt-0.5">L'application vérifie l'authenticité du QR code, horodate et enregistre la validation</p>
+                      </div>
+                    </li>
+                    <li className="flex items-start gap-3">
+                      <span className="flex-shrink-0 w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold text-xs">5</span>
+                      <div>
+                        <strong className="text-blue-900">Traçabilité Complète</strong>
+                        <p className="text-gray-600 mt-0.5">Chaque scan est enregistré avec l'heure, l'agent, et le checkpoint dans le rapport final</p>
+                      </div>
+                    </li>
+                  </ol>
+                </div>
+
+                <div className="feature-block no-break bg-green-50 border-2 border-green-300 rounded-lg p-3">
+                  <h3 className="font-bold text-base text-green-900 mb-2">Avantages pour KGS Professional</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
+                    <div className="p-2 bg-white border border-green-200 rounded-md">
+                      <p className="font-semibold text-sm text-green-900 mb-1">🛡️ Preuve Irréfutable</p>
+                      <p className="text-xs text-gray-600">Garantie absolue que l'agent était physiquement présent au checkpoint</p>
+                    </div>
+                    <div className="p-2 bg-white border border-green-200 rounded-md">
+                      <p className="font-semibold text-sm text-green-900 mb-1">⚡ Rapidité</p>
+                      <p className="text-xs text-gray-600">Scan instantané en moins de 2 secondes par checkpoint</p>
+                    </div>
+                    <div className="p-2 bg-white border border-green-200 rounded-md">
+                      <p className="font-semibold text-sm text-green-900 mb-1">💰 Économique</p>
+                      <p className="text-xs text-gray-600">QR codes imprimables à faible coût, réutilisables et résistants</p>
+                    </div>
+                    <div className="p-2 bg-white border border-green-200 rounded-md">
+                      <p className="font-semibold text-sm text-green-900 mb-1">📊 Conformité Clients</p>
+                      <p className="text-xs text-gray-600">Réponse aux exigences de traçabilité du PNUD, PAM, UNICEF</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="feature-block no-break bg-purple-50 border-2 border-purple-300 rounded-lg p-3">
+                  <h3 className="font-bold text-base text-purple-900 mb-2">Mise en Œuvre Technique</h3>
+                  <ul className="space-y-1.5 text-xs text-gray-700">
+                    <li className="flex items-start gap-2">
+                      <span className="text-purple-600 font-bold">•</span>
+                      <span><strong>Génération incluse</strong> : Module d'administration pour créer et télécharger les QR codes par site</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-purple-600 font-bold">•</span>
+                      <span><strong>Format d'impression</strong> : QR codes exportés en PDF haute qualité (A5 ou A6)</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-purple-600 font-bold">•</span>
+                      <span><strong>Protection physique</strong> : Recommandation de plastification ou d'étiquettes adhésives résistantes</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-purple-600 font-bold">•</span>
+                      <span><strong>Installation assistée</strong> : Guide de pose fourni pour optimiser la hauteur et la visibilité</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <span className="text-purple-600 font-bold">•</span>
+                      <span><strong>Maintenance</strong> : QR codes remplaçables individuellement en cas de dégradation</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div className="feature-block no-break bg-yellow-50 border-2 border-yellow-300 rounded-lg p-3">
+                  <h3 className="font-bold text-base text-yellow-900 mb-2">💡 Valeur Ajoutée Stratégique</h3>
+                  <p className="text-xs text-gray-700 leading-relaxed">
+                    Cette fonctionnalité transforme SecureRounds en solution <strong className="text-yellow-900">premium anti-fraude</strong>. 
+                    Elle démontre l'engagement de KGS envers la <strong className="text-yellow-900">qualité et la transparence</strong>, 
+                    un argument commercial majeur face aux organisations internationales exigeant des preuves tangibles de passage.
+                  </p>
+                </div>
+              </div>
+            </div>
+
             {/* Signalement d'Incident */}
             <div className="section-card space-y-3 page-break-before">
               <h2 className="text-2xl font-bold text-primary border-b-2 border-primary/30 pb-2">
