@@ -25,9 +25,27 @@ const CameraCapture = ({ onCapture, onClose }: CameraCaptureProps) => {
           return;
         }
 
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: true,
-        });
+        let stream: MediaStream;
+
+        try {
+          // Essayer d'abord la caméra arrière
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { exact: 'environment' } },
+          });
+        } catch (errorExact) {
+          console.warn('Caméra arrière (exact) non disponible, tentative avec préférence arrière', errorExact);
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: { ideal: 'environment' } },
+            });
+          } catch (errorIdeal) {
+            console.warn('Préférence caméra arrière non disponible, retour aux réglages par défaut', errorIdeal);
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: true,
+            });
+          }
+        }
+
 
         streamRef.current = stream;
         if (videoRef.current) {
