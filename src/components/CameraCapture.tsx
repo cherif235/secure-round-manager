@@ -26,7 +26,7 @@ const CameraCapture = ({ onCapture, onClose }: CameraCaptureProps) => {
         }
 
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment' },
+          video: true,
         });
 
         streamRef.current = stream;
@@ -93,6 +93,7 @@ const CameraCapture = ({ onCapture, onClose }: CameraCaptureProps) => {
               <video
                 ref={videoRef}
                 className="w-full max-h-64 object-cover"
+                autoPlay
                 playsInline
                 muted
               />

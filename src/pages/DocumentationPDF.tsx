@@ -79,10 +79,10 @@ const DocumentationPDF = () => {
                   <img src={logoKgs} alt="KGS Logo" className="w-full h-full object-contain p-2 bg-white" />
                 </div>
               </div>
-              <h1 className="text-5xl font-bold text-primary mb-4">
+              <h1 className="text-3xl md:text-5xl font-bold text-primary mb-4">
                 SecureRounds
               </h1>
-              <h2 className="text-3xl font-semibold text-gray-800 mb-2">
+              <h2 className="text-xl md:text-3xl font-semibold text-gray-800 mb-2">
                 Solution Numérique de Gestion des Rondes de Sécurité
               </h2>
               <p className="text-xl text-gray-600 mb-6">
