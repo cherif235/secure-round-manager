@@ -222,7 +222,6 @@ const ReportIncident = () => {
         {/* Submit Button */}
         <Button
           onClick={handleSubmit}
-          disabled={!description.trim()}
           className="w-full bg-danger hover:bg-danger/90"
           size="lg"
         >
