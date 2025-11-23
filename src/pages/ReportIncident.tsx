@@ -61,7 +61,12 @@ const ReportIncident = () => {
       incidents: [...currentShift.incidents, newIncident],
     };
 
-    storage.setCurrentShift(updatedShift);
+    const saved = storage.setCurrentShift(updatedShift);
+    if (!saved) {
+      toast.error("Le stockage de l'appareil est plein : les photos de l'incident sont trop lourdes ou trop nombreuses. Supprimez quelques photos ou terminez votre shift puis réessayez.");
+      return;
+    }
+
     toast.success('Incident signalé avec succès');
     navigate('/checkpoints');
   };

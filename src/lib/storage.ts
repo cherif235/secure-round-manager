@@ -21,11 +21,17 @@ export const storage = {
     return data ? JSON.parse(data) : null;
   },
 
-  setCurrentShift: (shift: Shift | null) => {
-    if (shift) {
-      localStorage.setItem(STORAGE_KEYS.CURRENT_SHIFT, JSON.stringify(shift));
-    } else {
-      localStorage.removeItem(STORAGE_KEYS.CURRENT_SHIFT);
+  setCurrentShift: (shift: Shift | null): boolean => {
+    try {
+      if (shift) {
+        localStorage.setItem(STORAGE_KEYS.CURRENT_SHIFT, JSON.stringify(shift));
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.CURRENT_SHIFT);
+      }
+      return true;
+    } catch (error) {
+      console.error("Erreur lors de la sauvegarde du shift courant (quota localStorage dépassé ?)", error);
+      return false;
     }
   },
 

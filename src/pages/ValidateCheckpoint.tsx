@@ -76,7 +76,12 @@ const ValidateCheckpoint = () => {
       checkpoints: updatedCheckpoints,
     };
 
-    storage.setCurrentShift(updatedShift);
+    const saved = storage.setCurrentShift(updatedShift);
+    if (!saved) {
+      toast.error("Le stockage de l'appareil est plein : impossible d'enregistrer la validation de ce checkpoint. Réduisez le nombre de photos ou terminez le shift puis réessayez.");
+      return;
+    }
+
     toast.success('Checkpoint validé avec succès!');
     navigate('/checkpoints');
   };
