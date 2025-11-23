@@ -602,19 +602,25 @@ const DocumentationPDF = () => {
                 </div>
 
                 <div className="feature-block no-break bg-blue-50 border-2 border-blue-300 rounded-lg p-3">
-                  <h3 className="font-bold text-base text-blue-900 mb-2">Tableaux de Bord Visuels</h3>
+                  <h3 className="font-bold text-base text-blue-900 mb-2">Tableaux de Bord Visuels : Prise de Décision Facilitée</h3>
                   <div className="space-y-2 text-xs text-gray-700">
-                    <p>
-                      <strong className="text-blue-900">Cartes KPI :</strong> Visualisation instantanée des indicateurs clés (total rapports, shifts du jour, incidents, taux de complétion) avec icônes colorées et animations au survol.
+                    <p className="text-blue-900 font-semibold">
+                      Les graphiques transforment des données complexes en visuels clairs permettant une analyse instantanée sans parcourir des tableaux de chiffres. Un coup d'œil suffit pour comprendre la situation.
                     </p>
                     <p>
-                      <strong className="text-blue-900">Graphique d'activité :</strong> Courbe temporelle montrant l'évolution des shifts, incidents et taux de complétion sur les 7 derniers jours pour identifier les tendances.
+                      <strong className="text-blue-900">Cartes KPI :</strong> Vision immédiate des indicateurs critiques (total rapports, shifts du jour, incidents, taux de complétion). Plus besoin de calculer manuellement - les chiffres clés s'affichent instantanément avec code couleur intuitif.
                     </p>
                     <p>
-                      <strong className="text-blue-900">Analyse par site :</strong> Graphique en barres comparant le nombre de shifts effectués sur chaque site (PAM, UNICEF, BEAC, etc.).
+                      <strong className="text-blue-900">Graphique d'activité (7 jours) :</strong> Détecte rapidement les tendances et anomalies. Identifie les pics d'incidents, baisse de performance, ou journées critiques nécessitant une attention particulière. Facilite l'anticipation des besoins en personnel.
                     </p>
                     <p>
-                      <strong className="text-blue-900">Répartition des statuts :</strong> Graphique circulaire affichant la proportion de shifts terminés vs en attente avec pourcentages précis.
+                      <strong className="text-blue-900">Analyse par site :</strong> Compare instantanément les volumes d'activité entre sites (PAM, UNICEF, BEAC, etc.). Identifie les sites sous-utilisés ou surchargés pour optimiser la répartition des agents et justifier les ressources auprès des clients.
+                    </p>
+                    <p>
+                      <strong className="text-blue-900">Répartition des statuts :</strong> Visualise d'un coup d'œil le taux de complétion global. Alerte immédiate si trop de shifts restent en attente. Permet de communiquer rapidement les performances aux clients (PNUD, PAM, UNICEF) avec des visuels professionnels.
+                    </p>
+                    <p className="text-blue-900 font-semibold mt-2">
+                      Gain de temps majeur : les managers prennent des décisions stratégiques en quelques secondes au lieu d'analyser des données brutes pendant des minutes.
                     </p>
                   </div>
                 </div>
