@@ -159,17 +159,24 @@ const ManagerDashboard = memo(() => {
   }), [reports]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-primary-light/20 to-accent-light/20 pb-20">
-      <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6 animate-fade-in">
+    <div className="min-h-screen bg-gradient-to-br from-background via-primary-light/20 to-accent-light/20 pb-20 relative overflow-hidden">
+      {/* Background decorative elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-64 h-64 bg-primary/5 rounded-full blur-3xl animate-float"></div>
+        <div className="absolute bottom-20 right-10 w-96 h-96 bg-accent/5 rounded-full blur-3xl animate-float" style={{ animationDelay: '1s' }}></div>
+        <div className="absolute top-1/2 left-1/2 w-72 h-72 bg-success/5 rounded-full blur-3xl animate-float" style={{ animationDelay: '2s' }}></div>
+      </div>
+      
+      <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6 animate-fade-in relative z-10">
         {/* Header */}
-        <div className="flex items-center justify-between flex-wrap gap-4">
+        <div className="flex items-center justify-between flex-wrap gap-4 animate-slide-in-right">
           <div className="space-y-1">
-            <h1 className="text-3xl sm:text-4xl font-display font-bold gradient-text">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-display font-bold gradient-text leading-tight">
               Dashboard Manager
             </h1>
-            <p className="text-muted-foreground text-lg">Bonjour, {currentUser.name}</p>
+            <p className="text-muted-foreground text-base sm:text-lg">Bonjour, <span className="font-semibold text-foreground">{currentUser.name}</span></p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             <Button 
               variant="outline" 
               size="sm" 
@@ -177,80 +184,84 @@ const ManagerDashboard = memo(() => {
                 loadReports();
                 toast.success('Données actualisées');
               }}
-              className="hover-lift hover:border-primary/50"
+              className="hover-lift hover:border-primary/50 hover:bg-primary/5 transition-all duration-300 group"
             >
-              <RefreshCw className="w-4 h-4 mr-2" />
-              Actualiser
+              <RefreshCw className="w-4 h-4 mr-2 transition-transform group-hover:rotate-180 duration-500" />
+              <span className="hidden sm:inline">Actualiser</span>
             </Button>
             <Button 
               variant="outline" 
               size="sm" 
               onClick={handleLogout}
-              className="hover-lift hover:border-primary/50"
+              className="hover-lift hover:border-danger/50 hover:bg-danger/5 hover:text-danger transition-all duration-300"
             >
               <LogOut className="w-4 h-4 mr-2" />
-              Déconnexion
+              <span className="hidden sm:inline">Déconnexion</span>
             </Button>
           </div>
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 animate-scale-in">
-          <Card className="glass-effect hover-lift border-primary/30 group overflow-hidden relative">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 animate-scale-in" style={{ animationDelay: '0.1s' }}>
+          <Card className="glass-effect hover-lift border-2 border-primary/30 group overflow-hidden relative transition-all duration-500 hover:border-primary/60 hover:shadow-glow-primary">
             <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent"></div>
             <CardContent className="pt-6 relative z-10">
               <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground mb-2 font-medium uppercase tracking-wider">Total rapports</p>
-                  <p className="text-5xl font-display font-bold gradient-text transition-transform duration-300 group-hover:scale-105">{stats.totalReports}</p>
+                <div className="flex-1">
+                  <p className="text-xs sm:text-sm text-muted-foreground mb-2 font-medium uppercase tracking-wider">Total rapports</p>
+                  <p className="text-4xl sm:text-5xl md:text-6xl font-display font-bold gradient-text transition-transform duration-300 group-hover:scale-105">{stats.totalReports}</p>
                 </div>
-                <div className="p-4 bg-gradient-to-br from-primary-light to-primary-light/50 rounded-2xl shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:rotate-6">
-                  <FileText className="w-9 h-9 text-primary" />
+                <div className="p-3 sm:p-4 bg-gradient-to-br from-primary-light to-primary-light/50 rounded-2xl shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 group-hover:shadow-glow-primary">
+                  <FileText className="w-7 h-7 sm:w-8 sm:h-8 md:w-9 md:h-9 text-primary" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="glass-effect hover-lift border-success/30 group overflow-hidden relative">
+          <Card className="glass-effect hover-lift border-2 border-success/30 group overflow-hidden relative transition-all duration-500 hover:border-success/60 hover:shadow-glow-success">
             <div className="absolute inset-0 bg-gradient-to-br from-success/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-success to-transparent"></div>
             <CardContent className="pt-6 relative z-10">
               <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground mb-2 font-medium uppercase tracking-wider">Shifts aujourd'hui</p>
-                  <p className="text-5xl font-display font-bold text-success transition-transform duration-300 group-hover:scale-105">{stats.completedToday}</p>
+                <div className="flex-1">
+                  <p className="text-xs sm:text-sm text-muted-foreground mb-2 font-medium uppercase tracking-wider">Aujourd'hui</p>
+                  <p className="text-4xl sm:text-5xl md:text-6xl font-display font-bold text-success transition-transform duration-300 group-hover:scale-105">{stats.completedToday}</p>
                 </div>
-                <div className="p-4 bg-gradient-to-br from-success-light to-success-light/50 rounded-2xl shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:rotate-6">
-                  <CheckCircle2 className="w-9 h-9 text-success" />
+                <div className="p-3 sm:p-4 bg-gradient-to-br from-success-light to-success-light/50 rounded-2xl shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 group-hover:shadow-glow-success">
+                  <CheckCircle2 className="w-7 h-7 sm:w-8 sm:h-8 md:w-9 md:h-9 text-success" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="glass-effect hover-lift border-danger/30 group overflow-hidden relative">
+          <Card className="glass-effect hover-lift border-2 border-danger/30 group overflow-hidden relative transition-all duration-500 hover:border-danger/60 hover:shadow-lg">
             <div className="absolute inset-0 bg-gradient-to-br from-danger/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-danger to-transparent"></div>
             <CardContent className="pt-6 relative z-10">
               <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground mb-2 font-medium uppercase tracking-wider">Incidents totaux</p>
-                  <p className="text-5xl font-display font-bold text-danger transition-transform duration-300 group-hover:scale-105">{stats.totalIncidents}</p>
+                <div className="flex-1">
+                  <p className="text-xs sm:text-sm text-muted-foreground mb-2 font-medium uppercase tracking-wider">Incidents</p>
+                  <p className="text-4xl sm:text-5xl md:text-6xl font-display font-bold text-danger transition-transform duration-300 group-hover:scale-105">{stats.totalIncidents}</p>
                 </div>
-                <div className="p-4 bg-gradient-to-br from-danger-light to-danger-light/50 rounded-2xl shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:rotate-6">
-                  <AlertTriangle className="w-9 h-9 text-danger" />
+                <div className="p-3 sm:p-4 bg-gradient-to-br from-danger-light to-danger-light/50 rounded-2xl shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:rotate-6">
+                  <AlertTriangle className="w-7 h-7 sm:w-8 sm:h-8 md:w-9 md:h-9 text-danger" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="glass-effect hover-lift border-accent/30 group overflow-hidden relative">
+          <Card className="glass-effect hover-lift border-2 border-accent/30 group overflow-hidden relative transition-all duration-500 hover:border-accent/60 hover:shadow-glow-accent">
             <div className="absolute inset-0 bg-gradient-to-br from-accent/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-accent to-transparent"></div>
             <CardContent className="pt-6 relative z-10">
               <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground mb-2 font-medium uppercase tracking-wider">Taux de complétion</p>
-                  <p className="text-5xl font-display font-bold text-accent transition-transform duration-300 group-hover:scale-105">{stats.completionRate}%</p>
+                <div className="flex-1">
+                  <p className="text-xs sm:text-sm text-muted-foreground mb-2 font-medium uppercase tracking-wider">Complétion</p>
+                  <p className="text-4xl sm:text-5xl md:text-6xl font-display font-bold text-accent transition-transform duration-300 group-hover:scale-105">{stats.completionRate}%</p>
                 </div>
-                <div className="p-4 bg-gradient-to-br from-accent-light to-accent-light/50 rounded-2xl shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:rotate-6">
-                  <TrendingUp className="w-9 h-9 text-accent" />
+                <div className="p-3 sm:p-4 bg-gradient-to-br from-accent-light to-accent-light/50 rounded-2xl shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:rotate-6 group-hover:shadow-glow-accent">
+                  <TrendingUp className="w-7 h-7 sm:w-8 sm:h-8 md:w-9 md:h-9 text-accent" />
                 </div>
               </div>
             </CardContent>
@@ -261,17 +272,17 @@ const ManagerDashboard = memo(() => {
         <DashboardCharts reports={filteredReports} />
 
         {/* Filters */}
-        <Card className="glass-effect-strong border-primary/30 shadow-xl animate-slide-in-right hover-lift">
+        <Card className="glass-effect-strong border-2 border-primary/30 shadow-xl animate-slide-in-right hover-lift transition-all duration-500 hover:border-primary/50 hover:shadow-glow-primary" style={{ animationDelay: '0.2s' }}>
           <CardHeader className="pb-4">
-            <CardTitle className="flex items-center gap-3 text-xl font-display">
-              <div className="p-2.5 bg-gradient-to-br from-primary-light to-primary-light/50 rounded-lg">
-                <Filter className="w-5 h-5 text-primary" />
+            <CardTitle className="flex items-center gap-3 text-lg sm:text-xl font-display">
+              <div className="p-2 sm:p-2.5 bg-gradient-to-br from-primary-light to-primary-light/50 rounded-lg">
+                <Filter className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
               </div>
               <span className="gradient-text">Filtres</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
               <div className="space-y-2 group">
                 <label className="text-sm font-semibold text-foreground/80 group-hover:text-primary transition-colors">Recherche</label>
                 <div className="relative">
@@ -316,14 +327,14 @@ const ManagerDashboard = memo(() => {
         </Card>
 
         {/* Reports Table */}
-        <Card className="glass-effect-strong border-primary/30 shadow-xl animate-fade-in overflow-hidden">
+        <Card className="glass-effect-strong border-2 border-primary/30 shadow-xl animate-fade-in overflow-hidden transition-all duration-500 hover:border-primary/50 hover:shadow-glow-primary" style={{ animationDelay: '0.3s' }}>
           <CardHeader className="bg-gradient-to-r from-primary/5 via-accent/5 to-primary/5 border-b border-border/50">
-            <CardTitle className="text-2xl font-display flex items-center gap-3">
-              <div className="p-2.5 bg-gradient-to-br from-primary-light to-primary-light/50 rounded-lg">
-                <FileText className="w-5 h-5 text-primary" />
+            <CardTitle className="text-xl sm:text-2xl font-display flex items-center gap-2 sm:gap-3 flex-wrap">
+              <div className="p-2 sm:p-2.5 bg-gradient-to-br from-primary-light to-primary-light/50 rounded-lg">
+                <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
               </div>
               <span className="gradient-text">Rapports récents</span>
-              <Badge variant="outline" className="ml-auto text-base px-4 py-1 border-primary/30 bg-primary/5">
+              <Badge variant="outline" className="ml-auto text-sm sm:text-base px-3 sm:px-4 py-1 border-primary/30 bg-primary/5">
                 {filteredReports.length}
               </Badge>
             </CardTitle>
@@ -333,16 +344,16 @@ const ManagerDashboard = memo(() => {
               <Table>
                 <TableHeader>
                   <TableRow className="hover:bg-transparent border-b-2 border-border/50 bg-muted/30">
-                    <TableHead className="font-bold text-foreground py-4">ID</TableHead>
-                    <TableHead className="font-bold text-foreground">Date</TableHead>
-                    <TableHead className="font-bold text-foreground">Agent</TableHead>
-                    <TableHead className="font-bold text-foreground">Site</TableHead>
-                    <TableHead className="font-bold text-foreground">Horaires</TableHead>
-                    <TableHead className="text-center font-bold text-foreground">Checkpoints</TableHead>
-                    <TableHead className="text-center font-bold text-foreground">Incidents</TableHead>
-                    <TableHead className="text-center font-bold text-foreground">Email</TableHead>
-                    <TableHead className="font-bold text-foreground">Statut</TableHead>
-                    <TableHead className="text-right font-bold text-foreground pr-6">Actions</TableHead>
+                    <TableHead className="font-bold text-foreground py-4 text-xs sm:text-sm">ID</TableHead>
+                    <TableHead className="font-bold text-foreground text-xs sm:text-sm">Date</TableHead>
+                    <TableHead className="font-bold text-foreground text-xs sm:text-sm">Agent</TableHead>
+                    <TableHead className="font-bold text-foreground text-xs sm:text-sm">Site</TableHead>
+                    <TableHead className="font-bold text-foreground text-xs sm:text-sm">Horaires</TableHead>
+                    <TableHead className="text-center font-bold text-foreground text-xs sm:text-sm">Checkpoints</TableHead>
+                    <TableHead className="text-center font-bold text-foreground text-xs sm:text-sm">Incidents</TableHead>
+                    <TableHead className="text-center font-bold text-foreground text-xs sm:text-sm">Email</TableHead>
+                    <TableHead className="font-bold text-foreground text-xs sm:text-sm">Statut</TableHead>
+                    <TableHead className="text-right font-bold text-foreground pr-6 text-xs sm:text-sm">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
