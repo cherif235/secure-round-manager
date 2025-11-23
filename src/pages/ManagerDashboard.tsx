@@ -193,58 +193,62 @@ const ManagerDashboard = () => {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-scale-in">
-          <Card className="glass-effect hover-lift border-primary/30">
-            <CardContent className="pt-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 animate-scale-in">
+          <Card className="glass-effect hover-lift border-primary/30 group overflow-hidden relative">
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <CardContent className="pt-6 relative z-10">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground mb-2 font-medium">Total rapports</p>
-                  <p className="text-4xl font-display font-bold gradient-text">{totalReports}</p>
+                  <p className="text-sm text-muted-foreground mb-2 font-medium uppercase tracking-wider">Total rapports</p>
+                  <p className="text-5xl font-display font-bold gradient-text transition-transform duration-300 group-hover:scale-105">{totalReports}</p>
                 </div>
-                <div className="p-4 bg-gradient-to-br from-primary-light to-primary-light/50 rounded-2xl">
-                  <FileText className="w-8 h-8 text-primary" />
+                <div className="p-4 bg-gradient-to-br from-primary-light to-primary-light/50 rounded-2xl shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:rotate-6">
+                  <FileText className="w-9 h-9 text-primary" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="glass-effect hover-lift border-success/30">
-            <CardContent className="pt-6">
+          <Card className="glass-effect hover-lift border-success/30 group overflow-hidden relative">
+            <div className="absolute inset-0 bg-gradient-to-br from-success/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <CardContent className="pt-6 relative z-10">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground mb-2 font-medium">Shifts aujourd'hui</p>
-                  <p className="text-4xl font-display font-bold text-success">{completedToday}</p>
+                  <p className="text-sm text-muted-foreground mb-2 font-medium uppercase tracking-wider">Shifts aujourd'hui</p>
+                  <p className="text-5xl font-display font-bold text-success transition-transform duration-300 group-hover:scale-105">{completedToday}</p>
                 </div>
-                <div className="p-4 bg-gradient-to-br from-success-light to-success-light/50 rounded-2xl">
-                  <CheckCircle2 className="w-8 h-8 text-success" />
+                <div className="p-4 bg-gradient-to-br from-success-light to-success-light/50 rounded-2xl shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:rotate-6">
+                  <CheckCircle2 className="w-9 h-9 text-success" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="glass-effect hover-lift border-danger/30">
-            <CardContent className="pt-6">
+          <Card className="glass-effect hover-lift border-danger/30 group overflow-hidden relative">
+            <div className="absolute inset-0 bg-gradient-to-br from-danger/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <CardContent className="pt-6 relative z-10">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground mb-2 font-medium">Incidents totaux</p>
-                  <p className="text-4xl font-display font-bold text-danger">{totalIncidents}</p>
+                  <p className="text-sm text-muted-foreground mb-2 font-medium uppercase tracking-wider">Incidents totaux</p>
+                  <p className="text-5xl font-display font-bold text-danger transition-transform duration-300 group-hover:scale-105">{totalIncidents}</p>
                 </div>
-                <div className="p-4 bg-gradient-to-br from-danger-light to-danger-light/50 rounded-2xl">
-                  <AlertTriangle className="w-8 h-8 text-danger" />
+                <div className="p-4 bg-gradient-to-br from-danger-light to-danger-light/50 rounded-2xl shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:rotate-6">
+                  <AlertTriangle className="w-9 h-9 text-danger" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="glass-effect hover-lift border-accent/30">
-            <CardContent className="pt-6">
+          <Card className="glass-effect hover-lift border-accent/30 group overflow-hidden relative">
+            <div className="absolute inset-0 bg-gradient-to-br from-accent/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+            <CardContent className="pt-6 relative z-10">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground mb-2 font-medium">Taux de complétion</p>
-                  <p className="text-4xl font-display font-bold text-accent">{completionRate}%</p>
+                  <p className="text-sm text-muted-foreground mb-2 font-medium uppercase tracking-wider">Taux de complétion</p>
+                  <p className="text-5xl font-display font-bold text-accent transition-transform duration-300 group-hover:scale-105">{completionRate}%</p>
                 </div>
-                <div className="p-4 bg-gradient-to-br from-accent-light to-accent-light/50 rounded-2xl">
-                  <TrendingUp className="w-8 h-8 text-accent" />
+                <div className="p-4 bg-gradient-to-br from-accent-light to-accent-light/50 rounded-2xl shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:rotate-6">
+                  <TrendingUp className="w-9 h-9 text-accent" />
                 </div>
               </div>
             </CardContent>
@@ -255,38 +259,40 @@ const ManagerDashboard = () => {
         <DashboardCharts reports={filteredReports} />
 
         {/* Filters */}
-        <Card className="shadow-lg border-primary/20 animate-slide-in-right">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-xl">
-              <Filter className="w-5 h-5 text-primary" />
-              Filtres
+        <Card className="glass-effect-strong border-primary/30 shadow-xl animate-slide-in-right hover-lift">
+          <CardHeader className="pb-4">
+            <CardTitle className="flex items-center gap-3 text-xl font-display">
+              <div className="p-2.5 bg-gradient-to-br from-primary-light to-primary-light/50 rounded-lg">
+                <Filter className="w-5 h-5 text-primary" />
+              </div>
+              <span className="gradient-text">Filtres</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-foreground/90">Recherche</label>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="space-y-2 group">
+                <label className="text-sm font-semibold text-foreground/80 group-hover:text-primary transition-colors">Recherche</label>
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground transition-all group-hover:text-primary group-hover:scale-110" />
                   <Input
                     placeholder="Agent, site, ID..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 h-11 border-2 hover:border-primary/50 transition-colors"
+                    className="pl-10 h-12 border-2 border-border hover:border-primary/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-300 bg-background/50"
                   />
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-foreground/90">Site</label>
+              <div className="space-y-2 group">
+                <label className="text-sm font-semibold text-foreground/80 group-hover:text-primary transition-colors">Site</label>
                 <Select value={filterSite} onValueChange={setFilterSite}>
-                  <SelectTrigger className="h-11 border-2 hover:border-primary/50 transition-colors">
+                  <SelectTrigger className="h-12 border-2 border-border hover:border-primary/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-300 bg-background/50">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Tous les sites</SelectItem>
+                  <SelectContent className="border-2">
+                    <SelectItem value="all" className="hover:bg-primary/10 cursor-pointer">Tous les sites</SelectItem>
                     {mockSites.map(site => (
-                      <SelectItem key={site.id} value={site.name}>
+                      <SelectItem key={site.id} value={site.name} className="hover:bg-primary/10 cursor-pointer">
                         {site.name}
                       </SelectItem>
                     ))}
@@ -294,13 +300,13 @@ const ManagerDashboard = () => {
                 </Select>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-foreground/90">Date</label>
+              <div className="space-y-2 group">
+                <label className="text-sm font-semibold text-foreground/80 group-hover:text-primary transition-colors">Date</label>
                 <Input
                   type="date"
                   value={filterDate}
                   onChange={(e) => setFilterDate(e.target.value)}
-                  className="h-11 border-2 hover:border-primary/50 transition-colors"
+                  className="h-12 border-2 border-border hover:border-primary/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-300 bg-background/50"
                 />
               </div>
             </div>
@@ -308,93 +314,142 @@ const ManagerDashboard = () => {
         </Card>
 
         {/* Reports Table */}
-        <Card className="shadow-lg border-primary/20 animate-fade-in">
-          <CardHeader>
-            <CardTitle className="text-xl">
-              Rapports récents 
-              <span className="ml-2 text-muted-foreground font-normal">({filteredReports.length})</span>
+        <Card className="glass-effect-strong border-primary/30 shadow-xl animate-fade-in overflow-hidden">
+          <CardHeader className="bg-gradient-to-r from-primary/5 via-accent/5 to-primary/5 border-b border-border/50">
+            <CardTitle className="text-2xl font-display flex items-center gap-3">
+              <div className="p-2.5 bg-gradient-to-br from-primary-light to-primary-light/50 rounded-lg">
+                <FileText className="w-5 h-5 text-primary" />
+              </div>
+              <span className="gradient-text">Rapports récents</span>
+              <Badge variant="outline" className="ml-auto text-base px-4 py-1 border-primary/30 bg-primary/5">
+                {filteredReports.length}
+              </Badge>
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow className="hover:bg-transparent border-border/50">
-                    <TableHead className="font-semibold">ID</TableHead>
-                    <TableHead className="font-semibold">Date</TableHead>
-                    <TableHead className="font-semibold">Agent</TableHead>
-                    <TableHead className="font-semibold">Site</TableHead>
-                    <TableHead className="font-semibold">Horaires</TableHead>
-                    <TableHead className="text-center font-semibold">Checkpoints</TableHead>
-                    <TableHead className="text-center font-semibold">Incidents</TableHead>
-                    <TableHead className="text-center font-semibold">Email</TableHead>
-                    <TableHead className="font-semibold">Statut</TableHead>
-                    <TableHead className="text-right font-semibold">Actions</TableHead>
+                  <TableRow className="hover:bg-transparent border-b-2 border-border/50 bg-muted/30">
+                    <TableHead className="font-bold text-foreground py-4">ID</TableHead>
+                    <TableHead className="font-bold text-foreground">Date</TableHead>
+                    <TableHead className="font-bold text-foreground">Agent</TableHead>
+                    <TableHead className="font-bold text-foreground">Site</TableHead>
+                    <TableHead className="font-bold text-foreground">Horaires</TableHead>
+                    <TableHead className="text-center font-bold text-foreground">Checkpoints</TableHead>
+                    <TableHead className="text-center font-bold text-foreground">Incidents</TableHead>
+                    <TableHead className="text-center font-bold text-foreground">Email</TableHead>
+                    <TableHead className="font-bold text-foreground">Statut</TableHead>
+                    <TableHead className="text-right font-bold text-foreground pr-6">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredReports.map((report) => (
-                    <TableRow key={report.id} className="hover:bg-muted/50 transition-colors">
-                      <TableCell className="font-mono text-xs">{report.id}</TableCell>
-                      <TableCell className="text-sm font-medium">
-                        {new Date(report.date).toLocaleDateString('fr-FR')}
+                  {filteredReports.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={10} className="text-center py-12">
+                        <div className="flex flex-col items-center gap-3 text-muted-foreground">
+                          <FileText className="w-12 h-12 opacity-30" />
+                          <p className="text-lg font-medium">Aucun rapport trouvé</p>
+                          <p className="text-sm">Ajustez vos filtres pour voir plus de résultats</p>
+                        </div>
                       </TableCell>
-                      <TableCell className="font-semibold">{report.agentName}</TableCell>
-                      <TableCell className="text-sm max-w-[200px] truncate">
-                        {report.siteName}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground font-medium">
-                        {report.startTime} - {report.endTime}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <span className={`font-bold text-lg ${
-                          report.checkpointsCompleted === report.checkpointsTotal
-                            ? 'text-success'
-                            : 'text-warning'
-                        }`}>
-                          {report.checkpointsCompleted}/{report.checkpointsTotal}
-                        </span>
-                      </TableCell>
-                       <TableCell className="text-center">
-                         <Badge 
-                           variant={report.incidentsCount > 0 ? 'destructive' : 'ghost'} 
-                           className={`font-bold ${report.incidentsCount > 0 ? 'shadow-sm' : ''}`}
-                         >
-                           {report.incidentsCount}
-                         </Badge>
-                       </TableCell>
-                      <TableCell className="text-center">
-                        {report.emailSent ? (
-                          <Mail className="w-5 h-5 text-success mx-auto" />
-                        ) : (
-                          <MailX className="w-5 h-5 text-muted-foreground mx-auto" />
-                        )}
-                      </TableCell>
-                      <TableCell>{getStatusBadge(report.status)}</TableCell>
-                       <TableCell className="text-right">
-                         <div className="flex items-center justify-end gap-2">
-                           <Button
-                             variant="ghost"
-                             size="sm"
-                             onClick={() => handleViewReport(report)}
-                             className="hover-lift hover:bg-primary/10 hover:text-primary transition-all"
-                           >
-                             <Eye className="w-4 h-4 mr-1" />
-                             Ouvrir
-                           </Button>
-                           <Button
-                             variant="ghost"
-                             size="sm"
-                             onClick={() => handleDownloadPDF(report.id)}
-                             className="hover-lift hover:bg-success/10 hover:text-success transition-all"
-                           >
-                             <Download className="w-4 h-4 mr-1" />
-                             PDF
-                           </Button>
-                         </div>
-                       </TableCell>
                     </TableRow>
-                  ))}
+                  ) : (
+                    filteredReports.map((report, index) => (
+                      <TableRow 
+                        key={report.id} 
+                        className="hover:bg-primary/5 transition-all duration-300 cursor-pointer border-b border-border/30 group animate-fade-in"
+                        style={{ animationDelay: `${index * 0.05}s` }}
+                      >
+                        <TableCell className="font-mono text-xs text-muted-foreground group-hover:text-primary transition-colors py-4">
+                          {report.id}
+                        </TableCell>
+                        <TableCell className="text-sm font-medium whitespace-nowrap">
+                          {new Date(report.date).toLocaleDateString('fr-FR', {
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric'
+                          })}
+                        </TableCell>
+                        <TableCell className="font-semibold text-foreground group-hover:text-primary transition-colors">
+                          {report.agentName}
+                        </TableCell>
+                        <TableCell className="text-sm font-medium max-w-[200px] truncate">
+                          <Badge variant="outline" className="font-medium border-primary/30 bg-primary/5">
+                            {report.siteName}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground font-medium whitespace-nowrap">
+                          <div className="flex items-center gap-1">
+                            <span>{report.startTime}</span>
+                            <span className="text-xs">-</span>
+                            <span>{report.endTime}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gradient-to-br from-background to-muted/30 border border-border/50">
+                            <span className={`font-bold text-lg ${
+                              report.checkpointsCompleted === report.checkpointsTotal
+                                ? 'text-success'
+                                : 'text-warning'
+                            }`}>
+                              {report.checkpointsCompleted}
+                            </span>
+                            <span className="text-muted-foreground text-sm font-medium">/</span>
+                            <span className="text-foreground font-semibold">{report.checkpointsTotal}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Badge 
+                            variant={report.incidentsCount > 0 ? 'destructive' : 'outline'} 
+                            className={`font-bold text-base px-3 py-1 ${
+                              report.incidentsCount > 0 
+                                ? 'shadow-md shadow-danger/20' 
+                                : 'border-muted text-muted-foreground'
+                            }`}
+                          >
+                            {report.incidentsCount}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <div className="inline-flex items-center justify-center w-10 h-10 rounded-full transition-all duration-300 group-hover:scale-110">
+                            {report.emailSent ? (
+                              <div className="p-2 bg-success-light rounded-full">
+                                <Mail className="w-5 h-5 text-success" />
+                              </div>
+                            ) : (
+                              <div className="p-2 bg-muted/50 rounded-full">
+                                <MailX className="w-5 h-5 text-muted-foreground" />
+                              </div>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>{getStatusBadge(report.status)}</TableCell>
+                        <TableCell className="text-right pr-4">
+                          <div className="flex items-center justify-end gap-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleViewReport(report)}
+                              className="hover-lift hover:bg-primary/10 hover:text-primary transition-all duration-300 hover:shadow-md group/btn"
+                            >
+                              <Eye className="w-4 h-4 mr-1.5 transition-transform group-hover/btn:scale-110" />
+                              <span className="font-medium">Ouvrir</span>
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDownloadPDF(report.id)}
+                              className="hover-lift hover:bg-success/10 hover:text-success transition-all duration-300 hover:shadow-md group/btn"
+                            >
+                              <Download className="w-4 h-4 mr-1.5 transition-transform group-hover/btn:scale-110" />
+                              <span className="font-medium">PDF</span>
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
                 </TableBody>
               </Table>
             </div>
