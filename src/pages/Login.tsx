@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Lock, Shield, FileText } from 'lucide-react';
+import { Lock, Shield, FileText, ArrowLeft } from 'lucide-react';
 import { storage } from '@/lib/storage';
 import { mockUser, mockManager } from '@/lib/mockData';
 import { toast } from 'sonner';
@@ -39,6 +39,17 @@ const Login = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary via-primary-dark to-secondary p-4 animate-fade-in relative overflow-hidden">
+      {/* Bouton retour */}
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => navigate('/')}
+        className="absolute top-4 left-4 z-20 text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10"
+      >
+        <ArrowLeft className="w-4 h-4 mr-2" />
+        Retour
+      </Button>
+      
       {/* Logo en fond flou */}
       <div className="absolute inset-0 flex items-center justify-center opacity-30">
         <img
