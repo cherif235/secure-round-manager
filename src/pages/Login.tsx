@@ -57,7 +57,7 @@ const Login = () => {
             </div>
             <div className="space-y-1.5">
               <CardTitle className="text-3xl sm:text-4xl font-display font-bold gradient-text">
-                KGS Professional
+                KGS
               </CardTitle>
               <CardDescription className="text-sm sm:text-base text-muted-foreground/90">
                 Solution de gestion des rondes de sécurité
@@ -115,26 +115,16 @@ const Login = () => {
               </div>
             </div>
 
-            <div className="mt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
+            <div className="mt-4 flex items-center justify-center">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => navigate('/devis')}
-                className="text-xs sm:text-sm gap-1.5 h-8 px-3 sm:px-4 hover-lift"
-              >
-                <FileText className="w-3 h-3" />
-                Voir le devis
-              </Button>
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
                 onClick={() => navigate('/documentation')}
-                className="text-xs sm:text-sm gap-1.5 hover:bg-primary/5 text-muted-foreground/80 h-8"
+                className="text-xs sm:text-sm gap-1.5 h-9 px-4 sm:px-6 hover-lift border-primary/20 hover:border-primary/40 hover:bg-primary/5"
               >
-                📄 Documentation
+                <FileText className="w-3.5 h-3.5" />
+                Voir la documentation
               </Button>
             </div>
           </form>
