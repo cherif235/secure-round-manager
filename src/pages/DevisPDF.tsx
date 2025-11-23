@@ -19,12 +19,18 @@ const DevisPDF = () => {
     toast.success("Génération du PDF en cours...");
     
     const opt = {
-      margin: 10,
+      margin: [10, 10, 10, 10] as [number, number, number, number],
       filename: `Devis_SecureRounds_KGS_${new Date().toLocaleDateString('fr-FR').replace(/\//g, '-')}.pdf`,
       image: { type: "jpeg" as const, quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+      html2canvas: { 
+        scale: 2, 
+        useCORS: true, 
+        backgroundColor: '#ffffff',
+        logging: false,
+        letterRendering: true
+      },
       jsPDF: { unit: "mm", format: "a4", orientation: "portrait" as const },
-      pagebreak: { mode: ["avoid-all", "css", "legacy"] },
+      pagebreak: { mode: ["avoid-all", "css", "legacy"] as const },
     };
 
     html2pdf().set(opt).from(element).save();
@@ -73,17 +79,12 @@ const DevisPDF = () => {
           <div className="mb-8">
             <h3 className="text-xl font-semibold mb-4 text-primary">Client</h3>
             <div className="bg-gray-50 p-4 rounded-lg border-2 border-gray-200">
-              <div className="flex items-center gap-3 mb-2">
+              <div className="flex items-center gap-3">
                 <img src={logoKgs} alt="KGS Logo" className="h-12 w-12 object-contain" />
                 <div>
                   <p className="font-bold text-lg">KGS Professional Security</p>
                   <p className="text-sm text-gray-600">Expert en sécurité - Partenaire PNUD, PAM, UNICEF</p>
                 </div>
-              </div>
-              <div className="text-sm text-gray-700 space-y-0.5 mt-3">
-                <p>123 Avenue de la Sécurité</p>
-                <p>75001 Paris, France</p>
-                <p>Tél: +33 1 23 45 67 89</p>
               </div>
             </div>
           </div>
@@ -113,95 +114,36 @@ const DevisPDF = () => {
               <tbody>
                 <tr>
                   <td className="border border-gray-300 p-3">
-                    <strong>Développement Application Mobile Agent</strong>
+                    <strong>Développement Application Web Complète - SecureRounds</strong>
                     <br />
                     <span className="text-xs text-gray-600">
-                      Interface agent complète : authentification, dashboard, liste checkpoints, 
-                      validation GPS, scan QR code, capture photo (caméra arrière), signalement incidents 
-                      avec photos et localisation, mode offline avec localStorage, génération rapport de shift
+                      • Interface agent : authentification, dashboard, validation checkpoints GPS/QR code, 
+                      capture photo caméra arrière, signalement incidents avec localisation
+                      <br />
+                      • Dashboard manager : supervision temps réel, statistiques, historique shifts et incidents
+                      <br />
+                      • Fonctionnalités : mode offline (localStorage), génération rapports PDF professionnels, 
+                      design responsive mobile/desktop, système de notifications
+                      <br />
+                      • Technologies : React 18, TypeScript, Tailwind CSS, Geolocation API, html2pdf.js
                     </span>
                   </td>
                   <td className="border border-gray-300 p-3 text-center">1</td>
-                  <td className="border border-gray-300 p-3 text-right">3 500,00 €</td>
-                  <td className="border border-gray-300 p-3 text-right font-semibold">3 500,00 €</td>
+                  <td className="border border-gray-300 p-3 text-right">2 100,00 €</td>
+                  <td className="border border-gray-300 p-3 text-right font-semibold">2 100,00 €</td>
                 </tr>
                 <tr>
                   <td className="border border-gray-300 p-3">
-                    <strong>Développement Dashboard Manager</strong>
+                    <strong>Tests, Documentation et Formation</strong>
                     <br />
                     <span className="text-xs text-gray-600">
-                      Interface supervision temps réel : vue d'ensemble tous sites, statistiques détaillées, 
-                      liste shifts avec filtres, historique incidents, export rapports PDF, analytics et graphiques
+                      Tests fonctionnels complets (mobile/desktop), documentation technique détaillée, 
+                      guide utilisateur, comptes de démonstration configurés, formation initiale
                     </span>
                   </td>
                   <td className="border border-gray-300 p-3 text-center">1</td>
-                  <td className="border border-gray-300 p-3 text-right">2 500,00 €</td>
-                  <td className="border border-gray-300 p-3 text-right font-semibold">2 500,00 €</td>
-                </tr>
-                <tr>
-                  <td className="border border-gray-300 p-3">
-                    <strong>Design UI/UX Responsive et Moderne</strong>
-                    <br />
-                    <span className="text-xs text-gray-600">
-                      Design système complet avec Tailwind CSS, animations fluides, glassmorphisme, 
-                      adaptation mobile/tablette/desktop, thème personnalisé aux couleurs KGS
-                    </span>
-                  </td>
-                  <td className="border border-gray-300 p-3 text-center">1</td>
-                  <td className="border border-gray-300 p-3 text-right">1 200,00 €</td>
-                  <td className="border border-gray-300 p-3 text-right font-semibold">1 200,00 €</td>
-                </tr>
-                <tr>
-                  <td className="border border-gray-300 p-3">
-                    <strong>Fonctionnalités Avancées</strong>
-                    <br />
-                    <span className="text-xs text-gray-600">
-                      Géolocalisation GPS précise, validation proximité checkpoints, génération QR codes, 
-                      gestion photos base64, système de notification toast, gestion erreurs stockage
-                    </span>
-                  </td>
-                  <td className="border border-gray-300 p-3 text-center">1</td>
-                  <td className="border border-gray-300 p-3 text-right">1 800,00 €</td>
-                  <td className="border border-gray-300 p-3 text-right font-semibold">1 800,00 €</td>
-                </tr>
-                <tr>
-                  <td className="border border-gray-300 p-3">
-                    <strong>Génération PDF Professionnels</strong>
-                    <br />
-                    <span className="text-xs text-gray-600">
-                      Rapports de shift PDF avec logo, photos, données complètes, mise en page professionnelle, 
-                      documentation technique exportable en PDF
-                    </span>
-                  </td>
-                  <td className="border border-gray-300 p-3 text-center">1</td>
-                  <td className="border border-gray-300 p-3 text-right">800,00 €</td>
-                  <td className="border border-gray-300 p-3 text-right font-semibold">800,00 €</td>
-                </tr>
-                <tr>
-                  <td className="border border-gray-300 p-3">
-                    <strong>Tests et Documentation</strong>
-                    <br />
-                    <span className="text-xs text-gray-600">
-                      Tests fonctionnels complets (mobile/desktop), documentation technique, 
-                      guide utilisateur, comptes de démonstration configurés
-                    </span>
-                  </td>
-                  <td className="border border-gray-300 p-3 text-center">1</td>
-                  <td className="border border-gray-300 p-3 text-right">700,00 €</td>
-                  <td className="border border-gray-300 p-3 text-right font-semibold">700,00 €</td>
-                </tr>
-                <tr>
-                  <td className="border border-gray-300 p-3">
-                    <strong>Formation et Déploiement</strong>
-                    <br />
-                    <span className="text-xs text-gray-600">
-                      Formation utilisateurs (agents et managers), support déploiement initial, 
-                      assistance paramétrage sites et checkpoints (1 journée)
-                    </span>
-                  </td>
-                  <td className="border border-gray-300 p-3 text-center">1</td>
-                  <td className="border border-gray-300 p-3 text-right">500,00 €</td>
-                  <td className="border border-gray-300 p-3 text-right font-semibold">500,00 €</td>
+                  <td className="border border-gray-300 p-3 text-right">400,00 €</td>
+                  <td className="border border-gray-300 p-3 text-right font-semibold">400,00 €</td>
                 </tr>
               </tbody>
             </table>
@@ -212,15 +154,15 @@ const DevisPDF = () => {
             <div className="w-80">
               <div className="flex justify-between py-2 border-b border-gray-300">
                 <span className="font-medium">Total HT</span>
-                <span className="font-semibold">11 000,00 €</span>
+                <span className="font-semibold">2 500,00 €</span>
               </div>
               <div className="flex justify-between py-2 border-b border-gray-300">
                 <span className="font-medium">TVA (20%)</span>
-                <span className="font-semibold">2 200,00 €</span>
+                <span className="font-semibold">500,00 €</span>
               </div>
               <div className="flex justify-between py-3 bg-primary/10 px-4 -mx-4 rounded">
                 <span className="text-lg font-bold">Total TTC</span>
-                <span className="text-lg font-bold text-primary">13 200,00 €</span>
+                <span className="text-lg font-bold text-primary">3 000,00 €</span>
               </div>
             </div>
           </div>
@@ -245,22 +187,22 @@ const DevisPDF = () => {
             <h3 className="text-xl font-semibold mb-4 text-primary">Conditions et Modalités</h3>
             <div className="space-y-2 text-sm text-gray-700">
               <p>
-                <strong>Modalités de paiement:</strong> 50% à la commande, 50% à la livraison
+                <strong>Modalités de paiement:</strong> 50% à la commande (1 250€), 50% à la livraison (1 250€)
               </p>
               <p>
-                <strong>Délai de réalisation:</strong> 4 semaines après validation du devis et réception de l'acompte
+                <strong>Délai de réalisation:</strong> 3 à 4 semaines après validation du devis et réception de l'acompte
               </p>
               <p>
                 <strong>Validité de l'offre:</strong> 30 jours à compter de la date d'émission
               </p>
               <p>
-                <strong>Livraison:</strong> Code source complet, application déployée, documentation technique
+                <strong>Livraison:</strong> Code source complet, application déployée en ligne, documentation technique détaillée
               </p>
               <p>
                 <strong>Support:</strong> 30 jours de support technique gratuit après livraison
               </p>
               <p>
-                <strong>Propriété:</strong> Le code source devient propriété de KGS Professional à la livraison finale
+                <strong>Propriété:</strong> Le code source devient propriété de KGS Professional Security à la livraison finale
               </p>
             </div>
           </div>
