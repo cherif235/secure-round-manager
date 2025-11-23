@@ -69,24 +69,27 @@ export const DashboardCharts = ({ reports }: DashboardChartsProps) => {
   const COLORS = ['hsl(var(--primary))', 'hsl(var(--accent))', 'hsl(var(--success))', 'hsl(var(--warning))'];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-fade-in">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 animate-fade-in">
       {/* Graphique activité quotidienne */}
       <Card className="glass-effect border-primary/20 col-span-1 lg:col-span-2">
-        <CardHeader>
-          <CardTitle className="text-lg sm:text-xl">Activité des 7 derniers jours</CardTitle>
+        <CardHeader className="pb-2 sm:pb-4">
+          <CardTitle className="text-base sm:text-lg md:text-xl font-display">Activité des 7 derniers jours</CardTitle>
         </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={250}>
+        <CardContent className="px-2 sm:px-6">
+          <ResponsiveContainer width="100%" height={300}>
             <LineChart data={dailyData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
               <XAxis 
                 dataKey="date" 
                 stroke="hsl(var(--muted-foreground))"
-                style={{ fontSize: '12px' }}
+                style={{ fontSize: '11px' }}
+                tick={{ fontSize: 11 }}
               />
               <YAxis 
                 stroke="hsl(var(--muted-foreground))"
-                style={{ fontSize: '12px' }}
+                style={{ fontSize: '11px' }}
+                tick={{ fontSize: 11 }}
+                width={40}
               />
               <Tooltip 
                 contentStyle={{ 
@@ -127,24 +130,27 @@ export const DashboardCharts = ({ reports }: DashboardChartsProps) => {
 
       {/* Graphique par site */}
       <Card className="glass-effect border-primary/20">
-        <CardHeader>
-          <CardTitle className="text-lg sm:text-xl">Shifts par site</CardTitle>
+        <CardHeader className="pb-2 sm:pb-4">
+          <CardTitle className="text-base sm:text-lg md:text-xl font-display">Shifts par site</CardTitle>
         </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={250}>
+        <CardContent className="px-2 sm:px-6">
+          <ResponsiveContainer width="100%" height={300}>
             <BarChart data={siteStats}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.3} />
               <XAxis 
                 dataKey="name" 
                 stroke="hsl(var(--muted-foreground))"
-                style={{ fontSize: '11px' }}
-                angle={-15}
+                style={{ fontSize: '10px' }}
+                angle={-20}
                 textAnchor="end"
-                height={80}
+                height={70}
+                tick={{ fontSize: 10 }}
               />
               <YAxis 
                 stroke="hsl(var(--muted-foreground))"
-                style={{ fontSize: '12px' }}
+                style={{ fontSize: '11px' }}
+                tick={{ fontSize: 11 }}
+                width={40}
               />
               <Tooltip 
                 contentStyle={{ 
@@ -161,11 +167,11 @@ export const DashboardCharts = ({ reports }: DashboardChartsProps) => {
 
       {/* Graphique statut (Pie) */}
       <Card className="glass-effect border-primary/20">
-        <CardHeader>
-          <CardTitle className="text-lg sm:text-xl">Répartition des statuts</CardTitle>
+        <CardHeader className="pb-2 sm:pb-4">
+          <CardTitle className="text-base sm:text-lg md:text-xl font-display">Répartition des statuts</CardTitle>
         </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={250}>
+        <CardContent className="px-2 sm:px-6">
+          <ResponsiveContainer width="100%" height={300}>
             <PieChart>
               <Pie
                 data={statusData}
@@ -173,7 +179,7 @@ export const DashboardCharts = ({ reports }: DashboardChartsProps) => {
                 cy="50%"
                 labelLine={false}
                 label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                outerRadius={80}
+                outerRadius={90}
                 fill="hsl(var(--primary))"
                 dataKey="value"
               >
