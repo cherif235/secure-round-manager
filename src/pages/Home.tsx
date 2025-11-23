@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Shield, MapPin, Camera, FileText, TrendingUp, Clock } from 'lucide-react';
+import { Shield, MapPin, Camera, FileText, TrendingUp, Clock, QrCode, CheckCircle } from 'lucide-react';
 import { memo } from 'react';
 import logoKgs from '@/assets/logo-kgs.jpg';
 import screenshotDashboard from '@/assets/screenshot-dashboard.png';
@@ -66,7 +66,7 @@ const Home = memo(() => {
           </div>
           
           <div className="space-y-3 sm:space-y-4 max-w-3xl">
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold gradient-text leading-tight">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-display font-bold gradient-text leading-tight">
               Solution de gestion des rondes de sécurité
             </h1>
             <p className="text-base sm:text-lg md:text-xl text-muted-foreground px-4">
@@ -95,6 +95,67 @@ const Home = memo(() => {
           </div>
         </div>
       </header>
+
+      {/* QR Code Anti-Fraude Hero Section */}
+      <section className="container mx-auto px-4 py-8 sm:py-12 md:py-16">
+        <Card className="glass-effect-strong border-2 border-accent/40 max-w-5xl mx-auto overflow-hidden hover-lift animate-scale-in relative group" style={{ animationDelay: '0.3s' }}>
+          <div className="absolute inset-0 bg-gradient-to-br from-accent/5 via-primary/5 to-accent/5 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+          <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-accent via-primary to-accent"></div>
+          <CardContent className="p-6 sm:p-8 md:p-12 relative z-10">
+            <div className="flex flex-col lg:flex-row items-center gap-6 sm:gap-8 md:gap-12">
+              <div className="flex-shrink-0">
+                <div className="w-24 h-24 sm:w-32 sm:h-32 md:w-40 md:h-40 bg-gradient-to-br from-accent to-primary rounded-3xl shadow-2xl flex items-center justify-center animate-float group-hover:shadow-glow-accent transition-all duration-500 group-hover:scale-110">
+                  <QrCode className="w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 text-white" strokeWidth={2.5} />
+                </div>
+              </div>
+              <div className="flex-1 space-y-4 sm:space-y-6 text-center lg:text-left">
+                <div className="space-y-2 sm:space-y-3">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 bg-accent/10 rounded-full border border-accent/30 text-xs sm:text-sm font-semibold text-accent">
+                    <CheckCircle className="w-3 h-3 sm:w-4 sm:h-4" />
+                    Système révolutionnaire
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-display font-bold gradient-text leading-tight">
+                    QR Code Anti-Fraude
+                  </h2>
+                  <p className="text-sm sm:text-base md:text-lg text-muted-foreground leading-relaxed">
+                    La technologie la plus avancée pour garantir l'authenticité des rondes et éliminer toute tentative de fraude
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <div className="flex items-start gap-2 sm:gap-3 text-left group/item">
+                    <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-accent mt-1.5 sm:mt-2 flex-shrink-0 transition-all duration-300 group-hover/item:scale-150"></div>
+                    <div>
+                      <p className="font-semibold text-sm sm:text-base transition-colors duration-300 group-hover/item:text-accent">Preuve irréfutable</p>
+                      <p className="text-xs sm:text-sm text-muted-foreground">QR unique + GPS + Photo horodatée</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2 sm:gap-3 text-left group/item">
+                    <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-accent mt-1.5 sm:mt-2 flex-shrink-0 transition-all duration-300 group-hover/item:scale-150"></div>
+                    <div>
+                      <p className="font-semibold text-sm sm:text-base transition-colors duration-300 group-hover/item:text-accent">Scan instantané</p>
+                      <p className="text-xs sm:text-sm text-muted-foreground">Validation en moins de 2 secondes</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2 sm:gap-3 text-left group/item">
+                    <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-accent mt-1.5 sm:mt-2 flex-shrink-0 transition-all duration-300 group-hover/item:scale-150"></div>
+                    <div>
+                      <p className="font-semibold text-sm sm:text-base transition-colors duration-300 group-hover/item:text-accent">Traçabilité totale</p>
+                      <p className="text-xs sm:text-sm text-muted-foreground">Historique inaltérable de chaque ronde</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2 sm:gap-3 text-left group/item">
+                    <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-accent mt-1.5 sm:mt-2 flex-shrink-0 transition-all duration-300 group-hover/item:scale-150"></div>
+                    <div>
+                      <p className="font-semibold text-sm sm:text-base transition-colors duration-300 group-hover/item:text-accent">Conformité clients</p>
+                      <p className="text-xs sm:text-sm text-muted-foreground">Standards PNUD, PAM, UNICEF</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </section>
 
       {/* Features Grid */}
       <section className="container mx-auto px-4 py-8 sm:py-12 md:py-16 relative">
