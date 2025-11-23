@@ -126,16 +126,26 @@ const Login = memo(() => {
               </div>
             </div>
 
-            <div className="mt-4 flex items-center justify-center">
+            <div className="mt-4 flex flex-col sm:flex-row items-center justify-center gap-2">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => navigate('/documentation')}
-                className="text-xs sm:text-sm gap-1.5 h-9 px-4 sm:px-6 hover-lift border-primary/20 hover:border-primary/40 hover:bg-primary/5"
+                className="text-xs sm:text-sm gap-1.5 h-9 px-4 sm:px-6 hover-lift border-primary/20 hover:border-primary/40 hover:bg-primary/5 w-full sm:w-auto"
               >
                 <FileText className="w-3.5 h-3.5" />
-                Voir la documentation
+                Documentation
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('/devis')}
+                className="text-xs sm:text-sm gap-1.5 h-9 px-4 sm:px-6 hover-lift border-accent/20 hover:border-accent/40 hover:bg-accent/5 w-full sm:w-auto"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                Télécharger Devis
               </Button>
             </div>
           </form>

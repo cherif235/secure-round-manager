@@ -117,10 +117,13 @@ const DevisPDF = () => {
                     <strong>Développement Application Web Complète - SecureRounds</strong>
                     <br />
                     <span className="text-xs text-gray-600">
-                      • Interface agent : authentification, dashboard, validation checkpoints GPS/QR code, 
+                      • Interface agent : authentification, dashboard, validation checkpoints GPS/QR code anti-fraude, 
                       capture photo caméra arrière, signalement incidents avec localisation
                       <br />
                       • Dashboard manager : supervision temps réel, statistiques, historique shifts et incidents
+                      <br />
+                      • Système QR Code : génération automatique des codes pour chaque checkpoint, module d'impression 
+                      pour badges physiques, scan temps réel avec validation GPS, traçabilité complète anti-fraude
                       <br />
                       • Fonctionnalités : mode offline (localStorage), génération rapports PDF professionnels, 
                       design responsive mobile/desktop, système de notifications
@@ -129,8 +132,8 @@ const DevisPDF = () => {
                     </span>
                   </td>
                   <td className="border border-gray-300 p-3 text-center">1</td>
-                  <td className="border border-gray-300 p-3 text-right">2 400,00 €</td>
-                  <td className="border border-gray-300 p-3 text-right font-semibold">2 400,00 €</td>
+                  <td className="border border-gray-300 p-3 text-right">2 700,00 €</td>
+                  <td className="border border-gray-300 p-3 text-right font-semibold">2 700,00 €</td>
                 </tr>
                 <tr>
                   <td className="border border-gray-300 p-3">
@@ -138,7 +141,7 @@ const DevisPDF = () => {
                     <br />
                     <span className="text-xs text-gray-600">
                       Tests fonctionnels complets (mobile/desktop), documentation technique détaillée, 
-                      guide utilisateur, comptes de démonstration configurés, formation initiale
+                      guide utilisateur, comptes de démonstration configurés, formation initiale équipe
                     </span>
                   </td>
                   <td className="border border-gray-300 p-3 text-center">1</td>
@@ -154,7 +157,7 @@ const DevisPDF = () => {
             <div className="w-80">
               <div className="flex justify-between py-2 border-b border-gray-300">
                 <span className="font-medium">Total HT</span>
-                <span className="font-semibold">2 800,00 €</span>
+                <span className="font-semibold">3 100,00 €</span>
               </div>
               <div className="flex justify-between py-2 border-b border-gray-300">
                 <span className="font-medium">TVA (non applicable)</span>
@@ -162,8 +165,30 @@ const DevisPDF = () => {
               </div>
               <div className="flex justify-between py-3 bg-primary/10 px-4 -mx-4 rounded">
                 <span className="text-lg font-bold">Total TTC</span>
-                <span className="text-lg font-bold text-primary">2 800,00 €</span>
+                <span className="text-lg font-bold text-primary">3 100,00 €</span>
               </div>
+            </div>
+          </div>
+
+          {/* Option Hébergement */}
+          <div className="mb-8 bg-amber-50 border-2 border-amber-300 rounded-lg p-4">
+            <h3 className="text-lg font-semibold mb-3 text-amber-900 flex items-center gap-2">
+              <span className="text-xs bg-amber-200 text-amber-900 px-2 py-0.5 rounded font-bold">OPTION</span>
+              Hébergement & Infrastructure
+            </h3>
+            <div className="space-y-2 text-sm text-gray-700">
+              <p className="font-medium">400,00 € / an (optionnel)</p>
+              <ul className="space-y-1 text-xs ml-4">
+                <li>• Hébergement cloud haute disponibilité (99.9% uptime)</li>
+                <li>• Base de données sécurisée avec sauvegardes quotidiennes</li>
+                <li>• Nom de domaine personnalisé et certificat SSL</li>
+                <li>• Monitoring et maintenance technique</li>
+                <li>• Mises à jour de sécurité</li>
+                <li>• Support technique prioritaire</li>
+              </ul>
+              <p className="text-xs text-gray-600 italic mt-2">
+                * KGS peut choisir son propre hébergeur. Cette option offre une solution clé en main avec support technique inclus.
+              </p>
             </div>
           </div>
 
@@ -187,7 +212,7 @@ const DevisPDF = () => {
             <h3 className="text-xl font-semibold mb-4 text-primary">Conditions et Modalités</h3>
             <div className="space-y-2 text-sm text-gray-700">
               <p>
-                <strong>Modalités de paiement:</strong> 50% à la commande (1 400€), 50% à la livraison (1 400€)
+                <strong>Modalités de paiement:</strong> 50% à la commande (1 550€), 50% à la livraison (1 550€)
               </p>
               <p>
                 <strong>Délai de réalisation:</strong> 3 à 4 semaines après validation du devis et réception de l'acompte
@@ -202,7 +227,10 @@ const DevisPDF = () => {
                 <strong>Support:</strong> 30 jours de support technique gratuit après livraison
               </p>
               <p>
-                <strong>Propriété:</strong> Le code source devient propriété de KGS Professional Security à la livraison finale
+                <strong>Propriété:</strong> Le code source devient propriété de KGS à la livraison finale
+              </p>
+              <p>
+                <strong>Option hébergement:</strong> Facturation annuelle, résiliable à tout moment avec préavis de 30 jours
               </p>
             </div>
           </div>
@@ -212,7 +240,7 @@ const DevisPDF = () => {
             <div className="text-center">
               <p className="mb-16 text-sm font-medium">Bon pour accord</p>
               <div className="border-t-2 border-gray-400 pt-2 w-48">
-                <p className="text-sm font-semibold">KGS Professional Security</p>
+                <p className="text-sm font-semibold">KGS</p>
                 <p className="text-xs text-gray-500">Signature et cachet</p>
               </div>
             </div>
