@@ -19,7 +19,7 @@ const Dashboard = () => {
 
   useEffect(() => {
     if (!currentUser || currentUser.role !== 'agent') {
-      navigate('/');
+      navigate('/login');
     }
   }, [currentUser, navigate]);
 
@@ -60,7 +60,7 @@ const Dashboard = () => {
     storage.setCurrentUser(null);
     storage.setCurrentShift(null);
     toast.success('Déconnexion réussie');
-    navigate('/');
+    navigate('/login');
   };
 
   if (!currentUser) return null;
