@@ -45,7 +45,12 @@ const Dashboard = () => {
       incidents: [],
     };
 
-    storage.setCurrentShift(newShift);
+    const saved = storage.setCurrentShift(newShift);
+    if (!saved) {
+      toast.error("Le stockage de l'appareil est plein : impossible de démarrer un nouveau shift. Videz les données du navigateur pour cette application puis réessayez.");
+      return;
+    }
+
     setCurrentShift(newShift);
     toast.success('Shift démarré avec succès!');
     navigate('/checkpoints');
