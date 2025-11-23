@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,7 +10,7 @@ import { OfflineBadge } from '@/components/OfflineBadge';
 import { toast } from 'sonner';
 import { Shift } from '@/types/security';
 
-const Dashboard = () => {
+const Dashboard = memo(() => {
   const navigate = useNavigate();
   const [currentUser, setCurrentUser] = useState(storage.getCurrentUser());
   const [currentShift, setCurrentShift] = useState(storage.getCurrentShift());
@@ -23,7 +23,7 @@ const Dashboard = () => {
     }
   }, [currentUser, navigate]);
 
-  const handleStartShift = () => {
+  const handleStartShift = useCallback(() => {
     if (!selectedSite) {
       toast.error('Veuillez sélectionner un site');
       return;
@@ -54,14 +54,14 @@ const Dashboard = () => {
     setCurrentShift(newShift);
     toast.success('Shift démarré avec succès!');
     navigate('/checkpoints');
-  };
+  }, [currentUser, selectedSite, navigate]);
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     storage.setCurrentUser(null);
     storage.setCurrentShift(null);
     toast.success('Déconnexion réussie');
     navigate('/login');
-  };
+  }, [navigate]);
 
   if (!currentUser) return null;
 
@@ -232,6 +232,8 @@ const Dashboard = () => {
       </div>
     </div>
   );
-};
+});
+
+Dashboard.displayName = 'Dashboard';
 
 export default Dashboard;

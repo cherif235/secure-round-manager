@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { memo, useMemo } from 'react';
 
 interface DashboardChartsProps {
   reports: Array<{
@@ -12,7 +13,7 @@ interface DashboardChartsProps {
   }>;
 }
 
-export const DashboardCharts = ({ reports }: DashboardChartsProps) => {
+export const DashboardCharts = memo(({ reports }: DashboardChartsProps) => {
   // Données par jour (7 derniers jours)
   const getLast7Days = () => {
     const days = [];
@@ -200,4 +201,6 @@ export const DashboardCharts = ({ reports }: DashboardChartsProps) => {
       </Card>
     </div>
   );
-};
+});
+
+DashboardCharts.displayName = 'DashboardCharts';

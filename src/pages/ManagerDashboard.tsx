@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -13,7 +13,7 @@ import { Report } from '@/types/security';
 import { toast } from 'sonner';
 import { DashboardCharts } from '@/components/DashboardCharts';
 
-const ManagerDashboard = () => {
+const ManagerDashboard = memo(() => {
   const navigate = useNavigate();
   const [currentUser] = useState(storage.getCurrentUser());
   const [reports, setReports] = useState<Report[]>([]);
@@ -21,7 +21,7 @@ const ManagerDashboard = () => {
   const [filterSite, setFilterSite] = useState<string>('all');
   const [filterDate, setFilterDate] = useState<string>('');
 
-  const loadReports = () => {
+  const loadReports = useCallback(() => {
     const completedShifts = storage.getCompletedShifts();
     const completedReports: Report[] = completedShifts.map(shift => {
       const completedCheckpoints = shift.checkpoints.filter(c => c.status === 'completed').length;
@@ -52,7 +52,7 @@ const ManagerDashboard = () => {
     });
 
     setReports([...mockReports, ...completedReports]);
-  };
+  }, []);
 
   useEffect(() => {
     if (!currentUser || currentUser.role !== 'manager') {
@@ -68,21 +68,21 @@ const ManagerDashboard = () => {
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [currentUser, navigate]);
+  }, [currentUser, navigate, loadReports]);
 
   if (!currentUser) return null;
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     storage.setCurrentUser(null);
     toast.success('Déconnexion réussie');
     navigate('/login');
-  };
+  }, [navigate]);
 
-  const handleDownloadPDF = (reportId: string) => {
+  const handleDownloadPDF = useCallback((reportId: string) => {
     toast.success('Téléchargement du rapport en cours...');
-  };
+  }, []);
 
-  const handleViewReport = (report: Report) => {
+  const handleViewReport = useCallback((report: Report) => {
     let shifts = storage.getCompletedShifts();
     let shift = shifts.find(s => s.id === report.shiftId);
     
@@ -124,18 +124,18 @@ const ManagerDashboard = () => {
     } else {
       toast.error('Rapport non trouvé');
     }
-  };
+  }, [navigate]);
 
-  const filteredReports = reports.filter(report => {
+  const filteredReports = useMemo(() => reports.filter(report => {
     const matchesSearch = report.agentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          report.siteName.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          report.id.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesSite = filterSite === 'all' || report.siteName.includes(filterSite);
     const matchesDate = !filterDate || report.date === filterDate;
     return matchesSearch && matchesSite && matchesDate;
-  });
+  }), [reports, searchTerm, filterSite, filterDate]);
 
-  const getStatusBadge = (status: Report['status']) => {
+  const getStatusBadge = useCallback((status: Report['status']) => {
     return status === 'completed' ? (
       <Badge variant="success" className="shadow-sm">
         <CheckCircle2 className="w-3 h-3 mr-1" />
@@ -147,14 +147,16 @@ const ManagerDashboard = () => {
         En attente
       </Badge>
     );
-  };
+  }, []);
 
-  const totalReports = reports.length;
-  const completedToday = reports.filter(r => r.date === new Date().toISOString().split('T')[0]).length;
-  const totalIncidents = reports.reduce((sum, r) => sum + r.incidentsCount, 0);
-  const completionRate = Math.round(
-    (reports.reduce((sum, r) => sum + (r.checkpointsCompleted / r.checkpointsTotal), 0) / reports.length) * 100
-  ) || 0;
+  const stats = useMemo(() => ({
+    totalReports: reports.length,
+    completedToday: reports.filter(r => r.date === new Date().toISOString().split('T')[0]).length,
+    totalIncidents: reports.reduce((sum, r) => sum + r.incidentsCount, 0),
+    completionRate: Math.round(
+      (reports.reduce((sum, r) => sum + (r.checkpointsCompleted / r.checkpointsTotal), 0) / reports.length) * 100
+    ) || 0
+  }), [reports]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-primary-light/20 to-accent-light/20 pb-20">
@@ -200,7 +202,7 @@ const ManagerDashboard = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground mb-2 font-medium uppercase tracking-wider">Total rapports</p>
-                  <p className="text-5xl font-display font-bold gradient-text transition-transform duration-300 group-hover:scale-105">{totalReports}</p>
+                  <p className="text-5xl font-display font-bold gradient-text transition-transform duration-300 group-hover:scale-105">{stats.totalReports}</p>
                 </div>
                 <div className="p-4 bg-gradient-to-br from-primary-light to-primary-light/50 rounded-2xl shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:rotate-6">
                   <FileText className="w-9 h-9 text-primary" />
@@ -215,7 +217,7 @@ const ManagerDashboard = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground mb-2 font-medium uppercase tracking-wider">Shifts aujourd'hui</p>
-                  <p className="text-5xl font-display font-bold text-success transition-transform duration-300 group-hover:scale-105">{completedToday}</p>
+                  <p className="text-5xl font-display font-bold text-success transition-transform duration-300 group-hover:scale-105">{stats.completedToday}</p>
                 </div>
                 <div className="p-4 bg-gradient-to-br from-success-light to-success-light/50 rounded-2xl shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:rotate-6">
                   <CheckCircle2 className="w-9 h-9 text-success" />
@@ -230,7 +232,7 @@ const ManagerDashboard = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground mb-2 font-medium uppercase tracking-wider">Incidents totaux</p>
-                  <p className="text-5xl font-display font-bold text-danger transition-transform duration-300 group-hover:scale-105">{totalIncidents}</p>
+                  <p className="text-5xl font-display font-bold text-danger transition-transform duration-300 group-hover:scale-105">{stats.totalIncidents}</p>
                 </div>
                 <div className="p-4 bg-gradient-to-br from-danger-light to-danger-light/50 rounded-2xl shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:rotate-6">
                   <AlertTriangle className="w-9 h-9 text-danger" />
@@ -245,7 +247,7 @@ const ManagerDashboard = () => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground mb-2 font-medium uppercase tracking-wider">Taux de complétion</p>
-                  <p className="text-5xl font-display font-bold text-accent transition-transform duration-300 group-hover:scale-105">{completionRate}%</p>
+                  <p className="text-5xl font-display font-bold text-accent transition-transform duration-300 group-hover:scale-105">{stats.completionRate}%</p>
                 </div>
                 <div className="p-4 bg-gradient-to-br from-accent-light to-accent-light/50 rounded-2xl shadow-lg transition-all duration-300 group-hover:scale-110 group-hover:rotate-6">
                   <TrendingUp className="w-9 h-9 text-accent" />
@@ -458,6 +460,8 @@ const ManagerDashboard = () => {
       </div>
     </div>
   );
-};
+});
+
+ManagerDashboard.displayName = 'ManagerDashboard';
 
 export default ManagerDashboard;
