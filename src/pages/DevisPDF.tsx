@@ -82,8 +82,8 @@ const DevisPDF = () => {
               <div className="flex items-center gap-3">
                 <img src={logoKgs} alt="KGS Logo" className="h-12 w-12 object-contain" />
                 <div>
-                  <p className="font-bold text-lg">KGS Professional Security</p>
-                  <p className="text-sm text-gray-600">Expert en sécurité - Partenaire PNUD, PAM, UNICEF</p>
+                  <p className="font-bold text-lg">KGS (Karda Globale Sécurité)</p>
+                  <p className="text-sm text-gray-600">Entreprise de sécurité privée</p>
                 </div>
               </div>
             </div>
@@ -129,8 +129,8 @@ const DevisPDF = () => {
                     </span>
                   </td>
                   <td className="border border-gray-300 p-3 text-center">1</td>
-                  <td className="border border-gray-300 p-3 text-right">2 100,00 €</td>
-                  <td className="border border-gray-300 p-3 text-right font-semibold">2 100,00 €</td>
+                  <td className="border border-gray-300 p-3 text-right">2 400,00 €</td>
+                  <td className="border border-gray-300 p-3 text-right font-semibold">2 400,00 €</td>
                 </tr>
                 <tr>
                   <td className="border border-gray-300 p-3">
@@ -154,15 +154,15 @@ const DevisPDF = () => {
             <div className="w-80">
               <div className="flex justify-between py-2 border-b border-gray-300">
                 <span className="font-medium">Total HT</span>
-                <span className="font-semibold">2 500,00 €</span>
+                <span className="font-semibold">2 800,00 €</span>
               </div>
               <div className="flex justify-between py-2 border-b border-gray-300">
-                <span className="font-medium">TVA (20%)</span>
-                <span className="font-semibold">500,00 €</span>
+                <span className="font-medium">TVA (non applicable)</span>
+                <span className="font-semibold">0,00 €</span>
               </div>
               <div className="flex justify-between py-3 bg-primary/10 px-4 -mx-4 rounded">
                 <span className="text-lg font-bold">Total TTC</span>
-                <span className="text-lg font-bold text-primary">3 000,00 €</span>
+                <span className="text-lg font-bold text-primary">2 800,00 €</span>
               </div>
             </div>
           </div>
@@ -187,7 +187,7 @@ const DevisPDF = () => {
             <h3 className="text-xl font-semibold mb-4 text-primary">Conditions et Modalités</h3>
             <div className="space-y-2 text-sm text-gray-700">
               <p>
-                <strong>Modalités de paiement:</strong> 50% à la commande (1 250€), 50% à la livraison (1 250€)
+                <strong>Modalités de paiement:</strong> 50% à la commande (1 400€), 50% à la livraison (1 400€)
               </p>
               <p>
                 <strong>Délai de réalisation:</strong> 3 à 4 semaines après validation du devis et réception de l'acompte
