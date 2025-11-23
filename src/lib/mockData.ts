@@ -3,14 +3,14 @@ import { Site, Checkpoint, Report, Incident, User } from '@/types/security';
 export const mockUser: User = {
   id: '1',
   email: 'agent@security.com',
-  name: 'Jean Dupont',
+  name: 'Abdoulaye YOUSSOUF',
   role: 'agent',
 };
 
 export const mockManager: User = {
   id: '2',
   email: 'manager@security.com',
-  name: 'Marie Martin',
+  name: 'Cherif Bechir',
   role: 'manager',
 };
 
@@ -261,7 +261,7 @@ export const mockReports: Report[] = [
     id: 'rpt-001',
     shiftId: 'shift-001',
     agentId: 'agent-001',
-    agentName: 'Jean Dupont',
+    agentName: 'Abdoulaye YOUSSOUF',
     siteName: 'PAM',
     date: '2025-11-20',
     startTime: '08:00',
@@ -275,8 +275,8 @@ export const mockReports: Report[] = [
   {
     id: 'rpt-002',
     shiftId: 'shift-002',
-    agentId: 'agent-001',
-    agentName: 'Pierre Martin',
+    agentId: 'agent-002',
+    agentName: 'Mahamat AHMAT',
     siteName: 'UNICEF',
     date: '2025-11-19',
     startTime: '20:00',
@@ -290,8 +290,8 @@ export const mockReports: Report[] = [
   {
     id: 'rpt-003',
     shiftId: 'shift-003',
-    agentId: 'agent-002',
-    agentName: 'Sophie Dubois',
+    agentId: 'agent-003',
+    agentName: 'André THOMAS',
     siteName: 'BEAC',
     date: '2025-11-18',
     startTime: '06:00',
