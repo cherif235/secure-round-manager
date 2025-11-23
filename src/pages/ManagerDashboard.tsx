@@ -11,6 +11,7 @@ import { storage } from '@/lib/storage';
 import { mockReports, mockSites } from '@/lib/mockData';
 import { Report } from '@/types/security';
 import { toast } from 'sonner';
+import { DashboardCharts } from '@/components/DashboardCharts';
 
 const ManagerDashboard = () => {
   const navigate = useNavigate();
@@ -55,7 +56,7 @@ const ManagerDashboard = () => {
 
   useEffect(() => {
     if (!currentUser || currentUser.role !== 'manager') {
-      navigate('/');
+      navigate('/login');
       return;
     }
 
@@ -74,7 +75,7 @@ const ManagerDashboard = () => {
   const handleLogout = () => {
     storage.setCurrentUser(null);
     toast.success('Déconnexion réussie');
-    navigate('/');
+    navigate('/login');
   };
 
   const handleDownloadPDF = (reportId: string) => {
@@ -249,6 +250,9 @@ const ManagerDashboard = () => {
             </CardContent>
           </Card>
         </div>
+
+        {/* Charts Section */}
+        <DashboardCharts reports={filteredReports} />
 
         {/* Filters */}
         <Card className="shadow-lg border-primary/20 animate-slide-in-right">
