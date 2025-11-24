@@ -87,7 +87,7 @@ const DocumentationPDF = () => {
                 Solution Digitale pour la Gestion des Rondes de Sécurité
               </h2>
               <p className="text-xl text-gray-600 mb-6">
-                Proposition de Maquette pour KGS Professional
+                Proposition de Maquette pour KGS
               </p>
               <div className="w-full h-48 rounded-xl overflow-hidden shadow-2xl border-4 border-gray-200 no-break">
                 <img src={heroKgsProfessional} alt="Centre de sécurité KGS" className="w-full h-full object-cover" />
@@ -108,7 +108,7 @@ const DocumentationPDF = () => {
               </h2>
               <div className="space-y-3 text-sm leading-relaxed">
                 <p>
-                  <strong className="text-primary">SecureRounds</strong> est une maquette d'application web et mobile développée pour <strong>KGS Professional</strong>, entreprise leader en sécurité intervenant auprès d'organisations comme le PNUD, PAM, et UNICEF. Cette solution digitale vise à transformer la gestion des rondes de sécurité en offrant aux agents et responsables un système complet, moderne et performant.
+                  <strong className="text-primary">SecureRounds</strong> est une maquette d'application web et mobile développée pour <strong>KGS</strong>, entreprise leader en sécurité intervenant auprès d'organisations comme le PNUD, PAM, et UNICEF. Cette solution digitale vise à transformer la gestion des rondes de sécurité en offrant aux agents et responsables un système complet, moderne et performant.
                 </p>
                 <p>
                   Ce prototype se distingue par son <strong className="text-primary">interface intuitive</strong>, ses <strong className="text-primary">fonctionnalités avancées</strong> et sa <strong className="text-primary">traçabilité complète</strong>. Chaque aspect a été pensé pour optimiser le travail quotidien des équipes de sécurité KGS et garantir une documentation rigoureuse de toutes les interventions.
@@ -122,7 +122,7 @@ const DocumentationPDF = () => {
             {/* Valeurs et Avantages */}
             <div className="section-card no-break space-y-3">
               <h2 className="text-2xl font-bold text-primary border-b-2 border-primary/30 pb-2">
-                Bénéfices pour KGS Professional
+                Bénéfices pour KGS
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="p-3 bg-gradient-to-br from-blue-50 to-blue-100 border-2 border-blue-300 rounded-lg no-break">
@@ -476,7 +476,7 @@ const DocumentationPDF = () => {
                 </div>
 
                 <div className="feature-block no-break bg-green-50 border-2 border-green-300 rounded-lg p-3">
-                  <h3 className="font-bold text-base text-green-900 mb-2">Avantages pour KGS Professional</h3>
+                  <h3 className="font-bold text-base text-green-900 mb-2">Avantages pour KGS</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
                     <div className="p-2 bg-white border border-green-200 rounded-md">
                       <p className="font-semibold text-sm text-green-900 mb-1">🛡️ Preuve Irréfutable</p>
