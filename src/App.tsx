@@ -19,7 +19,6 @@ const ShiftReport = lazy(() => import("./pages/ShiftReport"));
 const ManagerDashboard = lazy(() => import("./pages/ManagerDashboard"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const DocumentationPDF = lazy(() => import("./pages/DocumentationPDF"));
-const DevisPDF = lazy(() => import("./pages/DevisPDF"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -55,7 +54,6 @@ const App = () => (
             <Route path="/shift-report" element={<ShiftReport />} />
             <Route path="/manager" element={<ManagerDashboard />} />
             <Route path="/documentation" element={<DocumentationPDF />} />
-            <Route path="/devis" element={<DevisPDF />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
