@@ -1,4 +1,4 @@
-import { Site, Checkpoint, Report, Incident, User } from '@/types/security';
+import { Site, Checkpoint, Report, Incident, User, ControllerReport } from '@/types/security';
 
 export const mockUser: User = {
   id: '1',
@@ -13,6 +13,46 @@ export const mockManager: User = {
   name: 'Cherif Bechir',
   role: 'manager',
 };
+
+export const mockController: User = {
+  id: '3',
+  email: 'controleur@security.com',
+  name: 'Ibrahim MAHAMAT',
+  role: 'controller',
+};
+
+export const mockControllerReports: ControllerReport[] = [
+  {
+    id: 'ctrl-rpt-001',
+    controllerId: '3',
+    controllerName: 'Ibrahim MAHAMAT',
+    siteId: 'site-1',
+    siteName: 'PAM',
+    agentName: 'Abdoulaye YOUSSOUF',
+    date: '2025-12-14',
+    timestamp: '2025-12-14T10:30:00',
+    report: 'Agent présent et vigilant. Tenue correcte, équipements en bon état. RAS.',
+    photos: [],
+    location: { lat: 45.757814, lng: 4.832011 },
+    agentPresent: true,
+    agentWorkingProperly: true,
+  },
+  {
+    id: 'ctrl-rpt-002',
+    controllerId: '3',
+    controllerName: 'Ibrahim MAHAMAT',
+    siteId: 'site-2',
+    siteName: 'UNICEF',
+    agentName: 'Mahamat AHMAT',
+    date: '2025-12-13',
+    timestamp: '2025-12-13T14:15:00',
+    report: 'Agent absent de son poste pendant 10 minutes. À son retour, a justifié par une pause toilettes non signalée.',
+    photos: [],
+    location: { lat: 45.758014, lng: 4.833211 },
+    agentPresent: false,
+    agentWorkingProperly: false,
+  },
+];
 
 export const mockSites: Site[] = [
   {

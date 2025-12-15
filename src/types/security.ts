@@ -2,7 +2,26 @@ export interface User {
   id: string;
   email: string;
   name: string;
-  role: 'agent' | 'manager' | 'admin';
+  role: 'agent' | 'manager' | 'admin' | 'controller';
+}
+
+export interface ControllerReport {
+  id: string;
+  controllerId: string;
+  controllerName: string;
+  siteId: string;
+  siteName: string;
+  agentName: string;
+  date: string;
+  timestamp: string;
+  report: string;
+  photos: string[];
+  location: {
+    lat: number;
+    lng: number;
+  };
+  agentPresent: boolean;
+  agentWorkingProperly: boolean;
 }
 
 export interface Site {

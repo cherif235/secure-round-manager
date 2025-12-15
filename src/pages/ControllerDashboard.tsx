@@ -1,0 +1,454 @@
+import { useState, useEffect, memo, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import { 
+  LogOut, MapPin, Camera, Send, CheckCircle2, XCircle, 
+  Clock, Building2, User, AlertTriangle, Loader2, Shield,
+  FileText, History
+} from 'lucide-react';
+import { storage } from '@/lib/storage';
+import { mockSites, mockControllerReports } from '@/lib/mockData';
+import { ControllerReport } from '@/types/security';
+import { toast } from 'sonner';
+import CameraCapture from '@/components/CameraCapture';
+
+const ControllerDashboard = memo(() => {
+  const navigate = useNavigate();
+  const [currentUser] = useState(storage.getCurrentUser());
+  const [selectedSite, setSelectedSite] = useState<string>('');
+  const [agentName, setAgentName] = useState('');
+  const [report, setReport] = useState('');
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [agentPresent, setAgentPresent] = useState(false);
+  const [agentWorkingProperly, setAgentWorkingProperly] = useState(false);
+  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [showCamera, setShowCamera] = useState(false);
+  const [myReports, setMyReports] = useState<ControllerReport[]>([]);
+
+  useEffect(() => {
+    if (!currentUser || currentUser.role !== 'controller') {
+      navigate('/login');
+      return;
+    }
+    
+    // Load controller's own reports
+    const storedReports = storage.getControllerReports?.() || [];
+    const userReports = [...mockControllerReports, ...storedReports].filter(
+      r => r.controllerId === currentUser.id
+    );
+    setMyReports(userReports);
+  }, [currentUser, navigate]);
+
+  // Get GPS location on mount
+  useEffect(() => {
+    getLocation();
+  }, []);
+
+  const getLocation = useCallback(() => {
+    setLocationLoading(true);
+    setLocationError(null);
+    
+    if (!navigator.geolocation) {
+      setLocationError('Géolocalisation non supportée');
+      setLocationLoading(false);
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocation({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        });
+        setLocationLoading(false);
+        toast.success('Position GPS capturée');
+      },
+      (error) => {
+        setLocationError('Impossible d\'obtenir la position GPS');
+        setLocationLoading(false);
+        toast.error('Erreur GPS: ' + error.message);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, []);
+
+  const handleLogout = useCallback(() => {
+    storage.setCurrentUser(null);
+    toast.success('Déconnexion réussie');
+    navigate('/login');
+  }, [navigate]);
+
+  const handlePhotoCapture = useCallback((photoData: string) => {
+    setPhotos(prev => [...prev, photoData]);
+    setShowCamera(false);
+    toast.success('Photo ajoutée');
+  }, []);
+
+  const removePhoto = useCallback((index: number) => {
+    setPhotos(prev => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const handleSubmit = useCallback(async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!selectedSite) {
+      toast.error('Veuillez sélectionner un site');
+      return;
+    }
+    
+    if (!agentName.trim()) {
+      toast.error('Veuillez entrer le nom de l\'agent');
+      return;
+    }
+    
+    if (!report.trim()) {
+      toast.error('Veuillez rédiger votre rapport');
+      return;
+    }
+    
+    if (!location) {
+      toast.error('Position GPS requise pour valider le contrôle');
+      return;
+    }
+
+    setSubmitting(true);
+
+    const site = mockSites.find(s => s.id === selectedSite);
+    
+    const newReport: ControllerReport = {
+      id: `ctrl-rpt-${Date.now()}`,
+      controllerId: currentUser!.id,
+      controllerName: currentUser!.name,
+      siteId: selectedSite,
+      siteName: site?.name || '',
+      agentName: agentName.trim(),
+      date: new Date().toISOString().split('T')[0],
+      timestamp: new Date().toISOString(),
+      report: report.trim(),
+      photos,
+      location,
+      agentPresent,
+      agentWorkingProperly,
+    };
+
+    // Save to storage
+    const existingReports = storage.getControllerReports?.() || [];
+    storage.setControllerReports?.([...existingReports, newReport]);
+
+    setTimeout(() => {
+      setSubmitting(false);
+      toast.success('Rapport envoyé au manager!');
+      
+      // Reset form
+      setSelectedSite('');
+      setAgentName('');
+      setReport('');
+      setPhotos([]);
+      setAgentPresent(false);
+      setAgentWorkingProperly(false);
+      
+      // Refresh reports list
+      setMyReports(prev => [...prev, newReport]);
+    }, 1500);
+  }, [selectedSite, agentName, report, photos, location, agentPresent, agentWorkingProperly, currentUser]);
+
+  if (!currentUser) return null;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-background via-primary-light/20 to-accent-light/20 pb-20 relative overflow-hidden">
+      {/* Background decorative elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-64 h-64 bg-primary/5 rounded-full blur-3xl animate-float"></div>
+        <div className="absolute bottom-20 right-10 w-96 h-96 bg-accent/5 rounded-full blur-3xl animate-float" style={{ animationDelay: '1s' }}></div>
+      </div>
+
+      <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6 animate-fade-in relative z-10">
+        {/* Header */}
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <div className="p-2 bg-gradient-to-br from-warning-light to-warning-light/50 rounded-lg">
+                <Shield className="w-5 h-5 text-warning" />
+              </div>
+              <Badge variant="warning" className="text-xs">Contrôleur</Badge>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-display font-bold gradient-text">
+              Espace Contrôleur
+            </h1>
+            <p className="text-muted-foreground">Bonjour, <span className="font-semibold text-foreground">{currentUser.name}</span></p>
+          </div>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={handleLogout}
+            className="hover-lift hover:border-danger/50 hover:bg-danger/5 hover:text-danger transition-all"
+          >
+            <LogOut className="w-4 h-4 mr-2" />
+            Déconnexion
+          </Button>
+        </div>
+
+        {/* GPS Status Card */}
+        <Card className={`glass-effect border-2 ${location ? 'border-success/30' : 'border-warning/30'}`}>
+          <CardContent className="py-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className={`p-2 rounded-lg ${location ? 'bg-success-light' : 'bg-warning-light'}`}>
+                  <MapPin className={`w-5 h-5 ${location ? 'text-success' : 'text-warning'}`} />
+                </div>
+                <div>
+                  <p className="font-medium text-sm">Position GPS</p>
+                  {locationLoading ? (
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      Acquisition en cours...
+                    </p>
+                  ) : location ? (
+                    <p className="text-xs text-success">
+                      {location.lat.toFixed(6)}, {location.lng.toFixed(6)}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-warning">{locationError || 'En attente...'}</p>
+                  )}
+                </div>
+              </div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={getLocation}
+                disabled={locationLoading}
+              >
+                {locationLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Actualiser'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Control Form */}
+        <Card className="glass-effect-strong border-2 border-primary/30 shadow-xl">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileText className="w-5 h-5 text-primary" />
+              Nouveau rapport de contrôle
+            </CardTitle>
+            <CardDescription>
+              Remplissez ce formulaire après avoir contrôlé l'agent sur site
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Site Selection */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Building2 className="w-4 h-4" />
+                  Site contrôlé *
+                </Label>
+                <Select value={selectedSite} onValueChange={setSelectedSite}>
+                  <SelectTrigger className="h-12 border-2">
+                    <SelectValue placeholder="Sélectionner le site" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {mockSites.map(site => (
+                      <SelectItem key={site.id} value={site.id}>
+                        {site.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Agent Name */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <User className="w-4 h-4" />
+                  Nom de l'agent contrôlé *
+                </Label>
+                <Input
+                  value={agentName}
+                  onChange={(e) => setAgentName(e.target.value)}
+                  placeholder="Ex: Abdoulaye YOUSSOUF"
+                  className="h-12 border-2"
+                />
+              </div>
+
+              {/* Agent Status Checkboxes */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="flex items-center space-x-3 p-4 rounded-lg border-2 border-border hover:border-primary/50 transition-colors">
+                  <Checkbox
+                    id="agentPresent"
+                    checked={agentPresent}
+                    onCheckedChange={(checked) => setAgentPresent(checked as boolean)}
+                  />
+                  <Label htmlFor="agentPresent" className="flex items-center gap-2 cursor-pointer">
+                    {agentPresent ? (
+                      <CheckCircle2 className="w-4 h-4 text-success" />
+                    ) : (
+                      <XCircle className="w-4 h-4 text-muted-foreground" />
+                    )}
+                    Agent présent sur site
+                  </Label>
+                </div>
+                
+                <div className="flex items-center space-x-3 p-4 rounded-lg border-2 border-border hover:border-primary/50 transition-colors">
+                  <Checkbox
+                    id="agentWorking"
+                    checked={agentWorkingProperly}
+                    onCheckedChange={(checked) => setAgentWorkingProperly(checked as boolean)}
+                  />
+                  <Label htmlFor="agentWorking" className="flex items-center gap-2 cursor-pointer">
+                    {agentWorkingProperly ? (
+                      <CheckCircle2 className="w-4 h-4 text-success" />
+                    ) : (
+                      <XCircle className="w-4 h-4 text-muted-foreground" />
+                    )}
+                    Travail conforme
+                  </Label>
+                </div>
+              </div>
+
+              {/* Report Text */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <FileText className="w-4 h-4" />
+                  Rapport de contrôle *
+                </Label>
+                <Textarea
+                  value={report}
+                  onChange={(e) => setReport(e.target.value)}
+                  placeholder="Décrivez vos observations : état de l'agent, comportement, équipements, anomalies constatées..."
+                  className="min-h-[120px] border-2"
+                />
+              </div>
+
+              {/* Photos Section */}
+              <div className="space-y-3">
+                <Label className="flex items-center gap-2">
+                  <Camera className="w-4 h-4" />
+                  Photos (optionnel)
+                </Label>
+                
+                {showCamera ? (
+                  <CameraCapture 
+                    onCapture={handlePhotoCapture} 
+                    onClose={() => setShowCamera(false)} 
+                  />
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowCamera(true)}
+                    className="w-full h-12 border-dashed border-2"
+                  >
+                    <Camera className="w-4 h-4 mr-2" />
+                    Prendre une photo
+                  </Button>
+                )}
+
+                {/* Photos Preview */}
+                {photos.length > 0 && (
+                  <div className="grid grid-cols-3 gap-2">
+                    {photos.map((photo, index) => (
+                      <div key={index} className="relative group">
+                        <img
+                          src={photo}
+                          alt={`Photo ${index + 1}`}
+                          className="w-full h-20 object-cover rounded-lg border-2 border-border"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removePhoto(index)}
+                          className="absolute -top-2 -right-2 w-6 h-6 bg-danger text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Submit Button */}
+              <Button
+                type="submit"
+                disabled={submitting || !location}
+                className="w-full h-12 btn-premium"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Envoi en cours...
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4 mr-2" />
+                    Envoyer le rapport au manager
+                  </>
+                )}
+              </Button>
+
+              {!location && (
+                <p className="text-xs text-center text-warning flex items-center justify-center gap-1">
+                  <AlertTriangle className="w-3 h-3" />
+                  Position GPS requise pour valider le contrôle
+                </p>
+              )}
+            </form>
+          </CardContent>
+        </Card>
+
+        {/* Recent Reports */}
+        {myReports.length > 0 && (
+          <Card className="glass-effect border-2 border-border">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <History className="w-5 h-5 text-primary" />
+                Mes derniers rapports
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {myReports.slice(-3).reverse().map((r) => (
+                <div
+                  key={r.id}
+                  className="p-3 rounded-lg border border-border bg-background/50 space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-xs">
+                        {r.siteName}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(r.timestamp).toLocaleDateString('fr-FR')}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {r.agentPresent ? (
+                        <Badge variant="success" className="text-xs">Présent</Badge>
+                      ) : (
+                        <Badge variant="destructive" className="text-xs">Absent</Badge>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-sm text-muted-foreground line-clamp-2">{r.report}</p>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+});
+
+ControllerDashboard.displayName = 'ControllerDashboard';
+
+export default ControllerDashboard;

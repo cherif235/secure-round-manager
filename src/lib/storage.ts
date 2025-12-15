@@ -1,10 +1,11 @@
-import { Shift, User } from '@/types/security';
+import { Shift, User, ControllerReport } from '@/types/security';
 
 const STORAGE_KEYS = {
   CURRENT_USER: 'security_current_user',
   CURRENT_SHIFT: 'security_current_shift',
   OFFLINE_MODE: 'security_offline_mode',
   COMPLETED_SHIFTS: 'security_completed_shifts',
+  CONTROLLER_REPORTS: 'security_controller_reports',
 };
 
 export const storage = {
@@ -73,5 +74,19 @@ export const storage = {
       console.error('Impossible d\'ajouter un shift terminé : quota de stockage atteint.', error);
       return false;
     }
+  },
+
+  setControllerReports: (reports: ControllerReport[]) => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.CONTROLLER_REPORTS, JSON.stringify(reports));
+    } catch (error) {
+      console.error('Erreur lors de la sauvegarde des rapports contrôleur', error);
+      throw error;
+    }
+  },
+
+  getControllerReports: (): ControllerReport[] => {
+    const data = localStorage.getItem(STORAGE_KEYS.CONTROLLER_REPORTS);
+    return data ? JSON.parse(data) : [];
   },
 };
