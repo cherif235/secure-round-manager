@@ -17,6 +17,7 @@ const ReportIncident = lazy(() => import("./pages/ReportIncident"));
 const EndShift = lazy(() => import("./pages/EndShift"));
 const ShiftReport = lazy(() => import("./pages/ShiftReport"));
 const ManagerDashboard = lazy(() => import("./pages/ManagerDashboard"));
+const ControllerDashboard = lazy(() => import("./pages/ControllerDashboard"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const DocumentationPDF = lazy(() => import("./pages/DocumentationPDF"));
 
@@ -53,6 +54,7 @@ const App = () => (
             <Route path="/end-shift" element={<EndShift />} />
             <Route path="/shift-report" element={<ShiftReport />} />
             <Route path="/manager" element={<ManagerDashboard />} />
+            <Route path="/controller" element={<ControllerDashboard />} />
             <Route path="/documentation" element={<DocumentationPDF />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

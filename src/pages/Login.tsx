@@ -6,7 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Lock, Shield, FileText, ArrowLeft } from 'lucide-react';
 import { storage } from '@/lib/storage';
-import { mockUser, mockManager } from '@/lib/mockData';
+import { mockUser, mockManager, mockController } from '@/lib/mockData';
 import { toast } from 'sonner';
 import logoKgs from '@/assets/logo-kgs.jpg';
 
@@ -30,6 +30,10 @@ const Login = memo(() => {
         storage.setCurrentUser(mockManager);
         toast.success('Connexion réussie!');
         navigate('/manager');
+      } else if (email === 'controleur@security.com' && password === 'ctrl123') {
+        storage.setCurrentUser(mockController);
+        toast.success('Connexion réussie!');
+        navigate('/controller');
       } else {
         toast.error('Email ou mot de passe incorrect');
       }
@@ -122,6 +126,10 @@ const Login = memo(() => {
                 <p className="flex items-center gap-2 text-[11px]">
                   <span className="w-1.5 h-1.5 rounded-full bg-accent/60" />
                   <span className="font-medium">Manager:</span> manager@security.com / manager123
+                </p>
+                <p className="flex items-center gap-2 text-[11px]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-warning/60" />
+                  <span className="font-medium">Contrôleur:</span> controleur@security.com / ctrl123
                 </p>
               </div>
             </div>
