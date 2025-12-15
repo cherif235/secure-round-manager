@@ -7,13 +7,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { FileText, Download, Eye, Search, Filter, LogOut, CheckCircle2, AlertCircle, Mail, MailX, TrendingUp, Users, AlertTriangle, RefreshCw, Shield, MapPin, XCircle, Camera } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { FileText, Download, Eye, Search, Filter, LogOut, CheckCircle2, AlertCircle, Mail, MailX, TrendingUp, Users, AlertTriangle, RefreshCw, Shield, MapPin, XCircle, Camera, X } from 'lucide-react';
 import { storage } from '@/lib/storage';
 import { mockReports, mockSites, mockControllerReports } from '@/lib/mockData';
 import { Report, ControllerReport } from '@/types/security';
 import { toast } from 'sonner';
 import { DashboardCharts } from '@/components/DashboardCharts';
-
+import html2pdf from 'html2pdf.js';
 const ManagerDashboard = memo(() => {
   const navigate = useNavigate();
   const [currentUser] = useState(storage.getCurrentUser());
@@ -23,6 +24,7 @@ const ManagerDashboard = memo(() => {
   const [filterSite, setFilterSite] = useState<string>('all');
   const [filterDate, setFilterDate] = useState<string>('');
   const [activeTab, setActiveTab] = useState<string>('agents');
+  const [selectedControllerReport, setSelectedControllerReport] = useState<ControllerReport | null>(null);
 
   const loadReports = useCallback(() => {
     // Load agent reports
@@ -87,6 +89,86 @@ const ManagerDashboard = memo(() => {
 
   const handleDownloadPDF = useCallback((reportId: string) => {
     toast.success('Téléchargement du rapport en cours...');
+  }, []);
+
+  const handleViewControllerReport = useCallback((report: ControllerReport) => {
+    setSelectedControllerReport(report);
+  }, []);
+
+  const handleDownloadControllerPDF = useCallback((report: ControllerReport) => {
+    const element = document.createElement('div');
+    element.innerHTML = `
+      <div style="font-family: Arial, sans-serif; padding: 40px; max-width: 800px;">
+        <div style="text-align: center; margin-bottom: 30px; border-bottom: 3px solid #1e3a5f; padding-bottom: 20px;">
+          <h1 style="color: #1e3a5f; margin: 0; font-size: 28px;">Rapport de Contrôle</h1>
+          <p style="color: #666; margin-top: 10px;">SecureRounds - KGS</p>
+        </div>
+        
+        <div style="margin-bottom: 30px;">
+          <h2 style="color: #1e3a5f; font-size: 18px; border-bottom: 1px solid #ddd; padding-bottom: 10px;">Informations Générales</h2>
+          <table style="width: 100%; border-collapse: collapse;">
+            <tr><td style="padding: 8px 0; color: #666; width: 40%;">Contrôleur:</td><td style="font-weight: bold;">${report.controllerName}</td></tr>
+            <tr><td style="padding: 8px 0; color: #666;">Site:</td><td style="font-weight: bold;">${report.siteName}</td></tr>
+            <tr><td style="padding: 8px 0; color: #666;">Agent contrôlé:</td><td style="font-weight: bold;">${report.agentName}</td></tr>
+            <tr><td style="padding: 8px 0; color: #666;">Date:</td><td>${new Date(report.timestamp).toLocaleDateString('fr-FR')}</td></tr>
+            <tr><td style="padding: 8px 0; color: #666;">Heure:</td><td>${new Date(report.timestamp).toLocaleTimeString('fr-FR')}</td></tr>
+          </table>
+        </div>
+        
+        <div style="margin-bottom: 30px;">
+          <h2 style="color: #1e3a5f; font-size: 18px; border-bottom: 1px solid #ddd; padding-bottom: 10px;">Statut de l'Agent</h2>
+          <table style="width: 100%; border-collapse: collapse;">
+            <tr>
+              <td style="padding: 8px 0; color: #666; width: 40%;">Présent sur site:</td>
+              <td><span style="padding: 4px 12px; border-radius: 4px; background: ${report.agentPresent ? '#22c55e' : '#ef4444'}; color: white; font-weight: bold;">${report.agentPresent ? 'OUI' : 'NON'}</span></td>
+            </tr>
+            <tr>
+              <td style="padding: 8px 0; color: #666;">Travail conforme:</td>
+              <td><span style="padding: 4px 12px; border-radius: 4px; background: ${report.agentWorkingProperly ? '#22c55e' : '#ef4444'}; color: white; font-weight: bold;">${report.agentWorkingProperly ? 'OUI' : 'NON'}</span></td>
+            </tr>
+          </table>
+        </div>
+        
+        <div style="margin-bottom: 30px;">
+          <h2 style="color: #1e3a5f; font-size: 18px; border-bottom: 1px solid #ddd; padding-bottom: 10px;">Localisation GPS (Anti-fraude)</h2>
+          <p style="background: #f0f9ff; padding: 12px; border-radius: 8px; font-family: monospace;">
+            Latitude: ${report.location.lat.toFixed(6)}<br/>
+            Longitude: ${report.location.lng.toFixed(6)}
+          </p>
+        </div>
+        
+        <div style="margin-bottom: 30px;">
+          <h2 style="color: #1e3a5f; font-size: 18px; border-bottom: 1px solid #ddd; padding-bottom: 10px;">Observations</h2>
+          <p style="background: #f8f9fa; padding: 15px; border-radius: 8px; line-height: 1.6;">${report.report}</p>
+        </div>
+        
+        ${report.photos.length > 0 ? `
+          <div style="margin-bottom: 30px;">
+            <h2 style="color: #1e3a5f; font-size: 18px; border-bottom: 1px solid #ddd; padding-bottom: 10px;">Photos (${report.photos.length})</h2>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+              ${report.photos.map(photo => `<img src="${photo}" style="width: 200px; height: 150px; object-fit: cover; border-radius: 8px; border: 1px solid #ddd;" />`).join('')}
+            </div>
+          </div>
+        ` : ''}
+        
+        <div style="margin-top: 40px; text-align: center; color: #999; font-size: 12px; border-top: 1px solid #ddd; padding-top: 20px;">
+          <p>Rapport généré le ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toLocaleTimeString('fr-FR')}</p>
+          <p>SecureRounds - KGS Professional Security</p>
+        </div>
+      </div>
+    `;
+
+    const opt = {
+      margin: 10,
+      filename: `rapport-controle-${report.siteName}-${report.date}.pdf`,
+      image: { type: 'jpeg' as const, quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: 'mm' as const, format: 'a4' as const, orientation: 'portrait' as const }
+    };
+
+    html2pdf().set(opt).from(element).save().then(() => {
+      toast.success('PDF téléchargé avec succès');
+    });
   }, []);
 
   const handleViewReport = useCallback((report: Report) => {
@@ -527,7 +609,7 @@ const ManagerDashboard = memo(() => {
                         <TableHead className="text-center font-bold text-foreground text-xs sm:text-sm">Conforme</TableHead>
                         <TableHead className="text-center font-bold text-foreground text-xs sm:text-sm">GPS</TableHead>
                         <TableHead className="text-center font-bold text-foreground text-xs sm:text-sm">Photos</TableHead>
-                        <TableHead className="font-bold text-foreground text-xs sm:text-sm">Rapport</TableHead>
+                        <TableHead className="text-right font-bold text-foreground pr-6 text-xs sm:text-sm">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -604,10 +686,27 @@ const ManagerDashboard = memo(() => {
                                 {report.photos.length}
                               </Badge>
                             </TableCell>
-                            <TableCell className="max-w-[250px]">
-                              <p className="text-sm text-muted-foreground line-clamp-2">
-                                {report.report}
-                              </p>
+                            <TableCell className="text-right pr-4">
+                              <div className="flex items-center justify-end gap-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleViewControllerReport(report)}
+                                  className="hover-lift hover:bg-warning/10 hover:text-warning transition-all duration-300 hover:shadow-md group/btn"
+                                >
+                                  <Eye className="w-4 h-4 mr-1.5 transition-transform group-hover/btn:scale-110" />
+                                  <span className="font-medium">Ouvrir</span>
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDownloadControllerPDF(report)}
+                                  className="hover-lift hover:bg-success/10 hover:text-success transition-all duration-300 hover:shadow-md group/btn"
+                                >
+                                  <Download className="w-4 h-4 mr-1.5 transition-transform group-hover/btn:scale-110" />
+                                  <span className="font-medium">PDF</span>
+                                </Button>
+                              </div>
                             </TableCell>
                           </TableRow>
                         ))
@@ -619,6 +718,126 @@ const ManagerDashboard = memo(() => {
             </Card>
           </TabsContent>
         </Tabs>
+
+        {/* Controller Report Detail Modal */}
+        <Dialog open={!!selectedControllerReport} onOpenChange={() => setSelectedControllerReport(null)}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            {selectedControllerReport && (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-3 text-xl font-display">
+                    <div className="p-2 bg-warning/10 rounded-lg">
+                      <Shield className="w-5 h-5 text-warning" />
+                    </div>
+                    Rapport de Contrôle
+                  </DialogTitle>
+                </DialogHeader>
+                
+                <div className="space-y-6 mt-4">
+                  {/* General Info */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <p className="text-sm text-muted-foreground">Contrôleur</p>
+                      <p className="font-semibold">{selectedControllerReport.controllerName}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm text-muted-foreground">Site</p>
+                      <p className="font-semibold">{selectedControllerReport.siteName}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm text-muted-foreground">Agent contrôlé</p>
+                      <p className="font-semibold">{selectedControllerReport.agentName}</p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm text-muted-foreground">Date & Heure</p>
+                      <p className="font-semibold">
+                        {new Date(selectedControllerReport.timestamp).toLocaleDateString('fr-FR')} à {new Date(selectedControllerReport.timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Status */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex items-center gap-3 p-4 rounded-lg bg-muted/30 border">
+                      <div className={`p-2 rounded-full ${selectedControllerReport.agentPresent ? 'bg-success/10' : 'bg-danger/10'}`}>
+                        {selectedControllerReport.agentPresent ? (
+                          <CheckCircle2 className="w-5 h-5 text-success" />
+                        ) : (
+                          <XCircle className="w-5 h-5 text-danger" />
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Agent Présent</p>
+                        <p className="font-semibold">{selectedControllerReport.agentPresent ? 'Oui' : 'Non'}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 p-4 rounded-lg bg-muted/30 border">
+                      <div className={`p-2 rounded-full ${selectedControllerReport.agentWorkingProperly ? 'bg-success/10' : 'bg-danger/10'}`}>
+                        {selectedControllerReport.agentWorkingProperly ? (
+                          <CheckCircle2 className="w-5 h-5 text-success" />
+                        ) : (
+                          <XCircle className="w-5 h-5 text-danger" />
+                        )}
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Travail Conforme</p>
+                        <p className="font-semibold">{selectedControllerReport.agentWorkingProperly ? 'Oui' : 'Non'}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* GPS Location */}
+                  <div className="p-4 rounded-lg bg-success/5 border border-success/20">
+                    <div className="flex items-center gap-2 mb-2">
+                      <MapPin className="w-4 h-4 text-success" />
+                      <p className="text-sm font-medium text-success">Localisation GPS (Anti-fraude)</p>
+                    </div>
+                    <p className="font-mono text-sm">
+                      Lat: {selectedControllerReport.location.lat.toFixed(6)}, Lng: {selectedControllerReport.location.lng.toFixed(6)}
+                    </p>
+                  </div>
+
+                  {/* Observations */}
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium text-muted-foreground">Observations</p>
+                    <p className="p-4 rounded-lg bg-muted/30 border">{selectedControllerReport.report}</p>
+                  </div>
+
+                  {/* Photos */}
+                  {selectedControllerReport.photos.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                        <Camera className="w-4 h-4" />
+                        Photos ({selectedControllerReport.photos.length})
+                      </p>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        {selectedControllerReport.photos.map((photo, idx) => (
+                          <img 
+                            key={idx} 
+                            src={photo} 
+                            alt={`Photo ${idx + 1}`} 
+                            className="w-full h-32 object-cover rounded-lg border"
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Download Button */}
+                  <div className="flex justify-end pt-4 border-t">
+                    <Button 
+                      onClick={() => handleDownloadControllerPDF(selectedControllerReport)}
+                      className="bg-success hover:bg-success/90"
+                    >
+                      <Download className="w-4 h-4 mr-2" />
+                      Télécharger PDF
+                    </Button>
+                  </div>
+                </div>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
