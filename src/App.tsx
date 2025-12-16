@@ -2,10 +2,20 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, HashRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+
+// Use HashRouter when inside sandboxed/embedded contexts that block History API
+const Router: React.ComponentType<{ children: React.ReactNode }> = (() => {
+  try {
+    window.history.replaceState({}, "", window.location.href);
+    return BrowserRouter;
+  } catch {
+    return HashRouter;
+  }
+})();
 
 // Eager load critical routes
 import Home from "./pages/Home";
@@ -46,7 +56,7 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
-        <BrowserRouter>
+        <Router>
           <Suspense fallback={<PageLoader />}>
             <Routes>
               {/* Public routes */}
@@ -108,7 +118,7 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
-        </BrowserRouter>
+        </Router>
       </TooltipProvider>
     </AuthProvider>
   </QueryClientProvider>
