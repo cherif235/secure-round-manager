@@ -1,4 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+/**
+ * Composant de scan de QR code.
+ * Utilise la caméra pour scanner et valider les QR codes des checkpoints.
+ */
+
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 import { Button } from '@/components/ui/button';
 import { X, QrCode, AlertCircle } from 'lucide-react';
@@ -15,18 +20,25 @@ const QRScanner = ({ expectedCheckpointId, expectedQRCode, onSuccess, onClose }:
   const [isScanning, setIsScanning] = useState(false);
   const [error, setError] = useState<string>('');
   const scannerRef = useRef<Html5Qrcode | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const mountedRef = useRef(true);
 
-  useEffect(() => {
-    startScanner();
-    return () => {
-      stopScanner();
-    };
-  }, []);
-
-  const startScanner = async () => {
+  // Démarrer le scanner
+  const startScanner = useCallback(async () => {
+    if (!mountedRef.current) return;
+    
     try {
       const scannerId = 'qr-scanner-container';
+      
+      // Nettoyer l'ancien scanner s'il existe
+      if (scannerRef.current) {
+        try {
+          await scannerRef.current.stop();
+          scannerRef.current.clear();
+        } catch {
+          // Ignorer les erreurs de nettoyage
+        }
+      }
+      
       scannerRef.current = new Html5Qrcode(scannerId);
       
       setIsScanning(true);
@@ -42,31 +54,39 @@ const QRScanner = ({ expectedCheckpointId, expectedQRCode, onSuccess, onClose }:
           handleScanSuccess(decodedText);
         },
         () => {
-          // Ignore scan errors (normal when no QR in view)
+          // Ignorer les erreurs de scan (normal quand pas de QR visible)
         }
       );
     } catch (err) {
-      console.error('Scanner error:', err);
-      setError("Impossible d'accéder à la caméra. Vérifiez les permissions.");
-      setIsScanning(false);
-    }
-  };
-
-  const stopScanner = async () => {
-    if (scannerRef.current && scannerRef.current.isScanning) {
-      try {
-        await scannerRef.current.stop();
-        scannerRef.current.clear();
-      } catch (err) {
-        console.error('Error stopping scanner:', err);
+      console.error('Erreur scanner:', err);
+      if (mountedRef.current) {
+        setError("Impossible d'accéder à la caméra. Vérifiez les permissions.");
+        setIsScanning(false);
       }
     }
-  };
+  }, []);
 
-  const handleScanSuccess = async (decodedText: string) => {
+  // Arrêter le scanner proprement
+  const stopScanner = useCallback(async () => {
+    if (scannerRef.current) {
+      try {
+        if (scannerRef.current.isScanning) {
+          await scannerRef.current.stop();
+        }
+        scannerRef.current.clear();
+      } catch (err) {
+        console.error('Erreur arrêt scanner:', err);
+      }
+      scannerRef.current = null;
+    }
+  }, []);
+
+  // Gérer le succès du scan
+  const handleScanSuccess = useCallback(async (decodedText: string) => {
     await stopScanner();
     setIsScanning(false);
 
+    // Essayer de parser le JSON du QR code
     try {
       const qrData = JSON.parse(decodedText);
       
@@ -74,28 +94,56 @@ const QRScanner = ({ expectedCheckpointId, expectedQRCode, onSuccess, onClose }:
       if (qrData.checkpointId === expectedCheckpointId || qrData.qrCode === expectedQRCode) {
         toast.success('QR Code validé avec succès!');
         onSuccess();
-      } else {
-        toast.error('QR Code incorrect! Ce code appartient à un autre point de contrôle.');
-        setError(`Ce QR code est pour "${qrData.checkpointName || 'un autre point'}". Scannez le bon QR code.`);
-        // Redémarrer le scanner pour réessayer
-        setTimeout(() => startScanner(), 2000);
+        return;
       }
+      
+      // Mauvais checkpoint
+      const checkpointName = qrData.checkpointName || 'un autre point';
+      toast.error('QR Code incorrect!');
+      setError(`Ce QR code est pour "${checkpointName}". Scannez le bon QR code.`);
+      
+      // Redémarrer le scanner après un délai
+      setTimeout(() => {
+        if (mountedRef.current) startScanner();
+      }, 2000);
+      
     } catch {
-      // Si ce n'est pas un JSON valide, vérifier si c'est le code brut
+      // Si ce n'est pas du JSON, vérifier le code brut
       if (decodedText === expectedQRCode) {
         toast.success('QR Code validé avec succès!');
         onSuccess();
-      } else {
-        toast.error('QR Code non reconnu');
-        setError('Ce QR code ne fait pas partie du système SecureRounds.');
-        setTimeout(() => startScanner(), 2000);
+        return;
       }
+      
+      toast.error('QR Code non reconnu');
+      setError('Ce QR code ne fait pas partie du système SecureRounds.');
+      
+      setTimeout(() => {
+        if (mountedRef.current) startScanner();
+      }, 2000);
     }
-  };
+  }, [expectedCheckpointId, expectedQRCode, onSuccess, stopScanner, startScanner]);
+
+  // Initialiser et nettoyer le scanner
+  useEffect(() => {
+    mountedRef.current = true;
+    startScanner();
+    
+    return () => {
+      mountedRef.current = false;
+      stopScanner();
+    };
+  }, [startScanner, stopScanner]);
+
+  // Fermer le scanner
+  const handleClose = useCallback(async () => {
+    await stopScanner();
+    onClose();
+  }, [stopScanner, onClose]);
 
   return (
     <div className="fixed inset-0 z-50 bg-black/90 flex flex-col">
-      {/* Header */}
+      {/* En-tête */}
       <div className="flex items-center justify-between p-4 bg-black/50">
         <div className="flex items-center gap-2 text-white">
           <QrCode className="w-5 h-5" />
@@ -104,19 +152,17 @@ const QRScanner = ({ expectedCheckpointId, expectedQRCode, onSuccess, onClose }:
         <Button
           variant="ghost"
           size="icon"
-          onClick={onClose}
+          onClick={handleClose}
           className="text-white hover:bg-white/20"
+          aria-label="Fermer le scanner"
         >
           <X className="w-6 h-6" />
         </Button>
       </div>
 
-      {/* Scanner */}
+      {/* Zone de scan */}
       <div className="flex-1 flex flex-col items-center justify-center p-4">
-        <div 
-          ref={containerRef}
-          className="w-full max-w-sm aspect-square rounded-lg overflow-hidden bg-black"
-        >
+        <div className="w-full max-w-sm aspect-square rounded-lg overflow-hidden bg-black">
           <div id="qr-scanner-container" className="w-full h-full" />
         </div>
 
@@ -128,7 +174,7 @@ const QRScanner = ({ expectedCheckpointId, expectedQRCode, onSuccess, onClose }:
           </p>
         </div>
 
-        {/* Error */}
+        {/* Erreur */}
         {error && (
           <div className="mt-4 p-3 bg-destructive/20 border border-destructive/50 rounded-lg flex items-start gap-2 max-w-sm">
             <AlertCircle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
@@ -136,7 +182,7 @@ const QRScanner = ({ expectedCheckpointId, expectedQRCode, onSuccess, onClose }:
           </div>
         )}
 
-        {/* Status */}
+        {/* Statut */}
         <div className="mt-4">
           {isScanning ? (
             <div className="flex items-center gap-2 text-success">
@@ -149,11 +195,11 @@ const QRScanner = ({ expectedCheckpointId, expectedQRCode, onSuccess, onClose }:
         </div>
       </div>
 
-      {/* Footer */}
+      {/* Pied de page */}
       <div className="p-4 bg-black/50">
         <Button
           variant="outline"
-          onClick={onClose}
+          onClick={handleClose}
           className="w-full bg-white/10 border-white/20 text-white hover:bg-white/20"
         >
           Annuler

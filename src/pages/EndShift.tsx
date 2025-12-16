@@ -1,4 +1,9 @@
-import { useState, useRef, useEffect } from 'react';
+/**
+ * Page de fin de shift.
+ * Permet à l'agent de terminer son shift avec signature et génération de rapport.
+ */
+
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,22 +19,52 @@ const EndShift = () => {
   const [signature, setSignature] = useState<string>('');
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [currentShift, setCurrentShift] = useState(storage.getCurrentShift());
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Vérifier les données au chargement
   useEffect(() => {
-    if (!currentShift) {
+    const shift = storage.getCurrentShift();
+    if (!shift) {
+      toast.info('Aucun shift en cours');
       navigate('/dashboard');
+      return;
     }
-  }, [currentShift, navigate]);
+    setCurrentShift(shift);
+  }, [navigate]);
 
+  // Si pas de shift, ne rien afficher
   if (!currentShift) return null;
 
-  // Calculer les stats totales du shift (toutes les rondes)
+  // Calculer les statistiques du shift
   const shiftStats = storage.getShiftStats(currentShift);
   const duration = new Date().getTime() - new Date(currentShift.startTime).getTime();
   const hours = Math.floor(duration / (1000 * 60 * 60));
   const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
 
+  // Obtenir les coordonnées du canvas
+  const getCanvasCoords = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    
+    if ('touches' in e) {
+      return {
+        x: (e.touches[0].clientX - rect.left) * scaleX,
+        y: (e.touches[0].clientY - rect.top) * scaleY,
+      };
+    }
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY,
+    };
+  };
+
+  // Démarrer le dessin
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
+    e.preventDefault();
     setIsDrawing(true);
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -37,16 +72,15 @@ const EndShift = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const rect = canvas.getBoundingClientRect();
-    const x = 'touches' in e ? e.touches[0].clientX - rect.left : e.clientX - rect.left;
-    const y = 'touches' in e ? e.touches[0].clientY - rect.top : e.clientY - rect.top;
-
+    const { x, y } = getCanvasCoords(e);
     ctx.beginPath();
     ctx.moveTo(x, y);
   };
 
+  // Dessiner
   const draw = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     if (!isDrawing) return;
+    e.preventDefault();
 
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -54,25 +88,25 @@ const EndShift = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const rect = canvas.getBoundingClientRect();
-    const x = 'touches' in e ? e.touches[0].clientX - rect.left : e.clientX - rect.left;
-    const y = 'touches' in e ? e.touches[0].clientY - rect.top : e.clientY - rect.top;
-
+    const { x, y } = getCanvasCoords(e);
     ctx.lineTo(x, y);
-    ctx.strokeStyle = '#000';
+    ctx.strokeStyle = '#1e3a5f';
     ctx.lineWidth = 2;
     ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
     ctx.stroke();
   };
 
+  // Arrêter le dessin
   const stopDrawing = () => {
     setIsDrawing(false);
     const canvas = canvasRef.current;
     if (canvas) {
-      setSignature(canvas.toDataURL());
+      setSignature(canvas.toDataURL('image/png'));
     }
   };
 
+  // Effacer la signature
   const clearSignature = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -84,16 +118,21 @@ const EndShift = () => {
     setSignature('');
   };
 
+  // Ouvrir la confirmation
   const handleEndShift = () => {
     if (!signature) {
       toast.error('Signature requise');
       return;
     }
-
     setShowConfirmDialog(true);
   };
 
-  const confirmEndShift = () => {
+  // Confirmer la fin du shift
+  const confirmEndShift = useCallback(() => {
+    if (!currentShift) return;
+    
+    setIsSubmitting(true);
+
     const updatedShift = {
       ...currentShift,
       endTime: new Date().toISOString(),
@@ -101,28 +140,30 @@ const EndShift = () => {
       signature,
     };
 
-    // Enregistrer le shift terminé
+    // Sauvegarder le shift terminé
     const saved = storage.addCompletedShift(updatedShift);
 
     if (!saved) {
-      toast.error("Le stockage de l'appareil est plein : le shift sera terminé mais ne pourra pas être archivé. Veuillez prévenir votre manager.");
+      toast.error('Stockage plein. Le shift sera terminé mais ne pourra pas être archivé.');
     }
 
+    // Effacer le shift courant
     storage.setCurrentShift(null);
     
     toast.success('Shift terminé avec succès!');
     toast.info('Rapport PDF compilé avec toutes les rondes...');
     
+    // Simulation de l'envoi du rapport
     setTimeout(() => {
-        toast.success('Rapport envoyé au manager!');
-        navigate('/dashboard');
+      toast.success('Rapport envoyé au manager!');
+      navigate('/dashboard');
     }, 1500);
-  };
+  }, [currentShift, signature, navigate]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-background pb-20">
       <div className="max-w-4xl mx-auto p-4 space-y-6">
-        {/* Header */}
+        {/* Navigation */}
         <div className="flex items-center justify-between">
           <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}>
             <ArrowLeft className="w-4 h-4 mr-2" />
@@ -130,7 +171,7 @@ const EndShift = () => {
           </Button>
         </div>
 
-        {/* Summary Card */}
+        {/* Résumé du shift */}
         <Card className="border-primary/30 shadow-lg">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -177,7 +218,7 @@ const EndShift = () => {
               </div>
             </div>
 
-            {/* Liste des rondes */}
+            {/* Détail des rondes */}
             {currentShift.rounds.length > 0 && (
               <div className="mt-4">
                 <p className="text-sm font-medium mb-2 text-muted-foreground">Détail des rondes</p>
@@ -219,26 +260,30 @@ const EndShift = () => {
                 onTouchStart={startDrawing}
                 onTouchMove={draw}
                 onTouchEnd={stopDrawing}
+                aria-label="Zone de signature"
               />
             </div>
+            <p className="text-xs text-muted-foreground text-center">
+              Dessinez votre signature ci-dessus
+            </p>
             <Button variant="outline" onClick={clearSignature} className="w-full">
               Effacer la signature
             </Button>
           </CardContent>
         </Card>
 
-        {/* End Shift Button */}
+        {/* Bouton de fin de shift */}
         <Button
           onClick={handleEndShift}
-          disabled={!signature}
+          disabled={!signature || isSubmitting}
           className="w-full bg-gradient-to-r from-primary to-accent"
           size="lg"
         >
           <FileText className="w-5 h-5 mr-2" />
-          Terminer le shift et générer le rapport
+          {isSubmitting ? 'Génération du rapport...' : 'Terminer le shift et générer le rapport'}
         </Button>
 
-        {/* Confirmation Dialog */}
+        {/* Dialogue de confirmation */}
         <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
           <DialogContent className="z-50">
             <DialogHeader>
@@ -253,6 +298,7 @@ const EndShift = () => {
                 onClick={() => setShowConfirmDialog(false)} 
                 className="flex-1"
                 type="button"
+                disabled={isSubmitting}
               >
                 Annuler
               </Button>
@@ -260,8 +306,9 @@ const EndShift = () => {
                 onClick={confirmEndShift} 
                 className="flex-1 bg-primary hover:bg-primary/90"
                 type="button"
+                disabled={isSubmitting}
               >
-                Confirmer
+                {isSubmitting ? 'Envoi...' : 'Confirmer'}
               </Button>
             </div>
           </DialogContent>

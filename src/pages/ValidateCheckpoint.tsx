@@ -1,4 +1,9 @@
-import { useState, useEffect } from 'react';
+/**
+ * Page de validation d'un checkpoint.
+ * Permet à l'agent de valider un point de contrôle avec GPS, QR et photo.
+ */
+
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,10 +14,12 @@ import { storage } from '@/lib/storage';
 import { toast } from 'sonner';
 import CameraCapture from '@/components/CameraCapture';
 import QRScanner from '@/components/QRScanner';
+import { sanitizeString, isValidNotes, isValidBase64Image, isValidId } from '@/lib/validation';
 
 const ValidateCheckpoint = () => {
   const navigate = useNavigate();
-  const { checkpointId } = useParams();
+  const { checkpointId } = useParams<{ checkpointId: string }>();
+  
   const [currentRound, setCurrentRound] = useState(storage.getCurrentRound());
   const [notes, setNotes] = useState('');
   const [photo, setPhoto] = useState<string>('');
@@ -20,65 +27,141 @@ const ValidateCheckpoint = () => {
   const [showCamera, setShowCamera] = useState(false);
   const [showQRScanner, setShowQRScanner] = useState(false);
   const [qrValidated, setQrValidated] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Récupérer le checkpoint actuel
   const checkpoint = currentRound?.checkpoints.find(c => c.id === checkpointId);
 
+  // Vérification de sécurité au chargement
   useEffect(() => {
+    // Valider l'ID du checkpoint
+    if (!checkpointId || !isValidId(checkpointId)) {
+      toast.error('Checkpoint invalide');
+      navigate('/checkpoints');
+      return;
+    }
+    
     if (!currentRound || !checkpoint) {
+      toast.error('Aucune ronde en cours');
       navigate('/checkpoints');
       return;
     }
 
-    // Simulate GPS validation
-    setTimeout(() => {
+    // Simuler la validation GPS (en production, utiliser l'API Geolocation)
+    const gpsTimer = setTimeout(() => {
       setGpsValidated(true);
       toast.success('Position GPS validée');
     }, 1500);
-  }, [currentRound, checkpoint, navigate]);
 
-  if (!currentRound || !checkpoint) return null;
+    return () => clearTimeout(gpsTimer);
+  }, [currentRound, checkpoint, checkpointId, navigate]);
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Gestion de l'upload de photo depuis la galerie
+  const handlePhotoUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const photoData = reader.result as string;
+    if (!file) return;
+    
+    // Vérifier le type
+    if (!file.type.startsWith('image/')) {
+      toast.error('Seules les images sont acceptées');
+      return;
+    }
+    
+    // Vérifier la taille (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image trop volumineuse (max 5MB)');
+      return;
+    }
+    
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const photoData = reader.result as string;
+      if (isValidBase64Image(photoData)) {
         setPhoto(photoData);
         toast.success('Photo ajoutée');
-      };
-      reader.readAsDataURL(file);
-    }
-  };
+      } else {
+        toast.error('Format d\'image non supporté');
+      }
+    };
+    reader.onerror = () => {
+      toast.error('Erreur lors de la lecture du fichier');
+    };
+    reader.readAsDataURL(file);
+    
+    // Reset l'input
+    e.target.value = '';
+  }, []);
 
-  const handleValidate = () => {
+  // Gestion de la capture caméra
+  const handleCameraCapture = useCallback((dataUrl: string) => {
+    if (isValidBase64Image(dataUrl)) {
+      setPhoto(dataUrl);
+      setShowCamera(false);
+      toast.success('Photo capturée');
+    } else {
+      toast.error('Erreur lors de la capture');
+    }
+  }, []);
+
+  // Validation du checkpoint
+  const handleValidate = useCallback(() => {
+    if (!checkpoint || !checkpointId) {
+      toast.error('Checkpoint non trouvé');
+      return;
+    }
+    
+    // Vérifier la photo si requise
     if (checkpoint.photoRequired && !photo) {
       toast.error('Une photo est requise pour ce checkpoint');
       return;
     }
 
-    // Utiliser la nouvelle fonction de storage pour mettre à jour le checkpoint dans la ronde
-    const success = storage.updateCheckpointInCurrentRound(checkpointId!, {
+    // Valider les notes
+    const cleanNotes = sanitizeString(notes);
+    if (!isValidNotes(cleanNotes)) {
+      toast.error('Notes trop longues (max 2000 caractères)');
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    // Sauvegarder la validation
+    const success = storage.updateCheckpointInCurrentRound(checkpointId, {
       status: 'completed',
       validatedAt: new Date().toISOString(),
-      notes,
-      photo,
-      distance: 23,
+      notes: cleanNotes || undefined,
+      photo: photo || undefined,
+      distance: 23, // Distance simulée
     });
 
     if (!success) {
-      toast.error("Le stockage de l'appareil est plein : impossible d'enregistrer la validation de ce checkpoint.");
+      toast.error('Stockage plein. Impossible de valider ce checkpoint.');
+      setIsSubmitting(false);
       return;
     }
 
     toast.success('Checkpoint validé avec succès!');
     navigate('/checkpoints');
-  };
+  }, [checkpoint, checkpointId, photo, notes, navigate]);
+
+  // Gestion du succès QR
+  const handleQRSuccess = useCallback(() => {
+    setShowQRScanner(false);
+    setQrValidated(true);
+    setGpsValidated(true);
+    toast.success('QR Code et GPS validés');
+  }, []);
+
+  // Si pas de données, ne rien afficher
+  if (!currentRound || !checkpoint) return null;
+
+  // Bouton de validation désactivé si conditions non remplies
+  const canValidate = gpsValidated && (!checkpoint.photoRequired || photo.length > 0);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-success/5 to-background pb-20">
       <div className="max-w-4xl mx-auto p-4 space-y-6">
-        {/* Header */}
+        {/* Navigation */}
         <div className="flex items-center justify-between">
           <Button variant="ghost" size="sm" onClick={() => navigate('/checkpoints')}>
             <ArrowLeft className="w-4 h-4 mr-2" />
@@ -86,7 +169,7 @@ const ValidateCheckpoint = () => {
           </Button>
         </div>
 
-        {/* Checkpoint Info */}
+        {/* Info checkpoint */}
         <Card className="border-primary/30 shadow-lg">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -110,7 +193,7 @@ const ValidateCheckpoint = () => {
           </CardContent>
         </Card>
 
-        {/* GPS Validation */}
+        {/* Validation GPS */}
         <Card className={gpsValidated ? 'border-success/30 bg-success/5' : ''}>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
@@ -132,7 +215,7 @@ const ValidateCheckpoint = () => {
           </CardContent>
         </Card>
 
-        {/* Alternative Validation Methods */}
+        {/* Méthodes alternatives (QR/NFC) */}
         {(checkpoint.qrCode || checkpoint.nfcTag) && (
           <Card>
             <CardContent className="pt-6">
@@ -159,9 +242,9 @@ const ValidateCheckpoint = () => {
                   </Button>
                 )}
                 {checkpoint.nfcTag && (
-                  <Button variant="outline" className="flex-1">
+                  <Button variant="outline" className="flex-1" disabled>
                     <Nfc className="w-4 h-4 mr-2" />
-                    Lecture NFC
+                    NFC (bientôt)
                   </Button>
                 )}
               </div>
@@ -169,16 +252,12 @@ const ValidateCheckpoint = () => {
           </Card>
         )}
 
-        {/* QR Scanner Modal */}
+        {/* Scanner QR */}
         {showQRScanner && checkpoint.qrCode && (
           <QRScanner
             expectedCheckpointId={checkpoint.id}
             expectedQRCode={checkpoint.qrCode}
-            onSuccess={() => {
-              setShowQRScanner(false);
-              setQrValidated(true);
-              setGpsValidated(true);
-            }}
+            onSuccess={handleQRSuccess}
             onClose={() => setShowQRScanner(false)}
           />
         )}
@@ -201,7 +280,7 @@ const ValidateCheckpoint = () => {
                 <div className="relative">
                   <img
                     src={photo}
-                    alt="Checkpoint"
+                    alt="Photo du checkpoint"
                     className="w-full h-48 object-cover rounded-lg"
                   />
                   <Button
@@ -219,14 +298,16 @@ const ValidateCheckpoint = () => {
                 </div>
               ) : showCamera ? (
                 <CameraCapture
-                  onCapture={(dataUrl) => setPhoto(dataUrl)}
+                  onCapture={handleCameraCapture}
                   onClose={() => setShowCamera(false)}
                 />
               ) : (
                 <>
                   <label className="flex flex-col items-center justify-center h-48 border-2 border-dashed border-border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors">
                     <Upload className="w-8 h-8 text-muted-foreground mb-2" />
-                    <span className="text-sm text-muted-foreground">Cliquer pour ajouter une photo depuis la galerie</span>
+                    <span className="text-sm text-muted-foreground">
+                      Ajouter depuis la galerie
+                    </span>
                     <input
                       type="file"
                       accept="image/*"
@@ -252,25 +333,30 @@ const ValidateCheckpoint = () => {
         {/* Notes */}
         <Card>
           <CardContent className="pt-6 space-y-3">
-            <Label>Notes (optionnel)</Label>
+            <Label htmlFor="notes">Notes (optionnel)</Label>
             <Textarea
+              id="notes"
               placeholder="Ajoutez des observations..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={4}
+              maxLength={2000}
             />
+            <p className="text-xs text-muted-foreground text-right">
+              {notes.length}/2000
+            </p>
           </CardContent>
         </Card>
 
-        {/* Validate Button */}
+        {/* Bouton de validation */}
         <Button
           onClick={handleValidate}
-          disabled={!gpsValidated || (checkpoint.photoRequired && photo.length === 0)}
+          disabled={!canValidate || isSubmitting}
           className="w-full bg-gradient-to-r from-success to-success/80"
           size="lg"
         >
           <Check className="w-5 h-5 mr-2" />
-          Valider le checkpoint
+          {isSubmitting ? 'Validation...' : 'Valider le checkpoint'}
         </Button>
       </div>
     </div>
