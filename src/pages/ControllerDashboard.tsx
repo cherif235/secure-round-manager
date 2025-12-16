@@ -1,4 +1,4 @@
-import { useState, useEffect, memo, useCallback } from 'react';
+import { useState, useEffect, memo, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -18,10 +18,21 @@ import { mockSites, mockControllerReports } from '@/lib/mockData';
 import { ControllerReport } from '@/types/security';
 import { toast } from 'sonner';
 import CameraCapture from '@/components/CameraCapture';
+import { useAuth } from '@/hooks/useAuth';
 
 const ControllerDashboard = memo(() => {
   const navigate = useNavigate();
-  const [currentUser] = useState(storage.getCurrentUser());
+  const { user, profile, loading: authLoading, signOut } = useAuth();
+
+  const currentUser = useMemo(() => {
+    if (!user || !profile?.role) return null;
+    return {
+      id: user.id,
+      email: user.email ?? '',
+      name: profile.full_name,
+      role: profile.role,
+    };
+  }, [user, profile]);
   const [selectedSite, setSelectedSite] = useState<string>('');
   const [agentName, setAgentName] = useState('');
   const [report, setReport] = useState('');
@@ -36,18 +47,16 @@ const ControllerDashboard = memo(() => {
   const [myReports, setMyReports] = useState<ControllerReport[]>([]);
 
   useEffect(() => {
-    if (!currentUser || currentUser.role !== 'controller') {
-      navigate('/login');
-      return;
-    }
-    
+    if (authLoading) return;
+    if (!currentUser) return;
+
     // Load controller's own reports
     const storedReports = storage.getControllerReports?.() || [];
     const userReports = [...mockControllerReports, ...storedReports].filter(
       r => r.controllerId === currentUser.id
     );
     setMyReports(userReports);
-  }, [currentUser, navigate]);
+  }, [authLoading, currentUser]);
 
   // Get GPS location on mount
   useEffect(() => {
@@ -82,11 +91,11 @@ const ControllerDashboard = memo(() => {
     );
   }, []);
 
-  const handleLogout = useCallback(() => {
-    storage.setCurrentUser(null);
+  const handleLogout = useCallback(async () => {
+    await signOut();
     toast.success('Déconnexion réussie');
-    navigate('/login');
-  }, [navigate]);
+    navigate('/login', { replace: true });
+  }, [navigate, signOut]);
 
   const handlePhotoCapture = useCallback((photoData: string) => {
     setPhotos(prev => [...prev, photoData]);
@@ -161,6 +170,14 @@ const ControllerDashboard = memo(() => {
       setMyReports(prev => [...prev, newReport]);
     }, 1500);
   }, [selectedSite, agentName, report, photos, location, agentPresent, agentWorkingProperly, currentUser]);
+
+  if (authLoading || (user && !profile?.role)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-pulse text-primary text-lg font-medium">Chargement...</div>
+      </div>
+    );
+  }
 
   if (!currentUser) return null;
 

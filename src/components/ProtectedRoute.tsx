@@ -28,14 +28,25 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
   }
 
   // Check role if specified
-  if (allowedRoles && profile?.role && !allowedRoles.includes(profile.role)) {
-    // Redirect to appropriate dashboard based on role
-    const redirectPath = profile.role === 'manager' 
-      ? '/manager' 
-      : profile.role === 'controller' 
-        ? '/controller' 
-        : '/dashboard';
-    return <Navigate to={redirectPath} replace />;
+  if (allowedRoles) {
+    // Tant que le rôle n'est pas chargé, éviter les redirections/flashs
+    if (!profile?.role) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-background">
+          <div className="animate-pulse text-primary text-lg font-medium">Chargement...</div>
+        </div>
+      );
+    }
+
+    if (!allowedRoles.includes(profile.role)) {
+      // Redirect to appropriate dashboard based on role
+      const redirectPath = profile.role === 'manager' 
+        ? '/manager' 
+        : profile.role === 'controller' 
+          ? '/controller' 
+          : '/dashboard';
+      return <Navigate to={redirectPath} replace />;
+    }
   }
 
   return <>{children}</>;
