@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Play, Clock, MapPin, LogOut, CheckCircle2, TrendingUp, Shield, RotateCcw, Flag, AlertCircle } from 'lucide-react';
+import { Play, Clock, MapPin, LogOut, CheckCircle2, TrendingUp, Shield, RotateCcw, Flag, AlertCircle, Trash2 } from 'lucide-react';
 import { storage } from '@/lib/storage';
 import { mockSites } from '@/lib/mockData';
 import { OfflineBadge } from '@/components/OfflineBadge';
@@ -119,6 +119,15 @@ const Dashboard = memo(() => {
     navigate('/checkpoints');
   }, [navigate]);
 
+  // Vider le cache localStorage
+  const handleClearCache = useCallback(() => {
+    if (confirm('Voulez-vous vraiment vider le cache ? Les anciens rapports non envoyés seront perdus.')) {
+      localStorage.clear();
+      toast.success('Cache vidé avec succès');
+      setCurrentShift(null);
+    }
+  }, []);
+
   // Déconnexion
   const handleLogout = useCallback(async () => {
     // Nettoyage des données locales de shift, puis déconnexion réelle côté auth
@@ -156,8 +165,17 @@ const Dashboard = memo(() => {
             </h1>
             <p className="text-muted-foreground text-lg">Bonjour, {currentUser.name}</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             {isOffline && <OfflineBadge />}
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={handleClearCache}
+              className="hover-lift hover:border-warning/50 hover:text-warning"
+              title="Vider le cache"
+            >
+              <Trash2 className="w-4 h-4" />
+            </Button>
             <Button 
               variant="outline" 
               size="sm" 
