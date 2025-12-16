@@ -18,6 +18,7 @@ const EndShift = lazy(() => import("./pages/EndShift"));
 const ShiftReport = lazy(() => import("./pages/ShiftReport"));
 const ManagerDashboard = lazy(() => import("./pages/ManagerDashboard"));
 const ControllerDashboard = lazy(() => import("./pages/ControllerDashboard"));
+const QRCodeGenerator = lazy(() => import("./pages/QRCodeGenerator"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const DocumentationPDF = lazy(() => import("./pages/DocumentationPDF"));
 
@@ -55,6 +56,7 @@ const App = () => (
             <Route path="/shift-report" element={<ShiftReport />} />
             <Route path="/manager" element={<ManagerDashboard />} />
             <Route path="/controller" element={<ControllerDashboard />} />
+            <Route path="/qr-generator" element={<QRCodeGenerator />} />
             <Route path="/documentation" element={<DocumentationPDF />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
