@@ -76,14 +76,26 @@ const CameraCapture = ({ onCapture, onClose }: CameraCaptureProps) => {
 
     const video = videoRef.current;
     const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
+    
+    // Réduire la résolution pour économiser le stockage (max 640px de large)
+    const maxWidth = 640;
+    let width = video.videoWidth || 640;
+    let height = video.videoHeight || 480;
+    
+    if (width > maxWidth) {
+      height = (height * maxWidth) / width;
+      width = maxWidth;
+    }
+    
+    canvas.width = width;
+    canvas.height = height;
 
     const context = canvas.getContext('2d');
     if (!context) return;
 
-    context.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+    context.drawImage(video, 0, 0, width, height);
+    // Compression agressive (qualité 0.4) pour économiser ~80% d'espace
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.4);
 
     onCapture(dataUrl);
     toast.success('Photo prise');
