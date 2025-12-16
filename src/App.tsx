@@ -4,6 +4,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense } from "react";
+import { AuthProvider } from "@/hooks/useAuth";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 
 // Eager load critical routes
 import Home from "./pages/Home";
@@ -40,29 +42,75 @@ const PageLoader = () => (
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/checkpoints" element={<Checkpoints />} />
-            <Route path="/validate-checkpoint/:checkpointId" element={<ValidateCheckpoint />} />
-            <Route path="/report-incident" element={<ReportIncident />} />
-            <Route path="/end-shift" element={<EndShift />} />
-            <Route path="/shift-report" element={<ShiftReport />} />
-            <Route path="/manager" element={<ManagerDashboard />} />
-            <Route path="/controller" element={<ControllerDashboard />} />
-            <Route path="/qr-generator" element={<QRCodeGenerator />} />
-            <Route path="/documentation" element={<DocumentationPDF />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
-      </BrowserRouter>
-    </TooltipProvider>
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              {/* Public routes */}
+              <Route path="/" element={<Home />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/documentation" element={<DocumentationPDF />} />
+              
+              {/* Agent routes */}
+              <Route path="/dashboard" element={
+                <ProtectedRoute allowedRoles={['agent']}>
+                  <Dashboard />
+                </ProtectedRoute>
+              } />
+              <Route path="/checkpoints" element={
+                <ProtectedRoute allowedRoles={['agent']}>
+                  <Checkpoints />
+                </ProtectedRoute>
+              } />
+              <Route path="/validate-checkpoint/:checkpointId" element={
+                <ProtectedRoute allowedRoles={['agent']}>
+                  <ValidateCheckpoint />
+                </ProtectedRoute>
+              } />
+              <Route path="/report-incident" element={
+                <ProtectedRoute allowedRoles={['agent']}>
+                  <ReportIncident />
+                </ProtectedRoute>
+              } />
+              <Route path="/end-shift" element={
+                <ProtectedRoute allowedRoles={['agent']}>
+                  <EndShift />
+                </ProtectedRoute>
+              } />
+              <Route path="/shift-report" element={
+                <ProtectedRoute allowedRoles={['agent']}>
+                  <ShiftReport />
+                </ProtectedRoute>
+              } />
+              
+              {/* Manager routes */}
+              <Route path="/manager" element={
+                <ProtectedRoute allowedRoles={['manager']}>
+                  <ManagerDashboard />
+                </ProtectedRoute>
+              } />
+              <Route path="/qr-generator" element={
+                <ProtectedRoute allowedRoles={['manager']}>
+                  <QRCodeGenerator />
+                </ProtectedRoute>
+              } />
+              
+              {/* Controller routes */}
+              <Route path="/controller" element={
+                <ProtectedRoute allowedRoles={['controller']}>
+                  <ControllerDashboard />
+                </ProtectedRoute>
+              } />
+              
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </TooltipProvider>
+    </AuthProvider>
   </QueryClientProvider>
 );
 

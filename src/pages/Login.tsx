@@ -3,36 +3,44 @@
  * Permet aux agents, managers et contrôleurs de se connecter.
  */
 
-import { useState, memo, useCallback } from 'react';
+import { useState, memo, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Lock, Shield, FileText, ArrowLeft } from 'lucide-react';
-import { storage } from '@/lib/storage';
-import { mockUser, mockManager, mockController } from '@/lib/mockData';
+import { Lock, FileText, ArrowLeft, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { isValidEmail, isValidPassword, sanitizeString } from '@/lib/validation';
+import { useAuth } from '@/hooks/useAuth';
 import logoKgs from '@/assets/logo-kgs.jpg';
-
-// Comptes de démonstration
-const DEMO_ACCOUNTS = {
-  agent: { email: 'agent@security.com', password: 'agent123', user: mockUser },
-  manager: { email: 'manager@security.com', password: 'manager123', user: mockManager },
-  controller: { email: 'controleur@security.com', password: 'ctrl123', user: mockController },
-} as const;
 
 const Login = memo(() => {
   const navigate = useNavigate();
+  const { user, profile, loading: authLoading, signIn, signUp } = useAuth();
+  
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
   const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [errors, setErrors] = useState<{ email?: string; password?: string; fullName?: string }>({});
+
+  // Redirect if already logged in
+  useEffect(() => {
+    if (user && profile?.role) {
+      const redirectPath = profile.role === 'manager' 
+        ? '/manager' 
+        : profile.role === 'controller' 
+          ? '/controller' 
+          : '/dashboard';
+      navigate(redirectPath, { replace: true });
+    }
+  }, [user, profile, navigate]);
 
   // Validation des champs
   const validateForm = useCallback((): boolean => {
-    const newErrors: { email?: string; password?: string } = {};
+    const newErrors: { email?: string; password?: string; fullName?: string } = {};
     
     const cleanEmail = sanitizeString(email);
     if (!cleanEmail) {
@@ -44,64 +52,61 @@ const Login = memo(() => {
     if (!password) {
       newErrors.password = 'Mot de passe requis';
     } else if (!isValidPassword(password)) {
-      newErrors.password = 'Mot de passe trop court';
+      newErrors.password = 'Mot de passe trop court (min. 6 caractères)';
+    }
+
+    if (isSignUp && !fullName.trim()) {
+      newErrors.fullName = 'Nom complet requis';
     }
     
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  }, [email, password]);
+  }, [email, password, fullName, isSignUp]);
 
-  const handleLogin = useCallback(async (e: React.FormEvent) => {
+  const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validation avant envoi
     if (!validateForm()) return;
     
     setLoading(true);
+    const cleanEmail = sanitizeString(email).toLowerCase();
 
-    // Simulation d'appel API avec délai
-    setTimeout(() => {
-      const cleanEmail = sanitizeString(email).toLowerCase();
-      
-      // Vérifier les comptes de démonstration
-      let matchedUser = null;
-      
-      if (cleanEmail === DEMO_ACCOUNTS.agent.email && password === DEMO_ACCOUNTS.agent.password) {
-        matchedUser = DEMO_ACCOUNTS.agent.user;
-      } else if (cleanEmail === DEMO_ACCOUNTS.manager.email && password === DEMO_ACCOUNTS.manager.password) {
-        matchedUser = DEMO_ACCOUNTS.manager.user;
-      } else if (cleanEmail === DEMO_ACCOUNTS.controller.email && password === DEMO_ACCOUNTS.controller.password) {
-        matchedUser = DEMO_ACCOUNTS.controller.user;
-      }
-
-      if (matchedUser) {
-        const saved = storage.setCurrentUser(matchedUser);
-        if (!saved) {
-          toast.error('Erreur de stockage, veuillez réessayer');
-          setLoading(false);
-          return;
-        }
+    try {
+      if (isSignUp) {
+        // Sign up flow - default role is 'agent'
+        const { error } = await signUp(cleanEmail, password, fullName.trim(), 'agent');
         
-        toast.success('Connexion réussie!');
-        
-        // Redirection selon le rôle
-        switch (matchedUser.role) {
-          case 'manager':
-            navigate('/manager');
-            break;
-          case 'controller':
-            navigate('/controller');
-            break;
-          default:
-            navigate('/dashboard');
+        if (error) {
+          if (error.message.includes('already registered')) {
+            toast.error('Cet email est déjà utilisé');
+          } else {
+            toast.error(error.message || 'Erreur lors de la création du compte');
+          }
+        } else {
+          toast.success('Compte créé avec succès!');
+          navigate('/dashboard');
         }
       } else {
-        toast.error('Email ou mot de passe incorrect');
+        // Sign in flow
+        const { error } = await signIn(cleanEmail, password);
+        
+        if (error) {
+          if (error.message.includes('Invalid login credentials')) {
+            toast.error('Email ou mot de passe incorrect');
+          } else {
+            toast.error(error.message || 'Erreur de connexion');
+          }
+        } else {
+          toast.success('Connexion réussie!');
+          // Redirect will happen via useEffect when profile loads
+        }
       }
-      
+    } catch (err) {
+      toast.error('Une erreur inattendue est survenue');
+    } finally {
       setLoading(false);
-    }, 800);
-  }, [email, password, navigate, validateForm]);
+    }
+  }, [email, password, fullName, isSignUp, navigate, validateForm, signIn, signUp]);
 
   // Mise à jour des champs avec nettoyage d'erreurs
   const handleEmailChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -113,6 +118,24 @@ const Login = memo(() => {
     setPassword(e.target.value);
     if (errors.password) setErrors(prev => ({ ...prev, password: undefined }));
   }, [errors.password]);
+
+  const handleFullNameChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setFullName(e.target.value);
+    if (errors.fullName) setErrors(prev => ({ ...prev, fullName: undefined }));
+  }, [errors.fullName]);
+
+  const toggleMode = useCallback(() => {
+    setIsSignUp(prev => !prev);
+    setErrors({});
+  }, []);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-pulse text-primary text-lg font-medium">Chargement...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary via-primary-dark to-secondary p-4 animate-fade-in relative overflow-hidden">
@@ -149,13 +172,33 @@ const Login = memo(() => {
               KGS
             </CardTitle>
             <CardDescription className="text-sm sm:text-base text-muted-foreground/90">
-              Solution de gestion des rondes de sécurité
+              {isSignUp ? 'Créer un compte' : 'Solution de gestion des rondes de sécurité'}
             </CardDescription>
           </div>
         </CardHeader>
 
         <CardContent>
-          <form onSubmit={handleLogin} className="space-y-4" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            {isSignUp && (
+              <div className="space-y-2">
+                <Label htmlFor="fullName">Nom complet</Label>
+                <Input
+                  id="fullName"
+                  type="text"
+                  placeholder="Jean Dupont"
+                  value={fullName}
+                  onChange={handleFullNameChange}
+                  autoComplete="name"
+                  aria-invalid={!!errors.fullName}
+                  aria-describedby={errors.fullName ? 'fullName-error' : undefined}
+                  className={errors.fullName ? 'border-destructive' : ''}
+                />
+                {errors.fullName && (
+                  <p id="fullName-error" className="text-xs text-destructive">{errors.fullName}</p>
+                )}
+              </div>
+            )}
+
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -182,7 +225,7 @@ const Login = memo(() => {
                 placeholder="••••••••"
                 value={password}
                 onChange={handlePasswordChange}
-                autoComplete="current-password"
+                autoComplete={isSignUp ? 'new-password' : 'current-password'}
                 aria-invalid={!!errors.password}
                 aria-describedby={errors.password ? 'password-error' : undefined}
                 className={errors.password ? 'border-destructive' : ''}
@@ -194,33 +237,32 @@ const Login = memo(() => {
             
             <Button
               type="submit"
-              className="w-full sm:w-auto mx-auto btn-premium shadow-glow-primary h-10 text-sm font-semibold px-6 sm:px-8"
+              className="w-full btn-premium shadow-glow-primary h-10 text-sm font-semibold"
               disabled={loading}
             >
-              <Lock className="w-4 h-4 mr-2" />
-              {loading ? 'Connexion...' : 'Se connecter'}
+              {isSignUp ? (
+                <>
+                  <UserPlus className="w-4 h-4 mr-2" />
+                  {loading ? 'Création...' : 'Créer un compte'}
+                </>
+              ) : (
+                <>
+                  <Lock className="w-4 h-4 mr-2" />
+                  {loading ? 'Connexion...' : 'Se connecter'}
+                </>
+              )}
             </Button>
 
-            {/* Comptes de démonstration - visible uniquement sur desktop */}
-            <div className="hidden sm:block mt-4 p-3 glass-effect rounded-lg space-y-1.5 text-xs border border-primary/10 opacity-80">
-              <p className="font-medium text-foreground/80 flex items-center gap-1.5 text-[11px]">
-                <Shield className="w-3.5 h-3.5 text-primary/70" />
-                Comptes de test
-              </p>
-              <div className="space-y-1.5 text-muted-foreground/80 pl-5">
-                <p className="flex items-center gap-2 text-[11px]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary/60" />
-                  <span className="font-medium">Agent:</span> agent@security.com / agent123
-                </p>
-                <p className="flex items-center gap-2 text-[11px]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-accent/60" />
-                  <span className="font-medium">Manager:</span> manager@security.com / manager123
-                </p>
-                <p className="flex items-center gap-2 text-[11px]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-warning/60" />
-                  <span className="font-medium">Contrôleur:</span> controleur@security.com / ctrl123
-                </p>
-              </div>
+            <div className="text-center">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={toggleMode}
+                className="text-xs text-muted-foreground hover:text-foreground"
+              >
+                {isSignUp ? 'Déjà un compte ? Se connecter' : "Pas de compte ? S'inscrire"}
+              </Button>
             </div>
 
             <div className="mt-4 flex items-center justify-center">
