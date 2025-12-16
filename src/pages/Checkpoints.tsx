@@ -1,4 +1,9 @@
-import { useState, useEffect } from 'react';
+/**
+ * Page des checkpoints de la ronde en cours.
+ * Affiche la liste des points de contrôle à valider.
+ */
+
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -15,25 +20,30 @@ const Checkpoints = () => {
   const [currentShift, setCurrentShift] = useState(storage.getCurrentShift());
   const [currentRound, setCurrentRound] = useState(storage.getCurrentRound());
   const [isOffline] = useState(storage.isOfflineMode());
+  const [isEnding, setIsEnding] = useState(false);
 
+  // Vérifier les données au chargement
   useEffect(() => {
-    if (!currentShift) {
+    const shift = storage.getCurrentShift();
+    const round = storage.getCurrentRound();
+    
+    if (!shift) {
       navigate('/dashboard');
       return;
     }
-    if (!currentRound) {
+    
+    if (!round) {
+      toast.info('Aucune ronde en cours');
       navigate('/dashboard');
+      return;
     }
-  }, [currentShift, currentRound, navigate]);
+    
+    setCurrentShift(shift);
+    setCurrentRound(round);
+  }, [navigate]);
 
-  if (!currentShift || !currentRound) return null;
-
-  const completedCount = currentRound.checkpoints.filter(c => c.status === 'completed').length;
-  const totalCount = currentRound.checkpoints.length;
-  const progressPercentage = (completedCount / totalCount) * 100;
-  const roundNumber = currentShift.rounds.length;
-
-  const getStatusIcon = (status: Checkpoint['status']) => {
+  // Retourner l'icône selon le statut
+  const getStatusIcon = useCallback((status: Checkpoint['status']) => {
     switch (status) {
       case 'completed':
         return <CheckCircle2 className="w-5 h-5 text-success" />;
@@ -41,10 +51,13 @@ const Checkpoints = () => {
         return <Circle className="w-5 h-5 text-muted-foreground" />;
       case 'skipped':
         return <AlertCircle className="w-5 h-5 text-warning" />;
+      default:
+        return <Circle className="w-5 h-5 text-muted-foreground" />;
     }
-  };
+  }, []);
 
-  const getStatusBadge = (status: Checkpoint['status']) => {
+  // Retourner le badge selon le statut
+  const getStatusBadge = useCallback((status: Checkpoint['status']) => {
     switch (status) {
       case 'completed':
         return <Badge className="bg-success/10 text-success border-success/30">Validé</Badge>;
@@ -52,27 +65,46 @@ const Checkpoints = () => {
         return <Badge variant="outline">À faire</Badge>;
       case 'skipped':
         return <Badge className="bg-warning/10 text-warning border-warning/30">Ignoré</Badge>;
+      default:
+        return <Badge variant="outline">À faire</Badge>;
     }
-  };
+  }, []);
 
-  const handleValidateCheckpoint = (checkpoint: Checkpoint) => {
+  // Valider un checkpoint
+  const handleValidateCheckpoint = useCallback((checkpoint: Checkpoint) => {
+    if (checkpoint.status !== 'pending') return;
     navigate(`/validate-checkpoint/${checkpoint.id}`);
-  };
+  }, [navigate]);
 
-  const handleEndRound = () => {
+  // Terminer la ronde
+  const handleEndRound = useCallback(() => {
+    setIsEnding(true);
+    
     const success = storage.endCurrentRound();
+    
     if (success) {
       toast.success('Ronde terminée!');
       navigate('/dashboard');
     } else {
       toast.error('Erreur lors de la fin de la ronde');
+      setIsEnding(false);
     }
-  };
+  }, [navigate]);
+
+  // Si pas de données, ne rien afficher
+  if (!currentShift || !currentRound) return null;
+
+  // Calculs de progression
+  const completedCount = currentRound.checkpoints.filter(c => c.status === 'completed').length;
+  const totalCount = currentRound.checkpoints.length;
+  const progressPercentage = totalCount > 0 ? (completedCount / totalCount) * 100 : 0;
+  const roundNumber = currentShift.rounds.length;
+  const allCompleted = completedCount === totalCount;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-primary-light/10 to-accent-light/10 pb-20 animate-fade-in">
       <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
-        {/* Header */}
+        {/* Navigation */}
         <div className="flex items-center justify-between">
           <Button 
             variant="ghost" 
@@ -86,7 +118,7 @@ const Checkpoints = () => {
           {isOffline && <OfflineBadge />}
         </div>
 
-        {/* Progress Card */}
+        {/* Carte de progression */}
         <Card className="shadow-xl border-primary/20 hover-lift glass-effect-strong animate-scale-in">
           <CardContent className="pt-6 space-y-5">
             <div className="flex items-center justify-between flex-wrap gap-4">
@@ -125,21 +157,22 @@ const Checkpoints = () => {
                 <AlertCircle className="w-5 h-5 mr-2" />
                 Signaler un incident
               </Button>
-              {completedCount === totalCount && (
+              {allCompleted && (
                 <Button
                   onClick={handleEndRound}
                   className="w-full sm:flex-1 btn-premium shadow-glow-success"
                   size="lg"
+                  disabled={isEnding}
                 >
                   <Flag className="w-5 h-5 mr-2" />
-                  Terminer la ronde
+                  {isEnding ? 'Fin de ronde...' : 'Terminer la ronde'}
                 </Button>
               )}
             </div>
           </CardContent>
         </Card>
 
-        {/* Checkpoints List */}
+        {/* Liste des checkpoints */}
         <div className="space-y-4">
           <h3 className="text-xl font-display font-bold gradient-text px-1">
             Checkpoints ({totalCount})
@@ -152,7 +185,10 @@ const Checkpoints = () => {
                   ? 'border-success/40 bg-gradient-to-br from-success-light/30 to-success-light/10 shadow-md' 
                   : 'shadow-md hover:shadow-xl hover:border-primary/30'
               } ${checkpoint.status === 'pending' ? 'animate-pulse-glow' : ''}`}
-              onClick={() => checkpoint.status === 'pending' && handleValidateCheckpoint(checkpoint)}
+              onClick={() => handleValidateCheckpoint(checkpoint)}
+              role="button"
+              tabIndex={checkpoint.status === 'pending' ? 0 : -1}
+              aria-label={`Checkpoint ${checkpoint.name} - ${checkpoint.status === 'completed' ? 'Validé' : 'À faire'}`}
             >
               <CardContent className="p-5">
                 <div className="flex items-start gap-4">

@@ -1,3 +1,8 @@
+/**
+ * Tableau de bord de l'agent KGS.
+ * Permet de démarrer un shift, gérer les rondes et voir les statistiques.
+ */
+
 import { useState, useEffect, memo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -16,53 +21,78 @@ const Dashboard = memo(() => {
   const [currentShift, setCurrentShift] = useState(storage.getCurrentShift());
   const [selectedSite, setSelectedSite] = useState<string>('');
   const [isOffline] = useState(storage.isOfflineMode());
+  const [isLoading, setIsLoading] = useState(false);
 
+  // Vérifier l'authentification
   useEffect(() => {
-    if (!currentUser || currentUser.role !== 'agent') {
+    const user = storage.getCurrentUser();
+    if (!user || user.role !== 'agent') {
       navigate('/login');
+      return;
     }
-  }, [currentUser, navigate]);
+    setCurrentUser(user);
+    setCurrentShift(storage.getCurrentShift());
+  }, [navigate]);
 
-  // Démarrer un nouveau shift (vacation)
+  // Démarrer un nouveau shift
   const handleStartShift = useCallback(() => {
     if (!selectedSite) {
       toast.error('Veuillez sélectionner un site');
       return;
     }
 
+    if (!currentUser) {
+      toast.error('Session expirée');
+      navigate('/login');
+      return;
+    }
+
     const site = mockSites.find(s => s.id === selectedSite);
-    if (!site) return;
+    if (!site) {
+      toast.error('Site non trouvé');
+      return;
+    }
+
+    setIsLoading(true);
 
     const newShift: Shift = {
-      id: `shift-${Date.now()}`,
-      agentId: currentUser!.id,
-      agentName: currentUser!.name,
+      id: `shift-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      agentId: currentUser.id,
+      agentName: currentUser.name,
       siteId: site.id,
       siteName: site.name,
       startTime: new Date().toISOString(),
       date: new Date().toISOString().split('T')[0],
       status: 'in-progress',
-      rounds: [], // Pas de rondes au début
+      rounds: [],
       currentRoundIndex: undefined,
     };
 
     const saved = storage.setCurrentShift(newShift);
+    setIsLoading(false);
+
     if (!saved) {
-      toast.error("Le stockage de l'appareil est plein : impossible de démarrer un nouveau shift.");
+      toast.error('Stockage plein. Impossible de démarrer un nouveau shift.');
       return;
     }
 
     setCurrentShift(newShift);
     toast.success('Shift démarré avec succès!');
-  }, [currentUser, selectedSite]);
+  }, [currentUser, selectedSite, navigate]);
 
   // Démarrer une nouvelle ronde
   const handleStartRound = useCallback(() => {
-    if (!currentShift) return;
+    if (!currentShift) {
+      toast.error('Aucun shift actif');
+      return;
+    }
 
+    setIsLoading(true);
     const newRound = storage.startNewRound(currentShift.siteId);
+    setIsLoading(false);
+
     if (!newRound) {
-      toast.error("Impossible de démarrer une nouvelle ronde");
+      toast.error('Impossible de démarrer une nouvelle ronde');
       return;
     }
 
@@ -76,6 +106,7 @@ const Dashboard = memo(() => {
     navigate('/checkpoints');
   }, [navigate]);
 
+  // Déconnexion
   const handleLogout = useCallback(() => {
     storage.setCurrentUser(null);
     storage.setCurrentShift(null);
@@ -83,9 +114,10 @@ const Dashboard = memo(() => {
     navigate('/login');
   }, [navigate]);
 
+  // Si pas d'utilisateur, ne rien afficher
   if (!currentUser) return null;
 
-  // Calculer les stats du shift
+  // Statistiques du shift
   const shiftStats = currentShift ? storage.getShiftStats(currentShift) : null;
   const currentRound = currentShift ? storage.getCurrentRound() : null;
   const hasActiveRound = currentRound !== null;
@@ -93,7 +125,7 @@ const Dashboard = memo(() => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-primary-light/20 to-accent-light/20">
       <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6 animate-fade-in">
-        {/* Header */}
+        {/* En-tête */}
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div className="space-y-1">
             <h1 className="text-3xl sm:text-4xl font-display font-bold gradient-text">
@@ -115,10 +147,10 @@ const Dashboard = memo(() => {
           </div>
         </div>
 
-        {/* Shift actif */}
+        {/* Shift en cours */}
         {currentShift ? (
           <div className="space-y-4">
-            {/* Carte shift en cours */}
+            {/* Carte du shift actif */}
             <Card className="border-success/30 bg-gradient-to-br from-success-light/50 to-success-light/20 shadow-lg hover-lift animate-scale-in">
               <CardHeader>
                 <div className="flex items-center justify-between flex-wrap gap-4">
@@ -195,6 +227,7 @@ const Dashboard = memo(() => {
                     onClick={handleStartRound}
                     className="w-full bg-gradient-to-r from-primary via-accent to-primary bg-[length:200%_100%] hover:bg-right transition-all duration-500"
                     size="lg"
+                    disabled={isLoading}
                   >
                     <Play className="w-5 h-5 mr-2" />
                     Démarrer la ronde #{currentShift.rounds.length + 1}
@@ -259,7 +292,7 @@ const Dashboard = memo(() => {
             )}
           </div>
         ) : (
-          /* Pas de shift - Démarrer un nouveau shift */
+          /* Pas de shift - Démarrer un nouveau */
           <Card className="shadow-lg border-primary/20 hover-lift animate-scale-in">
             <CardHeader className="space-y-3">
               <div className="flex items-center gap-3">
@@ -300,15 +333,16 @@ const Dashboard = memo(() => {
                 onClick={handleStartShift} 
                 className="w-full h-14 bg-gradient-to-r from-primary via-accent to-primary bg-[length:200%_100%] hover:bg-right transition-all duration-500 shadow-lg text-lg font-semibold"
                 size="lg"
+                disabled={isLoading || !selectedSite}
               >
                 <Play className="w-5 h-5 mr-2" />
-                Démarrer mon shift
+                {isLoading ? 'Démarrage...' : 'Démarrer mon shift'}
               </Button>
             </CardContent>
           </Card>
         )}
 
-        {/* Quick Stats */}
+        {/* Statistiques rapides */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-fade-in">
           <Card className="glass-effect hover-lift border-primary/30">
             <CardContent className="pt-6">
