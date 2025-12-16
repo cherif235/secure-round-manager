@@ -9,11 +9,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Lock, FileText, ArrowLeft, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { isValidEmail, isValidPassword, sanitizeString } from '@/lib/validation';
 import { useAuth } from '@/hooks/useAuth';
 import logoKgs from '@/assets/logo-kgs.jpg';
+
+type AppRole = 'agent' | 'manager' | 'controller';
 
 const Login = memo(() => {
   const navigate = useNavigate();
@@ -22,6 +25,7 @@ const Login = memo(() => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
+  const [selectedRole, setSelectedRole] = useState<AppRole>('agent');
   const [loading, setLoading] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string; fullName?: string }>({});
@@ -73,8 +77,8 @@ const Login = memo(() => {
 
     try {
       if (isSignUp) {
-        // Sign up flow - default role is 'agent'
-        const { error } = await signUp(cleanEmail, password, fullName.trim(), 'agent');
+        // Sign up flow with selected role
+        const { error } = await signUp(cleanEmail, password, fullName.trim(), selectedRole);
         
         if (error) {
           if (error.message.includes('already registered')) {
@@ -106,7 +110,7 @@ const Login = memo(() => {
     } finally {
       setLoading(false);
     }
-  }, [email, password, fullName, isSignUp, navigate, validateForm, signIn, signUp]);
+  }, [email, password, fullName, selectedRole, isSignUp, navigate, validateForm, signIn, signUp]);
 
   // Mise à jour des champs avec nettoyage d'erreurs
   const handleEmailChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -180,23 +184,39 @@ const Login = memo(() => {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             {isSignUp && (
-              <div className="space-y-2">
-                <Label htmlFor="fullName">Nom complet</Label>
-                <Input
-                  id="fullName"
-                  type="text"
-                  placeholder="Jean Dupont"
-                  value={fullName}
-                  onChange={handleFullNameChange}
-                  autoComplete="name"
-                  aria-invalid={!!errors.fullName}
-                  aria-describedby={errors.fullName ? 'fullName-error' : undefined}
-                  className={errors.fullName ? 'border-destructive' : ''}
-                />
-                {errors.fullName && (
-                  <p id="fullName-error" className="text-xs text-destructive">{errors.fullName}</p>
-                )}
-              </div>
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="fullName">Nom complet</Label>
+                  <Input
+                    id="fullName"
+                    type="text"
+                    placeholder="Jean Dupont"
+                    value={fullName}
+                    onChange={handleFullNameChange}
+                    autoComplete="name"
+                    aria-invalid={!!errors.fullName}
+                    aria-describedby={errors.fullName ? 'fullName-error' : undefined}
+                    className={errors.fullName ? 'border-destructive' : ''}
+                  />
+                  {errors.fullName && (
+                    <p id="fullName-error" className="text-xs text-destructive">{errors.fullName}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="role">Rôle</Label>
+                  <Select value={selectedRole} onValueChange={(value: AppRole) => setSelectedRole(value)}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Sélectionner un rôle" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="agent">Agent de sécurité</SelectItem>
+                      <SelectItem value="manager">Manager</SelectItem>
+                      <SelectItem value="controller">Contrôleur</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </>
             )}
 
             <div className="space-y-2">
