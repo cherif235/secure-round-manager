@@ -8,6 +8,7 @@ import { MapPin, Camera, Check, QrCode, Nfc, ArrowLeft, Upload } from 'lucide-re
 import { storage } from '@/lib/storage';
 import { toast } from 'sonner';
 import CameraCapture from '@/components/CameraCapture';
+import QRScanner from '@/components/QRScanner';
 
 const ValidateCheckpoint = () => {
   const navigate = useNavigate();
@@ -17,6 +18,8 @@ const ValidateCheckpoint = () => {
   const [photo, setPhoto] = useState<string>('');
   const [gpsValidated, setGpsValidated] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
+  const [showQRScanner, setShowQRScanner] = useState(false);
+  const [qrValidated, setQrValidated] = useState(false);
 
   const checkpoint = currentShift?.checkpoints.find(c => c.id === checkpointId);
 
@@ -150,9 +153,23 @@ const ValidateCheckpoint = () => {
               <p className="text-sm font-medium mb-3">Méthodes alternatives</p>
               <div className="flex gap-2">
                 {checkpoint.qrCode && (
-                  <Button variant="outline" className="flex-1">
-                    <QrCode className="w-4 h-4 mr-2" />
-                    Scanner QR
+                  <Button 
+                    variant={qrValidated ? "default" : "outline"} 
+                    className={`flex-1 ${qrValidated ? 'bg-success hover:bg-success/90' : ''}`}
+                    onClick={() => !qrValidated && setShowQRScanner(true)}
+                    disabled={qrValidated}
+                  >
+                    {qrValidated ? (
+                      <>
+                        <Check className="w-4 h-4 mr-2" />
+                        QR Validé
+                      </>
+                    ) : (
+                      <>
+                        <QrCode className="w-4 h-4 mr-2" />
+                        Scanner QR
+                      </>
+                    )}
                   </Button>
                 )}
                 {checkpoint.nfcTag && (
@@ -164,6 +181,20 @@ const ValidateCheckpoint = () => {
               </div>
             </CardContent>
           </Card>
+        )}
+
+        {/* QR Scanner Modal */}
+        {showQRScanner && checkpoint.qrCode && (
+          <QRScanner
+            expectedCheckpointId={checkpoint.id}
+            expectedQRCode={checkpoint.qrCode}
+            onSuccess={() => {
+              setShowQRScanner(false);
+              setQrValidated(true);
+              setGpsValidated(true); // QR validation also validates presence
+            }}
+            onClose={() => setShowQRScanner(false)}
+          />
         )}
 
         {/* Photo */}
