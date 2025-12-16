@@ -8,7 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { FileText, Download, Eye, Search, Filter, LogOut, CheckCircle2, AlertCircle, Mail, MailX, TrendingUp, Users, AlertTriangle, RefreshCw, Shield, MapPin, XCircle, Camera, X, QrCode } from 'lucide-react';
+import { FileText, Download, Eye, Search, Filter, LogOut, CheckCircle2, AlertCircle, Mail, MailX, TrendingUp, Users, AlertTriangle, RefreshCw, Shield, MapPin, XCircle, Camera, X, QrCode, UserPlus } from 'lucide-react';
+import { UserManagement } from '@/components/UserManagement';
 import { storage } from '@/lib/storage';
 import { mockReports, mockSites, mockControllerReports } from '@/lib/mockData';
 import { Report, ControllerReport } from '@/types/security';
@@ -463,22 +464,32 @@ const ManagerDashboard = memo(() => {
 
         {/* Tabs for Agent and Controller Reports */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="animate-fade-in" style={{ animationDelay: '0.3s' }}>
-          <TabsList className="grid w-full grid-cols-2 mb-4 h-14 p-1 bg-muted/50">
+          <TabsList className="grid w-full grid-cols-3 mb-4 h-14 p-1 bg-muted/50">
             <TabsTrigger 
               value="agents" 
-              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground h-full text-base font-medium flex items-center gap-2"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground h-full text-sm sm:text-base font-medium flex items-center gap-1 sm:gap-2"
             >
-              <Users className="w-5 h-5" />
-              <span>Rapports Agents</span>
-              <Badge variant="secondary" className="ml-1">{filteredReports.length}</Badge>
+              <Users className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="hidden sm:inline">Rapports Agents</span>
+              <span className="sm:hidden">Agents</span>
+              <Badge variant="secondary" className="ml-1 hidden sm:inline-flex">{filteredReports.length}</Badge>
             </TabsTrigger>
             <TabsTrigger 
               value="controllers" 
-              className="data-[state=active]:bg-warning data-[state=active]:text-warning-foreground h-full text-base font-medium flex items-center gap-2"
+              className="data-[state=active]:bg-warning data-[state=active]:text-warning-foreground h-full text-sm sm:text-base font-medium flex items-center gap-1 sm:gap-2"
             >
-              <Shield className="w-5 h-5" />
-              <span>Rapports Contrôleurs</span>
-              <Badge variant="secondary" className="ml-1">{filteredControllerReports.length}</Badge>
+              <Shield className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="hidden sm:inline">Rapports Contrôleurs</span>
+              <span className="sm:hidden">Contrôle</span>
+              <Badge variant="secondary" className="ml-1 hidden sm:inline-flex">{filteredControllerReports.length}</Badge>
+            </TabsTrigger>
+            <TabsTrigger 
+              value="users" 
+              className="data-[state=active]:bg-success data-[state=active]:text-success-foreground h-full text-sm sm:text-base font-medium flex items-center gap-1 sm:gap-2"
+            >
+              <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="hidden sm:inline">Gestion Utilisateurs</span>
+              <span className="sm:hidden">Utilisateurs</span>
             </TabsTrigger>
           </TabsList>
 
@@ -755,6 +766,11 @@ const ManagerDashboard = memo(() => {
                 </div>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          {/* User Management Tab */}
+          <TabsContent value="users">
+            <UserManagement />
           </TabsContent>
         </Tabs>
 

@@ -1,6 +1,7 @@
 /**
  * Page de connexion KGS.
  * Permet aux agents, managers et contrôleurs de se connecter.
+ * L'inscription est réservée au manager uniquement.
  */
 
 import { useState, memo, useCallback, useEffect } from 'react';
@@ -9,26 +10,20 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Lock, FileText, ArrowLeft, UserPlus } from 'lucide-react';
+import { Lock, FileText, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { isValidEmail, isValidPassword, sanitizeString } from '@/lib/validation';
 import { useAuth } from '@/hooks/useAuth';
 import logoKgs from '@/assets/logo-kgs.jpg';
 
-type AppRole = 'agent' | 'manager' | 'controller';
-
 const Login = memo(() => {
   const navigate = useNavigate();
-  const { user, profile, loading: authLoading, signIn, signUp } = useAuth();
+  const { user, profile, loading: authLoading, signIn } = useAuth();
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [selectedRole, setSelectedRole] = useState<AppRole>('agent');
   const [loading, setLoading] = useState(false);
-  const [isSignUp, setIsSignUp] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string; fullName?: string }>({});
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
   // Redirect if already logged in
   useEffect(() => {
@@ -44,7 +39,7 @@ const Login = memo(() => {
 
   // Validation des champs
   const validateForm = useCallback((): boolean => {
-    const newErrors: { email?: string; password?: string; fullName?: string } = {};
+    const newErrors: { email?: string; password?: string } = {};
     
     const cleanEmail = sanitizeString(email);
     if (!cleanEmail) {
@@ -58,14 +53,10 @@ const Login = memo(() => {
     } else if (!isValidPassword(password)) {
       newErrors.password = 'Mot de passe trop court (min. 6 caractères)';
     }
-
-    if (isSignUp && !fullName.trim()) {
-      newErrors.fullName = 'Nom complet requis';
-    }
     
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  }, [email, password, fullName, isSignUp]);
+  }, [email, password]);
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,41 +67,23 @@ const Login = memo(() => {
     const cleanEmail = sanitizeString(email).toLowerCase();
 
     try {
-      if (isSignUp) {
-        // Sign up flow with selected role
-        const { error } = await signUp(cleanEmail, password, fullName.trim(), selectedRole);
-        
-        if (error) {
-          if (error.message.includes('already registered')) {
-            toast.error('Cet email est déjà utilisé');
-          } else {
-            toast.error(error.message || 'Erreur lors de la création du compte');
-          }
+      const { error } = await signIn(cleanEmail, password);
+      
+      if (error) {
+        if (error.message.includes('Invalid login credentials')) {
+          toast.error('Email ou mot de passe incorrect');
         } else {
-          toast.success('Compte créé avec succès!');
-          // Redirect will happen via useEffect when profile loads
+          toast.error(error.message || 'Erreur de connexion');
         }
       } else {
-        // Sign in flow
-        const { error } = await signIn(cleanEmail, password);
-        
-        if (error) {
-          if (error.message.includes('Invalid login credentials')) {
-            toast.error('Email ou mot de passe incorrect');
-          } else {
-            toast.error(error.message || 'Erreur de connexion');
-          }
-        } else {
-          toast.success('Connexion réussie!');
-          // Redirect will happen via useEffect when profile loads
-        }
+        toast.success('Connexion réussie!');
       }
     } catch (err) {
       toast.error('Une erreur inattendue est survenue');
     } finally {
       setLoading(false);
     }
-  }, [email, password, fullName, selectedRole, isSignUp, navigate, validateForm, signIn, signUp]);
+  }, [email, password, validateForm, signIn]);
 
   // Mise à jour des champs avec nettoyage d'erreurs
   const handleEmailChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -122,16 +95,6 @@ const Login = memo(() => {
     setPassword(e.target.value);
     if (errors.password) setErrors(prev => ({ ...prev, password: undefined }));
   }, [errors.password]);
-
-  const handleFullNameChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setFullName(e.target.value);
-    if (errors.fullName) setErrors(prev => ({ ...prev, fullName: undefined }));
-  }, [errors.fullName]);
-
-  const toggleMode = useCallback(() => {
-    setIsSignUp(prev => !prev);
-    setErrors({});
-  }, []);
 
   if (authLoading) {
     return (
@@ -176,55 +139,19 @@ const Login = memo(() => {
               KGS
             </CardTitle>
             <CardDescription className="text-sm sm:text-base text-muted-foreground/90">
-              {isSignUp ? 'Créer un compte' : 'Solution de gestion des rondes de sécurité'}
+              Solution de gestion des rondes de sécurité
             </CardDescription>
           </div>
         </CardHeader>
 
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            {isSignUp && (
-              <>
-                <div className="space-y-2">
-                  <Label htmlFor="fullName">Nom complet</Label>
-                  <Input
-                    id="fullName"
-                    type="text"
-                    placeholder="Jean Dupont"
-                    value={fullName}
-                    onChange={handleFullNameChange}
-                    autoComplete="name"
-                    aria-invalid={!!errors.fullName}
-                    aria-describedby={errors.fullName ? 'fullName-error' : undefined}
-                    className={errors.fullName ? 'border-destructive' : ''}
-                  />
-                  {errors.fullName && (
-                    <p id="fullName-error" className="text-xs text-destructive">{errors.fullName}</p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="role">Rôle</Label>
-                  <Select value={selectedRole} onValueChange={(value: AppRole) => setSelectedRole(value)}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Sélectionner un rôle" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="agent">Agent de sécurité</SelectItem>
-                      <SelectItem value="manager">Manager</SelectItem>
-                      <SelectItem value="controller">Contrôleur</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </>
-            )}
-
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="agent@security.com"
+                placeholder="votre@email.com"
                 value={email}
                 onChange={handleEmailChange}
                 autoComplete="email"
@@ -245,7 +172,7 @@ const Login = memo(() => {
                 placeholder="••••••••"
                 value={password}
                 onChange={handlePasswordChange}
-                autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                autoComplete="current-password"
                 aria-invalid={!!errors.password}
                 aria-describedby={errors.password ? 'password-error' : undefined}
                 className={errors.password ? 'border-destructive' : ''}
@@ -260,30 +187,13 @@ const Login = memo(() => {
               className="w-full btn-premium shadow-glow-primary h-10 text-sm font-semibold"
               disabled={loading}
             >
-              {isSignUp ? (
-                <>
-                  <UserPlus className="w-4 h-4 mr-2" />
-                  {loading ? 'Création...' : 'Créer un compte'}
-                </>
-              ) : (
-                <>
-                  <Lock className="w-4 h-4 mr-2" />
-                  {loading ? 'Connexion...' : 'Se connecter'}
-                </>
-              )}
+              <Lock className="w-4 h-4 mr-2" />
+              {loading ? 'Connexion...' : 'Se connecter'}
             </Button>
 
-            <div className="text-center">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={toggleMode}
-                className="text-xs text-muted-foreground hover:text-foreground"
-              >
-                {isSignUp ? 'Déjà un compte ? Se connecter' : "Pas de compte ? S'inscrire"}
-              </Button>
-            </div>
+            <p className="text-xs text-center text-muted-foreground mt-4">
+              Contactez votre manager pour obtenir vos identifiants
+            </p>
 
             <div className="mt-4 flex items-center justify-center">
               <Button
