@@ -7,14 +7,20 @@ import { lazy, Suspense } from "react";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 
-// Use HashRouter when inside sandboxed/embedded contexts that block History API
+// Use HashRouter in preview/embedded contexts (Lovable iframe) where History API can throw SecurityError.
 const Router: React.ComponentType<{ children: React.ReactNode }> = (() => {
+  const host = window.location.hostname;
+  const isLovablePreview = host.endsWith('lovableproject.com') || host.endsWith('lovable.app');
+  if (isLovablePreview) return HashRouter;
+
+  let isEmbedded = false;
   try {
-    window.history.replaceState({}, "", window.location.href);
-    return BrowserRouter;
+    isEmbedded = window.self !== window.top;
   } catch {
-    return HashRouter;
+    isEmbedded = true;
   }
+
+  return isEmbedded ? HashRouter : BrowserRouter;
 })();
 
 // Eager load critical routes
