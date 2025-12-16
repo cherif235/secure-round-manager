@@ -118,7 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = useCallback(async (email: string, password: string, fullName: string, role: AppRole) => {
     const redirectUrl = `${window.location.origin}/`;
-    
+
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -134,13 +134,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: error as Error };
     }
 
-    // If signup successful and user exists, add their role
+    // If signup successful and user exists, create their profile + role
     if (data.user) {
+      const userId = data.user.id;
+
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .upsert({
+          id: userId,
+          full_name: fullName,
+        });
+
+      if (profileError) {
+        console.error('Error creating user profile:', profileError);
+        return { error: new Error('Erreur lors de la création du profil. Veuillez réessayer.') };
+      }
+
       const { error: roleError } = await supabase
         .from('user_roles')
         .insert({
-          user_id: data.user.id,
-          role: role,
+          user_id: userId,
+          role,
         });
 
       if (roleError) {
