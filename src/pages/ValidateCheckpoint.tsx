@@ -13,7 +13,7 @@ import QRScanner from '@/components/QRScanner';
 const ValidateCheckpoint = () => {
   const navigate = useNavigate();
   const { checkpointId } = useParams();
-  const [currentShift, setCurrentShift] = useState(storage.getCurrentShift());
+  const [currentRound, setCurrentRound] = useState(storage.getCurrentRound());
   const [notes, setNotes] = useState('');
   const [photo, setPhoto] = useState<string>('');
   const [gpsValidated, setGpsValidated] = useState(false);
@@ -21,10 +21,10 @@ const ValidateCheckpoint = () => {
   const [showQRScanner, setShowQRScanner] = useState(false);
   const [qrValidated, setQrValidated] = useState(false);
 
-  const checkpoint = currentShift?.checkpoints.find(c => c.id === checkpointId);
+  const checkpoint = currentRound?.checkpoints.find(c => c.id === checkpointId);
 
   useEffect(() => {
-    if (!currentShift || !checkpoint) {
+    if (!currentRound || !checkpoint) {
       navigate('/checkpoints');
       return;
     }
@@ -34,18 +34,16 @@ const ValidateCheckpoint = () => {
       setGpsValidated(true);
       toast.success('Position GPS validée');
     }, 1500);
-  }, [currentShift, checkpoint, navigate]);
+  }, [currentRound, checkpoint, navigate]);
 
-  if (!currentShift || !checkpoint) return null;
+  if (!currentRound || !checkpoint) return null;
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    console.log('Photo upload triggered, file:', file);
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
         const photoData = reader.result as string;
-        console.log('Photo loaded, length:', photoData?.length);
         setPhoto(photoData);
         toast.success('Photo ajoutée');
       };
@@ -54,34 +52,22 @@ const ValidateCheckpoint = () => {
   };
 
   const handleValidate = () => {
-    console.log('Validate clicked - GPS:', gpsValidated, 'Photo required:', checkpoint.photoRequired, 'Photo length:', photo.length);
-    
     if (checkpoint.photoRequired && !photo) {
       toast.error('Une photo est requise pour ce checkpoint');
       return;
     }
 
-    const updatedCheckpoints = currentShift.checkpoints.map(c =>
-      c.id === checkpointId
-        ? {
-            ...c,
-            status: 'completed' as const,
-            validatedAt: new Date().toISOString(),
-            notes,
-            photo,
-            distance: 23, // Mock distance
-          }
-        : c
-    );
+    // Utiliser la nouvelle fonction de storage pour mettre à jour le checkpoint dans la ronde
+    const success = storage.updateCheckpointInCurrentRound(checkpointId!, {
+      status: 'completed',
+      validatedAt: new Date().toISOString(),
+      notes,
+      photo,
+      distance: 23,
+    });
 
-    const updatedShift = {
-      ...currentShift,
-      checkpoints: updatedCheckpoints,
-    };
-
-    const saved = storage.setCurrentShift(updatedShift);
-    if (!saved) {
-      toast.error("Le stockage de l'appareil est plein : impossible d'enregistrer la validation de ce checkpoint. Réduisez le nombre de photos ou terminez le shift puis réessayez.");
+    if (!success) {
+      toast.error("Le stockage de l'appareil est plein : impossible d'enregistrer la validation de ce checkpoint.");
       return;
     }
 
@@ -191,7 +177,7 @@ const ValidateCheckpoint = () => {
             onSuccess={() => {
               setShowQRScanner(false);
               setQrValidated(true);
-              setGpsValidated(true); // QR validation also validates presence
+              setGpsValidated(true);
             }}
             onClose={() => setShowQRScanner(false)}
           />

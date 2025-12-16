@@ -47,6 +47,17 @@ export interface Checkpoint {
   notes?: string;
 }
 
+// Nouvelle interface: Une ronde (patrouille) pendant un shift
+export interface Round {
+  id: string;
+  startTime: string;
+  endTime?: string;
+  status: 'in-progress' | 'completed';
+  checkpoints: Checkpoint[];
+  incidents: Incident[];
+}
+
+// Shift modifié pour contenir plusieurs rondes
 export interface Shift {
   id: string;
   agentId: string;
@@ -57,9 +68,12 @@ export interface Shift {
   endTime?: string;
   date: string;
   status: 'in-progress' | 'completed';
-  checkpoints: Checkpoint[];
-  incidents: Incident[];
+  rounds: Round[]; // Toutes les rondes du shift
+  currentRoundIndex?: number; // Index de la ronde en cours (-1 ou undefined si aucune)
   signature?: string;
+  // Legacy support - pour compatibilité avec ancien format
+  checkpoints?: Checkpoint[];
+  incidents?: Incident[];
 }
 
 export interface Incident {

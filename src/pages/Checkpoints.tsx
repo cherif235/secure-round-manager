@@ -4,27 +4,34 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Camera, CheckCircle2, Circle, AlertCircle, ArrowLeft, Flag } from 'lucide-react';
+import { MapPin, Camera, CheckCircle2, Circle, AlertCircle, ArrowLeft, Flag, RotateCcw } from 'lucide-react';
 import { storage } from '@/lib/storage';
 import { OfflineBadge } from '@/components/OfflineBadge';
 import { Checkpoint } from '@/types/security';
+import { toast } from 'sonner';
 
 const Checkpoints = () => {
   const navigate = useNavigate();
   const [currentShift, setCurrentShift] = useState(storage.getCurrentShift());
+  const [currentRound, setCurrentRound] = useState(storage.getCurrentRound());
   const [isOffline] = useState(storage.isOfflineMode());
 
   useEffect(() => {
     if (!currentShift) {
       navigate('/dashboard');
+      return;
     }
-  }, [currentShift, navigate]);
+    if (!currentRound) {
+      navigate('/dashboard');
+    }
+  }, [currentShift, currentRound, navigate]);
 
-  if (!currentShift) return null;
+  if (!currentShift || !currentRound) return null;
 
-  const completedCount = currentShift.checkpoints.filter(c => c.status === 'completed').length;
-  const totalCount = currentShift.checkpoints.length;
+  const completedCount = currentRound.checkpoints.filter(c => c.status === 'completed').length;
+  const totalCount = currentRound.checkpoints.length;
   const progressPercentage = (completedCount / totalCount) * 100;
+  const roundNumber = currentShift.rounds.length;
 
   const getStatusIcon = (status: Checkpoint['status']) => {
     switch (status) {
@@ -52,6 +59,16 @@ const Checkpoints = () => {
     navigate(`/validate-checkpoint/${checkpoint.id}`);
   };
 
+  const handleEndRound = () => {
+    const success = storage.endCurrentRound();
+    if (success) {
+      toast.success('Ronde terminée!');
+      navigate('/dashboard');
+    } else {
+      toast.error('Erreur lors de la fin de la ronde');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-primary-light/10 to-accent-light/10 pb-20 animate-fade-in">
       <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6">
@@ -74,10 +91,15 @@ const Checkpoints = () => {
           <CardContent className="pt-6 space-y-5">
             <div className="flex items-center justify-between flex-wrap gap-4">
               <div className="space-y-1">
-                <h2 className="text-2xl font-display font-bold gradient-text">{currentShift.siteName}</h2>
+                <div className="flex items-center gap-2">
+                  <RotateCcw className="w-5 h-5 text-accent" />
+                  <h2 className="text-2xl font-display font-bold gradient-text">
+                    Ronde #{roundNumber}
+                  </h2>
+                </div>
                 <p className="text-sm text-muted-foreground flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-primary" />
-                  Démarré à {new Date(currentShift.startTime).toLocaleTimeString('fr-FR')}
+                  {currentShift.siteName} • Démarrée à {new Date(currentRound.startTime).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
                 </p>
               </div>
             </div>
@@ -105,12 +127,12 @@ const Checkpoints = () => {
               </Button>
               {completedCount === totalCount && (
                 <Button
-                  onClick={() => navigate('/end-shift')}
+                  onClick={handleEndRound}
                   className="w-full sm:flex-1 btn-premium shadow-glow-success"
                   size="lg"
                 >
                   <Flag className="w-5 h-5 mr-2" />
-                  Terminer le shift
+                  Terminer la ronde
                 </Button>
               )}
             </div>
@@ -122,7 +144,7 @@ const Checkpoints = () => {
           <h3 className="text-xl font-display font-bold gradient-text px-1">
             Checkpoints ({totalCount})
           </h3>
-          {currentShift.checkpoints.map((checkpoint, index) => (
+          {currentRound.checkpoints.map((checkpoint, index) => (
             <Card
               key={checkpoint.id}
               className={`cursor-pointer transition-all duration-300 hover-lift ${

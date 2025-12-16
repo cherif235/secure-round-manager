@@ -1,4 +1,5 @@
-import { Shift, User, ControllerReport } from '@/types/security';
+import { Shift, User, ControllerReport, Round, Checkpoint } from '@/types/security';
+import { mockSites } from '@/lib/mockData';
 
 const STORAGE_KEYS = {
   CURRENT_USER: 'security_current_user',
@@ -39,6 +40,145 @@ export const storage = {
   getCurrentShift: (): Shift | null => {
     const data = localStorage.getItem(STORAGE_KEYS.CURRENT_SHIFT);
     return data ? JSON.parse(data) : null;
+  },
+
+  // Démarrer une nouvelle ronde dans le shift actuel
+  startNewRound: (siteId: string): Round | null => {
+    const shift = storage.getCurrentShift();
+    if (!shift) return null;
+
+    const site = mockSites.find(s => s.id === siteId);
+    if (!site) return null;
+
+    // Créer une nouvelle ronde avec les checkpoints réinitialisés
+    const newRound: Round = {
+      id: `round-${Date.now()}`,
+      startTime: new Date().toISOString(),
+      status: 'in-progress',
+      checkpoints: site.checkpoints.map(cp => ({
+        ...cp,
+        status: 'pending' as const,
+        validatedAt: undefined,
+        photo: undefined,
+        notes: undefined,
+      })),
+      incidents: [],
+    };
+
+    // Ajouter la ronde au shift
+    const updatedShift: Shift = {
+      ...shift,
+      rounds: [...shift.rounds, newRound],
+      currentRoundIndex: shift.rounds.length,
+    };
+
+    const saved = storage.setCurrentShift(updatedShift);
+    return saved ? newRound : null;
+  },
+
+  // Terminer la ronde en cours
+  endCurrentRound: (): boolean => {
+    const shift = storage.getCurrentShift();
+    if (!shift || shift.currentRoundIndex === undefined || shift.currentRoundIndex < 0) {
+      return false;
+    }
+
+    const updatedRounds = [...shift.rounds];
+    updatedRounds[shift.currentRoundIndex] = {
+      ...updatedRounds[shift.currentRoundIndex],
+      endTime: new Date().toISOString(),
+      status: 'completed',
+    };
+
+    const updatedShift: Shift = {
+      ...shift,
+      rounds: updatedRounds,
+      currentRoundIndex: undefined,
+    };
+
+    return storage.setCurrentShift(updatedShift);
+  },
+
+  // Obtenir la ronde en cours
+  getCurrentRound: (): Round | null => {
+    const shift = storage.getCurrentShift();
+    if (!shift || shift.currentRoundIndex === undefined || shift.currentRoundIndex < 0) {
+      return null;
+    }
+    return shift.rounds[shift.currentRoundIndex] || null;
+  },
+
+  // Mettre à jour un checkpoint dans la ronde en cours
+  updateCheckpointInCurrentRound: (checkpointId: string, updates: Partial<Checkpoint>): boolean => {
+    const shift = storage.getCurrentShift();
+    if (!shift || shift.currentRoundIndex === undefined || shift.currentRoundIndex < 0) {
+      return false;
+    }
+
+    const roundIndex = shift.currentRoundIndex;
+    const currentRound = shift.rounds[roundIndex];
+    
+    const updatedCheckpoints = currentRound.checkpoints.map(cp =>
+      cp.id === checkpointId ? { ...cp, ...updates } : cp
+    );
+
+    const updatedRounds = [...shift.rounds];
+    updatedRounds[roundIndex] = {
+      ...currentRound,
+      checkpoints: updatedCheckpoints,
+    };
+
+    const updatedShift: Shift = {
+      ...shift,
+      rounds: updatedRounds,
+    };
+
+    return storage.setCurrentShift(updatedShift);
+  },
+
+  // Ajouter un incident à la ronde en cours
+  addIncidentToCurrentRound: (incident: Round['incidents'][0]): boolean => {
+    const shift = storage.getCurrentShift();
+    if (!shift || shift.currentRoundIndex === undefined || shift.currentRoundIndex < 0) {
+      return false;
+    }
+
+    const roundIndex = shift.currentRoundIndex;
+    const currentRound = shift.rounds[roundIndex];
+    
+    const updatedRounds = [...shift.rounds];
+    updatedRounds[roundIndex] = {
+      ...currentRound,
+      incidents: [...currentRound.incidents, incident],
+    };
+
+    const updatedShift: Shift = {
+      ...shift,
+      rounds: updatedRounds,
+    };
+
+    return storage.setCurrentShift(updatedShift);
+  },
+
+  // Calculer les statistiques totales du shift
+  getShiftStats: (shift: Shift) => {
+    let totalCheckpoints = 0;
+    let completedCheckpoints = 0;
+    let totalIncidents = 0;
+
+    shift.rounds.forEach(round => {
+      totalCheckpoints += round.checkpoints.length;
+      completedCheckpoints += round.checkpoints.filter(cp => cp.status === 'completed').length;
+      totalIncidents += round.incidents.length;
+    });
+
+    return {
+      totalRounds: shift.rounds.length,
+      completedRounds: shift.rounds.filter(r => r.status === 'completed').length,
+      totalCheckpoints,
+      completedCheckpoints,
+      totalIncidents,
+    };
   },
 
   setOfflineMode: (offline: boolean) => {
