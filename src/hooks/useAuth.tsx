@@ -6,6 +6,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { storage } from '@/lib/storage';
 
 type AppRole = 'agent' | 'manager' | 'controller';
 
@@ -107,6 +108,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => subscription.unsubscribe();
   }, [fetchProfile]);
+
+  // Synchroniser l'utilisateur "local" (offline/localStorage) avec l'utilisateur authentifié
+  // pour éviter les boucles de redirection entre /login et les dashboards.
+  useEffect(() => {
+    if (!user) {
+      storage.setCurrentUser(null);
+      return;
+    }
+
+    if (profile?.role) {
+      storage.setCurrentUser({
+        id: user.id,
+        email: user.email ?? '',
+        name: profile.full_name,
+        role: profile.role,
+      });
+    }
+  }, [user, profile]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({
