@@ -182,10 +182,17 @@ const Checkpoints = () => {
                         </Badge>
                       )}
                       {checkpoint.photoRequired && (
-                        <Badge variant="warning" className="text-xs">
-                          <Camera className="w-3 h-3 mr-1" />
-                          Photo requise
-                        </Badge>
+                        checkpoint.status === 'completed' ? (
+                          <Badge className="text-xs bg-success/10 text-success border-success/30">
+                            <Camera className="w-3 h-3 mr-1" />
+                            Photo validée
+                          </Badge>
+                        ) : (
+                          <Badge variant="warning" className="text-xs">
+                            <Camera className="w-3 h-3 mr-1" />
+                            Photo requise
+                          </Badge>
+                        )
                       )}
                     </div>
 
