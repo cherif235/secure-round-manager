@@ -34,7 +34,7 @@ const Login = memo(() => {
         : profile.role === 'controller' 
           ? '/controller' 
           : '/dashboard';
-      navigate(redirectPath, { replace: true });
+      navigate(redirectPath);
     }
   }, [user, profile, navigate]);
 
@@ -84,7 +84,7 @@ const Login = memo(() => {
           }
         } else {
           toast.success('Compte créé avec succès!');
-          navigate('/dashboard');
+          // Redirect will happen via useEffect when profile loads
         }
       } else {
         // Sign in flow
