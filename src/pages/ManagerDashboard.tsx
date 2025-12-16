@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { FileText, Download, Eye, Search, Filter, LogOut, CheckCircle2, AlertCircle, Mail, MailX, TrendingUp, Users, AlertTriangle, RefreshCw, Shield, MapPin, XCircle, Camera, X } from 'lucide-react';
+import { FileText, Download, Eye, Search, Filter, LogOut, CheckCircle2, AlertCircle, Mail, MailX, TrendingUp, Users, AlertTriangle, RefreshCw, Shield, MapPin, XCircle, Camera, X, QrCode } from 'lucide-react';
 import { storage } from '@/lib/storage';
 import { mockReports, mockSites, mockControllerReports } from '@/lib/mockData';
 import { Report, ControllerReport } from '@/types/security';
@@ -277,6 +277,15 @@ const ManagerDashboard = memo(() => {
             <p className="text-muted-foreground text-base sm:text-lg">Bonjour, <span className="font-semibold text-foreground">{currentUser.name}</span></p>
           </div>
           <div className="flex gap-2 flex-wrap">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => navigate('/qr-generator')}
+              className="hover-lift hover:border-primary/50 hover:bg-primary/5 transition-all duration-300 group"
+            >
+              <QrCode className="w-4 h-4 mr-2" />
+              <span className="hidden sm:inline">QR Codes</span>
+            </Button>
             <Button 
               variant="outline" 
               size="sm" 
