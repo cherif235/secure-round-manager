@@ -15,9 +15,21 @@ import { Report, ControllerReport } from '@/types/security';
 import { toast } from 'sonner';
 import { DashboardCharts } from '@/components/DashboardCharts';
 import html2pdf from 'html2pdf.js';
+import { useAuth } from '@/hooks/useAuth';
 const ManagerDashboard = memo(() => {
   const navigate = useNavigate();
-  const [currentUser] = useState(storage.getCurrentUser());
+  const { user, profile, loading: authLoading, signOut } = useAuth();
+
+  const currentUser = useMemo(() => {
+    if (!user || !profile?.role) return null;
+    return {
+      id: user.id,
+      email: user.email ?? '',
+      name: profile.full_name,
+      role: profile.role,
+    };
+  }, [user, profile]);
+
   const [reports, setReports] = useState<Report[]>([]);
   const [controllerReports, setControllerReports] = useState<ControllerReport[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -65,10 +77,8 @@ const ManagerDashboard = memo(() => {
   }, []);
 
   useEffect(() => {
-    if (!currentUser || currentUser.role !== 'manager') {
-      navigate('/login');
-      return;
-    }
+    if (authLoading) return;
+    if (!currentUser) return;
 
     loadReports();
 
@@ -77,15 +87,23 @@ const ManagerDashboard = memo(() => {
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [currentUser, navigate, loadReports]);
+  }, [authLoading, currentUser, loadReports]);
+
+  if (authLoading || (user && !profile?.role)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-pulse text-primary text-lg font-medium">Chargement...</div>
+      </div>
+    );
+  }
 
   if (!currentUser) return null;
 
-  const handleLogout = useCallback(() => {
-    storage.setCurrentUser(null);
+  const handleLogout = useCallback(async () => {
+    await signOut();
     toast.success('Déconnexion réussie');
-    navigate('/login');
-  }, [navigate]);
+    navigate('/login', { replace: true });
+  }, [navigate, signOut]);
 
   const handleDownloadPDF = useCallback((reportId: string) => {
     toast.success('Téléchargement du rapport en cours...');

@@ -3,7 +3,7 @@
  * Permet de démarrer un shift, gérer les rondes et voir les statistiques.
  */
 
-import { useState, useEffect, memo, useCallback } from 'react';
+import { useState, useEffect, memo, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,25 +14,38 @@ import { mockSites } from '@/lib/mockData';
 import { OfflineBadge } from '@/components/OfflineBadge';
 import { toast } from 'sonner';
 import { Shift } from '@/types/security';
+import { useAuth } from '@/hooks/useAuth';
 
 const Dashboard = memo(() => {
   const navigate = useNavigate();
-  const [currentUser, setCurrentUser] = useState(storage.getCurrentUser());
+  const { user, profile, loading: authLoading, signOut } = useAuth();
+
+  const authedUser = useMemo(() => {
+    if (!user || !profile?.role) return null;
+    return {
+      id: user.id,
+      email: user.email ?? '',
+      name: profile.full_name,
+      role: profile.role,
+    };
+  }, [user, profile]);
+
+  const [currentUser, setCurrentUser] = useState(authedUser);
   const [currentShift, setCurrentShift] = useState(storage.getCurrentShift());
   const [selectedSite, setSelectedSite] = useState<string>('');
   const [isOffline] = useState(storage.isOfflineMode());
   const [isLoading, setIsLoading] = useState(false);
 
-  // Vérifier l'authentification
+  // Synchroniser l'utilisateur affiché dès que le profil est disponible
   useEffect(() => {
-    const user = storage.getCurrentUser();
-    if (!user || user.role !== 'agent') {
-      navigate('/login');
-      return;
-    }
-    setCurrentUser(user);
-    setCurrentShift(storage.getCurrentShift());
-  }, [navigate]);
+    setCurrentUser(authedUser);
+  }, [authedUser]);
+
+  // Redirection si non connecté (source de vérité: auth)
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) navigate('/login', { replace: true });
+  }, [authLoading, user, navigate]);
 
   // Démarrer un nouveau shift
   const handleStartShift = useCallback(() => {
@@ -107,14 +120,24 @@ const Dashboard = memo(() => {
   }, [navigate]);
 
   // Déconnexion
-  const handleLogout = useCallback(() => {
-    storage.setCurrentUser(null);
+  const handleLogout = useCallback(async () => {
+    // Nettoyage des données locales de shift, puis déconnexion réelle côté auth
     storage.setCurrentShift(null);
+    await signOut();
     toast.success('Déconnexion réussie');
-    navigate('/login');
-  }, [navigate]);
+    navigate('/login', { replace: true });
+  }, [navigate, signOut]);
 
-  // Si pas d'utilisateur, ne rien afficher
+  // Éviter un écran blanc pendant le chargement du profil
+  if (authLoading || (user && !profile?.role)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-pulse text-primary text-lg font-medium">Chargement...</div>
+      </div>
+    );
+  }
+
+  // Si pas d'utilisateur, ne rien afficher (la redirection est gérée par l'effet)
   if (!currentUser) return null;
 
   // Statistiques du shift
