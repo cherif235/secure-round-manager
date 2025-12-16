@@ -38,9 +38,9 @@ const ReportIncident = () => {
       return;
     }
 
-    const currentShift = storage.getCurrentShift();
-    if (!currentShift) {
-      toast.error('Aucun shift en cours');
+    const currentRound = storage.getCurrentRound();
+    if (!currentRound) {
+      toast.error('Aucune ronde en cours');
       return;
     }
 
@@ -56,14 +56,10 @@ const ReportIncident = () => {
       },
     };
 
-    const updatedShift = {
-      ...currentShift,
-      incidents: [...currentShift.incidents, newIncident],
-    };
-
-    const saved = storage.setCurrentShift(updatedShift);
+    // Ajouter l'incident à la ronde en cours
+    const saved = storage.addIncidentToCurrentRound(newIncident);
     if (!saved) {
-      toast.error("Le stockage de l'appareil est plein : les photos de l'incident sont trop lourdes ou trop nombreuses. Supprimez quelques photos ou terminez votre shift puis réessayez.");
+      toast.error("Le stockage de l'appareil est plein : les photos de l'incident sont trop lourdes. Supprimez quelques photos ou terminez votre ronde puis réessayez.");
       return;
     }
 

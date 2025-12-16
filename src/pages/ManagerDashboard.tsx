@@ -193,14 +193,26 @@ const ManagerDashboard = memo(() => {
               : `${report.date}T${report.endTime}:00`
             : undefined,
           date: report.date,
-          checkpoints: site.checkpoints.map((cp, index) => ({
-            ...cp,
-            status: index < report.checkpointsCompleted ? 'completed' : 'pending',
-            validatedAt: index < report.checkpointsCompleted ? new Date().toISOString() : undefined,
-            photo: index < report.checkpointsCompleted ? 'https://images.unsplash.com/photo-1557804506-669a67965ba0?w=400' : undefined,
-            notes: index < report.checkpointsCompleted ? 'Checkpoint validé' : undefined,
-          })),
-          incidents: [],
+          rounds: [{
+            id: `round-mock-${report.shiftId}`,
+            startTime: report.startTime.includes('T')
+              ? report.startTime
+              : `${report.date}T${report.startTime}:00`,
+            endTime: report.endTime
+              ? report.endTime.includes('T')
+                ? report.endTime
+                : `${report.date}T${report.endTime}:00`
+              : undefined,
+            status: 'completed' as const,
+            checkpoints: site.checkpoints.map((cp, index) => ({
+              ...cp,
+              status: index < report.checkpointsCompleted ? 'completed' as const : 'pending' as const,
+              validatedAt: index < report.checkpointsCompleted ? new Date().toISOString() : undefined,
+              photo: index < report.checkpointsCompleted ? 'https://images.unsplash.com/photo-1557804506-669a67965ba0?w=400' : undefined,
+              notes: index < report.checkpointsCompleted ? 'Checkpoint validé' : undefined,
+            })),
+            incidents: [],
+          }],
           status: 'completed',
         };
         shifts.push(shift);

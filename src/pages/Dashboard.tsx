@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Play, Clock, MapPin, LogOut, CheckCircle2, TrendingUp, Shield } from 'lucide-react';
+import { Play, Clock, MapPin, LogOut, CheckCircle2, TrendingUp, Shield, RotateCcw, Flag, AlertCircle } from 'lucide-react';
 import { storage } from '@/lib/storage';
 import { mockSites } from '@/lib/mockData';
 import { OfflineBadge } from '@/components/OfflineBadge';
@@ -23,6 +23,7 @@ const Dashboard = memo(() => {
     }
   }, [currentUser, navigate]);
 
+  // Démarrer un nouveau shift (vacation)
   const handleStartShift = useCallback(() => {
     if (!selectedSite) {
       toast.error('Veuillez sélectionner un site');
@@ -41,20 +42,39 @@ const Dashboard = memo(() => {
       startTime: new Date().toISOString(),
       date: new Date().toISOString().split('T')[0],
       status: 'in-progress',
-      checkpoints: site.checkpoints,
-      incidents: [],
+      rounds: [], // Pas de rondes au début
+      currentRoundIndex: undefined,
     };
 
     const saved = storage.setCurrentShift(newShift);
     if (!saved) {
-      toast.error("Le stockage de l'appareil est plein : impossible de démarrer un nouveau shift. Videz les données du navigateur pour cette application puis réessayez.");
+      toast.error("Le stockage de l'appareil est plein : impossible de démarrer un nouveau shift.");
       return;
     }
 
     setCurrentShift(newShift);
     toast.success('Shift démarré avec succès!');
+  }, [currentUser, selectedSite]);
+
+  // Démarrer une nouvelle ronde
+  const handleStartRound = useCallback(() => {
+    if (!currentShift) return;
+
+    const newRound = storage.startNewRound(currentShift.siteId);
+    if (!newRound) {
+      toast.error("Impossible de démarrer une nouvelle ronde");
+      return;
+    }
+
+    setCurrentShift(storage.getCurrentShift());
+    toast.success('Ronde démarrée!');
     navigate('/checkpoints');
-  }, [currentUser, selectedSite, navigate]);
+  }, [currentShift, navigate]);
+
+  // Continuer la ronde en cours
+  const handleContinueRound = useCallback(() => {
+    navigate('/checkpoints');
+  }, [navigate]);
 
   const handleLogout = useCallback(() => {
     storage.setCurrentUser(null);
@@ -64,6 +84,11 @@ const Dashboard = memo(() => {
   }, [navigate]);
 
   if (!currentUser) return null;
+
+  // Calculer les stats du shift
+  const shiftStats = currentShift ? storage.getShiftStats(currentShift) : null;
+  const currentRound = currentShift ? storage.getCurrentRound() : null;
+  const hasActiveRound = currentRound !== null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-primary-light/20 to-accent-light/20">
@@ -90,68 +115,151 @@ const Dashboard = memo(() => {
           </div>
         </div>
 
-        {/* Current Shift Card */}
+        {/* Shift actif */}
         {currentShift ? (
-          <Card className="border-success/30 bg-gradient-to-br from-success-light/50 to-success-light/20 shadow-lg hover-lift animate-scale-in">
-            <CardHeader>
-              <div className="flex items-center justify-between flex-wrap gap-4">
-                <div className="space-y-2">
-                  <CardTitle className="text-success flex items-center gap-2 text-xl">
-                    <div className="relative">
-                      <Clock className="w-6 h-6 animate-pulse" />
-                      <div className="absolute inset-0 animate-pulse-glow rounded-full" />
-                    </div>
-                    Shift en cours
+          <div className="space-y-4">
+            {/* Carte shift en cours */}
+            <Card className="border-success/30 bg-gradient-to-br from-success-light/50 to-success-light/20 shadow-lg hover-lift animate-scale-in">
+              <CardHeader>
+                <div className="flex items-center justify-between flex-wrap gap-4">
+                  <div className="space-y-2">
+                    <CardTitle className="text-success flex items-center gap-2 text-xl">
+                      <div className="relative">
+                        <Clock className="w-6 h-6 animate-pulse" />
+                      </div>
+                      Shift en cours
+                    </CardTitle>
+                    <CardDescription className="text-base">
+                      Depuis {new Date(currentShift.startTime).toLocaleTimeString('fr-FR', { 
+                        hour: '2-digit', 
+                        minute: '2-digit' 
+                      })} • {currentShift.siteName}
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-3 gap-3 mb-4">
+                  <div className="glass-effect p-3 rounded-lg text-center">
+                    <p className="text-xs text-muted-foreground mb-1">Rondes</p>
+                    <p className="text-2xl font-bold text-primary">{shiftStats?.completedRounds || 0}</p>
+                  </div>
+                  <div className="glass-effect p-3 rounded-lg text-center">
+                    <p className="text-xs text-muted-foreground mb-1">Checkpoints</p>
+                    <p className="text-2xl font-bold text-success">{shiftStats?.completedCheckpoints || 0}</p>
+                  </div>
+                  <div className="glass-effect p-3 rounded-lg text-center">
+                    <p className="text-xs text-muted-foreground mb-1">Incidents</p>
+                    <p className="text-2xl font-bold text-warning">{shiftStats?.totalIncidents || 0}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Ronde en cours ou démarrer une ronde */}
+            {hasActiveRound ? (
+              <Card className="border-accent/30 bg-gradient-to-br from-accent-light/30 to-accent-light/10 shadow-lg hover-lift">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-accent">
+                    <RotateCcw className="w-5 h-5 animate-spin" style={{ animationDuration: '3s' }} />
+                    Ronde #{currentShift.rounds.length} en cours
                   </CardTitle>
-                  <CardDescription className="text-base">
-                    Depuis {new Date(currentShift.startTime).toLocaleTimeString('fr-FR', { 
-                      hour: '2-digit', 
-                      minute: '2-digit' 
-                    })}
+                  <CardDescription>
+                    {currentRound?.checkpoints.filter(c => c.status === 'completed').length || 0} / {currentRound?.checkpoints.length || 0} checkpoints validés
                   </CardDescription>
-                </div>
-                <Button 
-                  onClick={() => navigate('/checkpoints')}
-                  className="bg-gradient-to-r from-success to-success/80 hover:opacity-90 transition-opacity shadow-md"
-                  size="lg"
-                >
-                  <Play className="w-4 h-4 mr-2" />
-                  Continuer
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="flex items-center text-base glass-effect p-3 rounded-lg">
-                  <MapPin className="w-5 h-5 mr-3 text-success" />
-                  <span className="font-semibold">{currentShift.siteName}</span>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="glass-effect p-4 rounded-lg hover-lift">
-                    <p className="text-sm text-muted-foreground mb-2">Checkpoints</p>
-                    <div className="flex items-baseline gap-2">
-                      <p className="text-3xl font-bold text-success">
-                        {currentShift.checkpoints.filter(c => c.status === 'completed').length}
-                      </p>
-                      <p className="text-lg text-muted-foreground">
-                        / {currentShift.checkpoints.length}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="glass-effect p-4 rounded-lg hover-lift">
-                    <p className="text-sm text-muted-foreground mb-2">Incidents</p>
-                    <div className="flex items-center gap-2">
-                      <p className="text-3xl font-bold text-warning">
-                        {currentShift.incidents.length}
-                      </p>
-                      <CheckCircle2 className="w-6 h-6 text-success/50" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <Button 
+                    onClick={handleContinueRound}
+                    className="w-full bg-gradient-to-r from-accent to-primary"
+                    size="lg"
+                  >
+                    <Play className="w-5 h-5 mr-2" />
+                    Continuer la ronde
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : (
+              <Card className="border-primary/30 shadow-lg hover-lift">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <RotateCcw className="w-5 h-5 text-primary" />
+                    Démarrer une nouvelle ronde
+                  </CardTitle>
+                  <CardDescription>
+                    Commencez une nouvelle patrouille sur le site {currentShift.siteName}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <Button 
+                    onClick={handleStartRound}
+                    className="w-full bg-gradient-to-r from-primary via-accent to-primary bg-[length:200%_100%] hover:bg-right transition-all duration-500"
+                    size="lg"
+                  >
+                    <Play className="w-5 h-5 mr-2" />
+                    Démarrer la ronde #{currentShift.rounds.length + 1}
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Terminer le shift */}
+            {!hasActiveRound && currentShift.rounds.length > 0 && (
+              <Card className="border-warning/30 shadow-lg hover-lift">
+                <CardContent className="pt-6">
+                  <Button 
+                    onClick={() => navigate('/end-shift')}
+                    variant="outline"
+                    className="w-full border-warning text-warning hover:bg-warning/10"
+                    size="lg"
+                  >
+                    <Flag className="w-5 h-5 mr-2" />
+                    Terminer mon shift
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Liste des rondes terminées */}
+            {currentShift.rounds.filter(r => r.status === 'completed').length > 0 && (
+              <Card className="shadow-md">
+                <CardHeader>
+                  <CardTitle className="text-lg">Rondes terminées</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {currentShift.rounds
+                    .filter(r => r.status === 'completed')
+                    .map((round, index) => (
+                      <div key={round.id} className="flex items-center justify-between p-3 glass-effect rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <CheckCircle2 className="w-5 h-5 text-success" />
+                          <div>
+                            <p className="font-medium">Ronde #{index + 1}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {new Date(round.startTime).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                              {round.endTime && ` - ${new Date(round.endTime).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-semibold text-success">
+                            {round.checkpoints.filter(c => c.status === 'completed').length}/{round.checkpoints.length}
+                          </p>
+                          {round.incidents.length > 0 && (
+                            <p className="text-xs text-warning flex items-center gap-1">
+                              <AlertCircle className="w-3 h-3" />
+                              {round.incidents.length} incident(s)
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                </CardContent>
+              </Card>
+            )}
+          </div>
         ) : (
+          /* Pas de shift - Démarrer un nouveau shift */
           <Card className="shadow-lg border-primary/20 hover-lift animate-scale-in">
             <CardHeader className="space-y-3">
               <div className="flex items-center gap-3">
@@ -159,9 +267,9 @@ const Dashboard = memo(() => {
                   <Shield className="w-7 h-7 text-primary-foreground" />
                 </div>
                 <div>
-                  <CardTitle className="text-2xl">Démarrer un nouveau shift</CardTitle>
+                  <CardTitle className="text-2xl">Démarrer mon shift</CardTitle>
                   <CardDescription className="text-base mt-1">
-                    Sélectionnez un site pour commencer votre ronde
+                    Sélectionnez un site pour commencer votre vacation
                   </CardDescription>
                 </div>
               </div>
@@ -194,7 +302,7 @@ const Dashboard = memo(() => {
                 size="lg"
               >
                 <Play className="w-5 h-5 mr-2" />
-                Démarrer le shift
+                Démarrer mon shift
               </Button>
             </CardContent>
           </Card>
