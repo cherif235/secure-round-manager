@@ -227,9 +227,6 @@ const QRCodeGenerator = () => {
                                 <p className="text-xs text-gray-600 font-mono text-center pb-2">{qr.qrCode}</p>
                               </div>
                             </div>
-                            
-                            {/* Texte découper ici - en dessous */}
-                            <p className="text-gray-400 text-xs mt-1">✂ ─ ─ ─ découper ici ─ ─ ─ ✂</p>
                           </div>
                         );
                       })}
