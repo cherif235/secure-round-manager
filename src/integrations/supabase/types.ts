@@ -14,6 +14,207 @@ export type Database = {
   }
   public: {
     Tables: {
+      checkpoint_validations: {
+        Row: {
+          checkpoint_id: string
+          created_at: string
+          distance: number | null
+          id: string
+          notes: string | null
+          photo: string | null
+          round_id: string
+          status: string
+          validated_at: string | null
+        }
+        Insert: {
+          checkpoint_id: string
+          created_at?: string
+          distance?: number | null
+          id?: string
+          notes?: string | null
+          photo?: string | null
+          round_id: string
+          status?: string
+          validated_at?: string | null
+        }
+        Update: {
+          checkpoint_id?: string
+          created_at?: string
+          distance?: number | null
+          id?: string
+          notes?: string | null
+          photo?: string | null
+          round_id?: string
+          status?: string
+          validated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkpoint_validations_checkpoint_id_fkey"
+            columns: ["checkpoint_id"]
+            isOneToOne: false
+            referencedRelation: "checkpoints"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkpoint_validations_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      checkpoints: {
+        Row: {
+          created_at: string
+          id: string
+          lat: number
+          lng: number
+          name: string
+          order: number
+          photo_required: boolean
+          qr_code: string | null
+          site_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          lat: number
+          lng: number
+          name: string
+          order: number
+          photo_required?: boolean
+          qr_code?: string | null
+          site_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lat?: number
+          lng?: number
+          name?: string
+          order?: number
+          photo_required?: boolean
+          qr_code?: string | null
+          site_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkpoints_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      controller_reports: {
+        Row: {
+          agent_name: string
+          agent_present: boolean
+          agent_working_properly: boolean
+          controller_id: string
+          created_at: string
+          date: string
+          id: string
+          location_lat: number
+          location_lng: number
+          photos: string[] | null
+          report: string
+          site_id: string
+          timestamp: string
+        }
+        Insert: {
+          agent_name: string
+          agent_present: boolean
+          agent_working_properly: boolean
+          controller_id: string
+          created_at?: string
+          date?: string
+          id?: string
+          location_lat: number
+          location_lng: number
+          photos?: string[] | null
+          report: string
+          site_id: string
+          timestamp?: string
+        }
+        Update: {
+          agent_name?: string
+          agent_present?: boolean
+          agent_working_properly?: boolean
+          controller_id?: string
+          created_at?: string
+          date?: string
+          id?: string
+          location_lat?: number
+          location_lng?: number
+          photos?: string[] | null
+          report?: string
+          site_id?: string
+          timestamp?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "controller_reports_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      incidents: {
+        Row: {
+          actions: string | null
+          created_at: string
+          description: string
+          id: string
+          location_lat: number | null
+          location_lng: number | null
+          photos: string[] | null
+          round_id: string
+          severity: string
+          timestamp: string
+        }
+        Insert: {
+          actions?: string | null
+          created_at?: string
+          description: string
+          id?: string
+          location_lat?: number | null
+          location_lng?: number | null
+          photos?: string[] | null
+          round_id: string
+          severity: string
+          timestamp?: string
+        }
+        Update: {
+          actions?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          location_lat?: number | null
+          location_lng?: number | null
+          photos?: string[] | null
+          round_id?: string
+          severity?: string
+          timestamp?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incidents_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -31,6 +232,112 @@ export type Database = {
           created_at?: string
           full_name?: string
           id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      rounds: {
+        Row: {
+          created_at: string
+          end_time: string | null
+          id: string
+          shift_id: string
+          start_time: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          end_time?: string | null
+          id?: string
+          shift_id: string
+          start_time?: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          end_time?: string | null
+          id?: string
+          shift_id?: string
+          start_time?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rounds_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shifts: {
+        Row: {
+          agent_id: string
+          created_at: string
+          date: string
+          end_time: string | null
+          id: string
+          signature: string | null
+          site_id: string
+          start_time: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          agent_id: string
+          created_at?: string
+          date?: string
+          end_time?: string | null
+          id?: string
+          signature?: string | null
+          site_id: string
+          start_time?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          agent_id?: string
+          created_at?: string
+          date?: string
+          end_time?: string | null
+          id?: string
+          signature?: string | null
+          site_id?: string
+          start_time?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shifts_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sites: {
+        Row: {
+          address: string
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          address: string
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          id?: string
+          name?: string
           updated_at?: string
         }
         Relationships: []
