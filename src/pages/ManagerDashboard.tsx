@@ -8,20 +8,33 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { FileText, Download, Eye, Search, Filter, LogOut, CheckCircle2, AlertCircle, Mail, MailX, TrendingUp, Users, AlertTriangle, RefreshCw, Shield, MapPin, XCircle, Camera, X, QrCode, UserPlus } from 'lucide-react';
+import { FileText, Download, Eye, Search, Filter, LogOut, CheckCircle2, AlertCircle, Mail, MailX, TrendingUp, Users, AlertTriangle, RefreshCw, Shield, MapPin, XCircle, Camera, X, QrCode, UserPlus, Activity, Clock, User } from 'lucide-react';
 import { UserManagement } from '@/components/UserManagement';
 import { storage } from '@/lib/storage';
 import { mockReports, mockControllerReports } from '@/lib/mockData';
 import { useSites } from '@/hooks/useSites';
+import { useManagerDashboard } from '@/hooks/useManagerDashboard';
 import { Report, ControllerReport } from '@/types/security';
 import { toast } from 'sonner';
 import { DashboardCharts } from '@/components/DashboardCharts';
 import html2pdf from 'html2pdf.js';
 import { useAuth } from '@/hooks/useAuth';
+
 const ManagerDashboard = memo(() => {
   const navigate = useNavigate();
   const { user, profile, loading: authLoading, signOut } = useAuth();
   const { data: sites = [] } = useSites();
+  
+  // Hook pour les données temps réel
+  const { 
+    shiftReports, 
+    activeAgents, 
+    controllerReports: supabaseControllerReports,
+    stats: realtimeStats, 
+    chartData,
+    isLoading: dataLoading,
+    refetch 
+  } = useManagerDashboard();
 
   const currentUser = useMemo(() => {
     if (!user || !profile?.role) return null;
@@ -33,66 +46,62 @@ const ManagerDashboard = memo(() => {
     };
   }, [user, profile]);
 
-  const [reports, setReports] = useState<Report[]>([]);
-  const [controllerReports, setControllerReports] = useState<ControllerReport[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterSite, setFilterSite] = useState<string>('all');
   const [filterDate, setFilterDate] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<string>('agents');
+  const [activeTab, setActiveTab] = useState<string>('live');
   const [selectedControllerReport, setSelectedControllerReport] = useState<ControllerReport | null>(null);
 
-  const loadReports = useCallback(() => {
-    // Load agent reports
-    const completedShifts = storage.getCompletedShifts();
-    const completedReports: Report[] = completedShifts.map(shift => {
-      const completedCheckpoints = shift.checkpoints.filter(c => c.status === 'completed').length;
+  // Convertir les rapports Supabase en format Report pour compatibilité
+  const reports: Report[] = useMemo(() => {
+    return shiftReports.map(sr => ({
+      id: sr.id,
+      shiftId: sr.id,
+      agentId: sr.agent_id,
+      agentName: sr.agent_name,
+      siteName: sr.site_name,
+      date: sr.date,
+      startTime: new Date(sr.start_time).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+      endTime: sr.end_time ? new Date(sr.end_time).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '',
+      checkpointsCompleted: sr.checkpoints_completed,
+      checkpointsTotal: sr.checkpoints_total,
+      incidentsCount: sr.incidents_count,
+      status: sr.status === 'completed' ? 'completed' as const : 'pending' as const,
+      emailSent: false,
+    }));
+  }, [shiftReports]);
 
-      return {
-        id: shift.id,
-        shiftId: shift.id,
-        agentId: shift.agentId,
-        agentName: shift.agentName,
-        siteName: shift.siteName,
-        date: shift.date,
-        startTime: new Date(shift.startTime).toLocaleTimeString('fr-FR', {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-        endTime: shift.endTime
-          ? new Date(shift.endTime).toLocaleTimeString('fr-FR', {
-              hour: '2-digit',
-              minute: '2-digit',
-            })
-          : '',
-        checkpointsCompleted: completedCheckpoints,
-        checkpointsTotal: shift.checkpoints.length,
-        incidentsCount: shift.incidents.length,
-        status: shift.status === 'completed' ? 'completed' : 'pending',
-        emailSent: false,
-      };
-    });
+  // Convertir les rapports contrôleurs Supabase
+  const controllerReports: ControllerReport[] = useMemo(() => {
+    return supabaseControllerReports.map((cr: any) => ({
+      id: cr.id,
+      controllerId: cr.controller_id,
+      controllerName: 'Contrôleur',
+      siteId: cr.site_id,
+      siteName: cr.sites?.name || 'Site inconnu',
+      date: cr.date,
+      timestamp: cr.timestamp,
+      location: { lat: cr.location_lat, lng: cr.location_lng },
+      agentPresent: cr.agent_present,
+      agentWorkingProperly: cr.agent_working_properly,
+      agentName: cr.agent_name,
+      report: cr.report,
+      photos: cr.photos || [],
+    }));
+  }, [supabaseControllerReports]);
 
-    setReports([...mockReports, ...completedReports]);
+  // Stats combinées (temps réel + mock pour démo)
+  const stats = useMemo(() => ({
+    totalReports: reports.length + mockReports.length,
+    completedToday: realtimeStats.totalShiftsToday,
+    totalIncidents: realtimeStats.totalIncidentsToday,
+    completionRate: realtimeStats.averageCompletionRate,
+    controllerReportsCount: controllerReports.length + mockControllerReports.length,
+    controllerReportsToday: realtimeStats.controllerReportsToday,
+    activeAgents: activeAgents.length,
+  }), [reports, controllerReports, realtimeStats, activeAgents]);
 
-    // Load controller reports
-    const storedControllerReports = storage.getControllerReports();
-    setControllerReports([...mockControllerReports, ...storedControllerReports]);
-  }, []);
-
-  useEffect(() => {
-    if (authLoading) return;
-    if (!currentUser) return;
-
-    loadReports();
-
-    const interval = setInterval(() => {
-      loadReports();
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, [authLoading, currentUser, loadReports]);
-
-  if (authLoading || (user && !profile?.role)) {
+  if (authLoading || dataLoading || (user && !profile?.role)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="animate-pulse text-primary text-lg font-medium">Chargement...</div>
@@ -108,9 +117,10 @@ const ManagerDashboard = memo(() => {
     navigate('/login', { replace: true });
   }, [navigate, signOut]);
 
-  const handleDownloadPDF = useCallback((reportId: string) => {
-    toast.success('Téléchargement du rapport en cours...');
-  }, []);
+  const handleRefresh = useCallback(() => {
+    refetch();
+    toast.success('Données actualisées en temps réel');
+  }, [refetch]);
 
   const handleViewControllerReport = useCallback((report: ControllerReport) => {
     setSelectedControllerReport(report);
@@ -280,16 +290,9 @@ const ManagerDashboard = memo(() => {
     );
   }, []);
 
-  const stats = useMemo(() => ({
-    totalReports: reports.length,
-    completedToday: reports.filter(r => r.date === new Date().toISOString().split('T')[0]).length,
-    totalIncidents: reports.reduce((sum, r) => sum + r.incidentsCount, 0),
-    completionRate: Math.round(
-      (reports.reduce((sum, r) => sum + (r.checkpointsCompleted / r.checkpointsTotal), 0) / reports.length) * 100
-    ) || 0,
-    controllerReportsCount: controllerReports.length,
-    controllerReportsToday: controllerReports.filter(r => r.date === new Date().toISOString().split('T')[0]).length,
-  }), [reports, controllerReports]);
+  const handleDownloadPDF = useCallback((reportId: string) => {
+    toast.success('Téléchargement du rapport en cours...');
+  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-primary-light/20 to-accent-light/20 pb-20 relative overflow-hidden">
@@ -322,10 +325,7 @@ const ManagerDashboard = memo(() => {
             <Button 
               variant="outline" 
               size="sm" 
-              onClick={() => {
-                loadReports();
-                toast.success('Données actualisées');
-              }}
+              onClick={handleRefresh}
               className="hover-lift hover:border-primary/50 hover:bg-primary/5 transition-all duration-300 group"
             >
               <RefreshCw className="w-4 h-4 mr-2 transition-transform group-hover:rotate-180 duration-500" />
@@ -395,12 +395,18 @@ const ManagerDashboard = memo(() => {
             </CardContent>
           </Card>
 
-          <Card className="glass-effect hover-lift border-2 border-primary/30 group overflow-hidden relative transition-all duration-500 hover:border-primary/60">
-            <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent"></div>
+          <Card className={`glass-effect hover-lift border-2 group overflow-hidden relative transition-all duration-500 ${
+            stats.activeAgents > 0 ? 'border-success/50 bg-success/5' : 'border-muted/30'
+          }`}>
+            <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent ${
+              stats.activeAgents > 0 ? 'via-success animate-pulse' : 'via-muted'
+            } to-transparent`}></div>
             <CardContent className="pt-4 relative z-10">
               <div className="text-center">
-                <p className="text-xs text-muted-foreground mb-1 uppercase tracking-wider">Contrôles Jour</p>
-                <p className="text-3xl sm:text-4xl font-display font-bold gradient-text">{stats.controllerReportsToday}</p>
+                <p className="text-xs text-muted-foreground mb-1 uppercase tracking-wider">Agents Actifs</p>
+                <p className={`text-3xl sm:text-4xl font-display font-bold ${
+                  stats.activeAgents > 0 ? 'text-success' : 'text-muted-foreground'
+                }`}>{stats.activeAgents}</p>
               </div>
             </CardContent>
           </Card>
@@ -466,13 +472,24 @@ const ManagerDashboard = memo(() => {
 
         {/* Tabs for Agent and Controller Reports */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="animate-fade-in" style={{ animationDelay: '0.3s' }}>
-          <TabsList className="grid w-full grid-cols-3 mb-4 h-14 p-1 bg-muted/50">
+          <TabsList className="grid w-full grid-cols-4 mb-4 h-14 p-1 bg-muted/50">
+            <TabsTrigger 
+              value="live" 
+              className="data-[state=active]:bg-success data-[state=active]:text-success-foreground h-full text-sm sm:text-base font-medium flex items-center gap-1 sm:gap-2"
+            >
+              <Activity className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="hidden sm:inline">Agents Actifs</span>
+              <span className="sm:hidden">Live</span>
+              {activeAgents.length > 0 && (
+                <Badge variant="success" className="ml-1 animate-pulse">{activeAgents.length}</Badge>
+              )}
+            </TabsTrigger>
             <TabsTrigger 
               value="agents" 
               className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground h-full text-sm sm:text-base font-medium flex items-center gap-1 sm:gap-2"
             >
               <Users className="w-4 h-4 sm:w-5 sm:h-5" />
-              <span className="hidden sm:inline">Rapports Agents</span>
+              <span className="hidden sm:inline">Rapports</span>
               <span className="sm:hidden">Agents</span>
               <Badge variant="secondary" className="ml-1 hidden sm:inline-flex">{filteredReports.length}</Badge>
             </TabsTrigger>
@@ -481,19 +498,105 @@ const ManagerDashboard = memo(() => {
               className="data-[state=active]:bg-warning data-[state=active]:text-warning-foreground h-full text-sm sm:text-base font-medium flex items-center gap-1 sm:gap-2"
             >
               <Shield className="w-4 h-4 sm:w-5 sm:h-5" />
-              <span className="hidden sm:inline">Rapports Contrôleurs</span>
+              <span className="hidden sm:inline">Contrôles</span>
               <span className="sm:hidden">Contrôle</span>
               <Badge variant="secondary" className="ml-1 hidden sm:inline-flex">{filteredControllerReports.length}</Badge>
             </TabsTrigger>
             <TabsTrigger 
               value="users" 
-              className="data-[state=active]:bg-success data-[state=active]:text-success-foreground h-full text-sm sm:text-base font-medium flex items-center gap-1 sm:gap-2"
+              className="data-[state=active]:bg-accent data-[state=active]:text-accent-foreground h-full text-sm sm:text-base font-medium flex items-center gap-1 sm:gap-2"
             >
               <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
-              <span className="hidden sm:inline">Gestion Utilisateurs</span>
-              <span className="sm:hidden">Utilisateurs</span>
+              <span className="hidden sm:inline">Utilisateurs</span>
+              <span className="sm:hidden">Users</span>
             </TabsTrigger>
           </TabsList>
+
+          {/* Live Agents Tab */}
+          <TabsContent value="live">
+            <Card className="glass-effect-strong border-2 border-success/30 shadow-xl overflow-hidden">
+              <CardHeader className="bg-gradient-to-r from-success/10 via-success/5 to-success/10 border-b border-border/50">
+                <CardTitle className="text-xl sm:text-2xl font-display flex items-center gap-3">
+                  <div className="p-2.5 bg-gradient-to-br from-success to-success/70 rounded-lg relative">
+                    <Activity className="w-5 h-5 text-success-foreground" />
+                    <div className="absolute -top-1 -right-1 w-3 h-3 bg-success rounded-full animate-ping"></div>
+                  </div>
+                  <span className="text-success">Agents en Service</span>
+                  <Badge variant="success" className="ml-auto animate-pulse">TEMPS RÉEL</Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 sm:p-6">
+                {activeAgents.length === 0 ? (
+                  <div className="text-center py-12">
+                    <User className="w-16 h-16 mx-auto text-muted-foreground/30 mb-4" />
+                    <p className="text-lg font-medium text-muted-foreground">Aucun agent en service actuellement</p>
+                    <p className="text-sm text-muted-foreground/60 mt-2">Les agents actifs apparaîtront ici en temps réel</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {activeAgents.map(agent => (
+                      <Card key={agent.id} className={`border-2 transition-all duration-300 hover-lift ${
+                        agent.status === 'active' 
+                          ? 'border-success/50 bg-gradient-to-br from-success/5 to-success/10' 
+                          : 'border-warning/50 bg-gradient-to-br from-warning/5 to-warning/10'
+                      }`}>
+                        <CardContent className="p-4">
+                          <div className="flex items-start justify-between mb-3">
+                            <div className="flex items-center gap-3">
+                              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-white ${
+                                agent.status === 'active' ? 'bg-success' : 'bg-warning'
+                              }`}>
+                                {agent.name.charAt(0).toUpperCase()}
+                              </div>
+                              <div>
+                                <p className="font-bold text-foreground">{agent.name}</p>
+                                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                  <MapPin className="w-3 h-3" />
+                                  {agent.site_name}
+                                </p>
+                              </div>
+                            </div>
+                            <Badge variant={agent.status === 'active' ? 'success' : 'warning'} className="text-xs">
+                              {agent.status === 'active' ? 'En ronde' : 'Pause'}
+                            </Badge>
+                          </div>
+                          
+                          <div className="space-y-2 text-sm">
+                            <div className="flex items-center justify-between p-2 bg-background/50 rounded-lg">
+                              <span className="text-muted-foreground flex items-center gap-1">
+                                <Clock className="w-3 h-3" /> Début
+                              </span>
+                              <span className="font-medium">
+                                {new Date(agent.shift_start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between p-2 bg-background/50 rounded-lg">
+                              <span className="text-muted-foreground">Rondes</span>
+                              <span className="font-bold text-primary">{agent.rounds_count}</span>
+                            </div>
+                            <div className="flex items-center justify-between p-2 bg-background/50 rounded-lg">
+                              <span className="text-muted-foreground">Checkpoints</span>
+                              <span className="font-bold text-success">
+                                {agent.checkpoints_validated}/{agent.total_checkpoints}
+                              </span>
+                            </div>
+                            {agent.incidents_count > 0 && (
+                              <div className="flex items-center justify-between p-2 bg-danger/10 rounded-lg border border-danger/30">
+                                <span className="text-danger flex items-center gap-1">
+                                  <AlertCircle className="w-3 h-3" /> Incidents
+                                </span>
+                                <span className="font-bold text-danger">{agent.incidents_count}</span>
+                              </div>
+                            )}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
 
           {/* Agent Reports Tab */}
           <TabsContent value="agents">
