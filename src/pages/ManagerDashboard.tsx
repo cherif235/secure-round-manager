@@ -101,16 +101,7 @@ const ManagerDashboard = memo(() => {
     activeAgents: activeAgents.length,
   }), [reports, controllerReports, realtimeStats, activeAgents]);
 
-  if (authLoading || dataLoading || (user && !profile?.role)) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-pulse text-primary text-lg font-medium">Chargement...</div>
-      </div>
-    );
-  }
-
-  if (!currentUser) return null;
-
+  // IMPORTANT: Tous les hooks doivent être avant les returns conditionnels
   const handleLogout = useCallback(async () => {
     await signOut();
     toast.success('Déconnexion réussie');
@@ -293,6 +284,17 @@ const ManagerDashboard = memo(() => {
   const handleDownloadPDF = useCallback((reportId: string) => {
     toast.success('Téléchargement du rapport en cours...');
   }, []);
+
+  // Early returns après tous les hooks
+  if (authLoading || dataLoading || (user && !profile?.role)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-pulse text-primary text-lg font-medium">Chargement...</div>
+      </div>
+    );
+  }
+
+  if (!currentUser) return null;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-primary-light/20 to-accent-light/20 pb-20 relative overflow-hidden">
