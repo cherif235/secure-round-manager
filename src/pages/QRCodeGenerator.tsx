@@ -192,45 +192,44 @@ const QRCodeGenerator = () => {
                     </div>
 
                     {/* 2 QR codes par page - carrés avec pointillés de découpe */}
-                    <div className="space-y-8">
+                    <div className="space-y-10">
                       {pageQrCodes.map((qr, index) => {
                         const globalIndex = pageIndex * 2 + index;
                         return (
                           <div
                             key={qr.id}
-                            className="relative mx-auto"
+                            className="mx-auto text-center"
                             style={{ 
-                              width: '280px',
-                              height: '280px',
+                              width: '300px',
                               pageBreakInside: 'avoid',
                               breakInside: 'avoid',
                             }}
                           >
-                            {/* Bordure pointillée de découpe */}
+                            {/* Texte découper ici - au-dessus */}
+                            <p className="text-gray-400 text-xs mb-1">✂ ─ ─ ─ découper ici ─ ─ ─ ✂</p>
+                            
+                            {/* Carte QR code avec bordure pointillée */}
                             <div 
-                              className="absolute inset-0 border-2 border-dashed border-gray-400 rounded-lg"
-                              style={{ margin: '-8px' }}
-                            />
-                            {/* Icône ciseaux */}
-                            <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-white px-2 text-gray-400 text-xs">
-                              ✂ découper ici
+                              className="border-2 border-dashed border-gray-400 rounded-lg p-2"
+                            >
+                              <div className="border-2 border-[#1e3a5f] rounded-lg bg-white overflow-hidden">
+                                <div className="bg-[#1e3a5f] text-white py-2 px-3 text-center">
+                                  <span className="font-bold text-sm">Point {globalIndex + 1} - {qr.name}</span>
+                                </div>
+                                <div className="flex items-center justify-center p-3">
+                                  <img
+                                    src={qr.dataUrl}
+                                    alt={`QR Code ${qr.name}`}
+                                    className="w-48 h-48 object-contain"
+                                    style={{ imageRendering: 'crisp-edges' }}
+                                  />
+                                </div>
+                                <p className="text-xs text-gray-600 font-mono text-center pb-2">{qr.qrCode}</p>
+                              </div>
                             </div>
                             
-                            {/* Carte QR code carrée */}
-                            <div className="w-full h-full border-2 border-[#1e3a5f] rounded-lg bg-white flex flex-col overflow-hidden">
-                              <div className="bg-[#1e3a5f] text-white py-2 px-3 text-center">
-                                <span className="font-bold text-sm">Point {globalIndex + 1} - {qr.name}</span>
-                              </div>
-                              <div className="flex-1 flex items-center justify-center p-2">
-                                <img
-                                  src={qr.dataUrl}
-                                  alt={`QR Code ${qr.name}`}
-                                  className="w-44 h-44 object-contain"
-                                  style={{ imageRendering: 'crisp-edges' }}
-                                />
-                              </div>
-                              <p className="text-xs text-gray-600 font-mono text-center pb-2">{qr.qrCode}</p>
-                            </div>
+                            {/* Texte découper ici - en dessous */}
+                            <p className="text-gray-400 text-xs mt-1">✂ ─ ─ ─ découper ici ─ ─ ─ ✂</p>
                           </div>
                         );
                       })}
