@@ -175,22 +175,23 @@ const ControllerDashboard = memo(() => {
         return;
       }
 
-      toast.success('Rapport envoyé au manager!');
-      
-      // Reset form
-      setSelectedSite('');
-      setAgentName('');
-      setReport('');
-      setPhotos([]);
-      setAgentPresent(false);
-      setAgentWorkingProperly(false);
-      
-      // Add to local list
-      const site = sites.find(s => s.id === selectedSite);
-      setMyReports(prev => [{
-        ...data,
-        siteName: site?.name || ''
-      }, ...prev]);
+       toast.success('Rapport envoyé au manager!');
+
+       const site = sites.find(s => s.id === selectedSite);
+
+       // Reset form
+       setSelectedSite('');
+       setAgentName('');
+       setReport('');
+       setPhotos([]);
+       setAgentPresent(false);
+       setAgentWorkingProperly(false);
+
+       // Add to local list
+       setMyReports(prev => [{
+         ...data,
+         siteName: site?.name || ''
+       }, ...prev]);
     } catch (err) {
       console.error('Error:', err);
       toast.error('Erreur lors de l\'envoi du rapport');
