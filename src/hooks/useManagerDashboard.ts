@@ -73,7 +73,7 @@ export function useManagerDashboard() {
   });
 
   // Récupérer les profils des agents
-  const { data: profiles = [] } = useQuery({
+  const { data: profiles = [], refetch: refetchProfiles } = useQuery({
     queryKey: ['agent-profiles'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -86,7 +86,11 @@ export function useManagerDashboard() {
   });
 
   // Récupérer les rapports contrôleurs
-  const { data: controllerReports = [], isLoading: controllerLoading } = useQuery({
+  const {
+    data: controllerReports = [],
+    isLoading: controllerLoading,
+    refetch: refetchControllerReports,
+  } = useQuery({
     queryKey: ['controller-reports', realtimeUpdates],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -233,6 +237,14 @@ export function useManagerDashboard() {
     };
   });
 
+  const refetch = async () => {
+    await Promise.all([
+      refetchShifts(),
+      refetchControllerReports(),
+      refetchProfiles(),
+    ]);
+  };
+
   return {
     shiftReports,
     activeAgents,
@@ -240,6 +252,6 @@ export function useManagerDashboard() {
     stats,
     chartData,
     isLoading: shiftsLoading || controllerLoading,
-    refetch: refetchShifts,
+    refetch,
   };
 }
