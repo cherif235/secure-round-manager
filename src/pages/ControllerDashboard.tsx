@@ -13,13 +13,11 @@ import {
   Clock, Building2, User, AlertTriangle, Loader2, Shield,
   FileText, History
 } from 'lucide-react';
-import { storage } from '@/lib/storage';
-import { mockControllerReports } from '@/lib/mockData';
 import { useSites } from '@/hooks/useSites';
-import { ControllerReport } from '@/types/security';
 import { toast } from 'sonner';
 import CameraCapture from '@/components/CameraCapture';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 
 const ControllerDashboard = memo(() => {
   const navigate = useNavigate();
@@ -46,18 +44,37 @@ const ControllerDashboard = memo(() => {
   const [locationError, setLocationError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
-  const [myReports, setMyReports] = useState<ControllerReport[]>([]);
+  const [myReports, setMyReports] = useState<Array<{
+    id: string;
+    site_id: string;
+    siteName?: string;
+    agent_name: string;
+    timestamp: string;
+    agent_present: boolean;
+    agent_working_properly: boolean;
+  }>>([]);
 
+  // Load controller's reports from Supabase
   useEffect(() => {
-    if (authLoading) return;
-    if (!currentUser) return;
+    if (authLoading || !currentUser) return;
 
-    // Load controller's own reports
-    const storedReports = storage.getControllerReports?.() || [];
-    const userReports = [...mockControllerReports, ...storedReports].filter(
-      r => r.controllerId === currentUser.id
-    );
-    setMyReports(userReports);
+    const loadReports = async () => {
+      const { data } = await supabase
+        .from('controller_reports')
+        .select('id, site_id, agent_name, timestamp, agent_present, agent_working_properly, sites(name)')
+        .eq('controller_id', currentUser.id)
+        .order('timestamp', { ascending: false })
+        .limit(5);
+      
+      if (data) {
+        setMyReports(data.map(r => ({
+          ...r,
+          siteName: (r.sites as { name: string } | null)?.name || ''
+        })));
+      }
+    };
+
+    loadReports();
   }, [authLoading, currentUser]);
 
   // Get GPS location on mount
@@ -134,30 +151,30 @@ const ControllerDashboard = memo(() => {
 
     setSubmitting(true);
 
-    const site = sites.find(s => s.id === selectedSite);
-    
-    const newReport: ControllerReport = {
-      id: `ctrl-rpt-${Date.now()}`,
-      controllerId: currentUser!.id,
-      controllerName: currentUser!.name,
-      siteId: selectedSite,
-      siteName: site?.name || '',
-      agentName: agentName.trim(),
-      date: new Date().toISOString().split('T')[0],
-      timestamp: new Date().toISOString(),
-      report: report.trim(),
-      photos,
-      location,
-      agentPresent,
-      agentWorkingProperly,
-    };
+    try {
+      const { data, error } = await supabase
+        .from('controller_reports')
+        .insert({
+          controller_id: currentUser!.id,
+          site_id: selectedSite,
+          agent_name: agentName.trim(),
+          report: report.trim(),
+          photos: photos,
+          location_lat: location.lat,
+          location_lng: location.lng,
+          agent_present: agentPresent,
+          agent_working_properly: agentWorkingProperly,
+        })
+        .select('id, site_id, agent_name, timestamp, agent_present, agent_working_properly')
+        .single();
 
-    // Save to storage
-    const existingReports = storage.getControllerReports?.() || [];
-    storage.setControllerReports?.([...existingReports, newReport]);
+      if (error) {
+        console.error('Error saving controller report:', error);
+        toast.error('Erreur lors de l\'envoi du rapport');
+        setSubmitting(false);
+        return;
+      }
 
-    setTimeout(() => {
-      setSubmitting(false);
       toast.success('Rapport envoyé au manager!');
       
       // Reset form
@@ -168,9 +185,18 @@ const ControllerDashboard = memo(() => {
       setAgentPresent(false);
       setAgentWorkingProperly(false);
       
-      // Refresh reports list
-      setMyReports(prev => [...prev, newReport]);
-    }, 1500);
+      // Add to local list
+      const site = sites.find(s => s.id === selectedSite);
+      setMyReports(prev => [{
+        ...data,
+        siteName: site?.name || ''
+      }, ...prev]);
+    } catch (err) {
+      console.error('Error:', err);
+      toast.error('Erreur lors de l\'envoi du rapport');
+    } finally {
+      setSubmitting(false);
+    }
   }, [selectedSite, agentName, report, photos, location, agentPresent, agentWorkingProperly, currentUser, sites]);
 
   if (authLoading || (user && !profile?.role)) {
@@ -450,14 +476,14 @@ const ControllerDashboard = memo(() => {
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      {r.agentPresent ? (
+                      {r.agent_present ? (
                         <Badge variant="success" className="text-xs">Présent</Badge>
                       ) : (
                         <Badge variant="destructive" className="text-xs">Absent</Badge>
                       )}
                     </div>
                   </div>
-                  <p className="text-sm text-muted-foreground line-clamp-2">{r.report}</p>
+                  <p className="text-sm text-muted-foreground">Agent: {r.agent_name}</p>
                 </div>
               ))}
             </CardContent>
