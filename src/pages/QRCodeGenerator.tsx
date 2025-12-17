@@ -163,45 +163,71 @@ const QRCodeGenerator = () => {
               </Button>
             </div>
 
-            {/* Zone imprimable */}
-            <div ref={printRef} className="bg-white p-6 rounded-lg">
-              <div className="text-center mb-6 border-b pb-4">
-                <h2 className="text-2xl font-bold text-[#1e3a5f]">
-                  QR Codes - {selectedSite?.name}
-                </h2>
-                <p className="text-gray-600">{selectedSite?.address}</p>
-                <p className="text-sm text-gray-500 mt-2">
-                  Généré le {new Date().toLocaleDateString('fr-FR')}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-6">
-                {qrCodes.map((qr, index) => (
-                  <div
-                    key={qr.id}
-                    className="border-2 border-[#1e3a5f] rounded-lg p-4 text-center"
+            {/* Zone imprimable - 4 QR codes par page */}
+            <div ref={printRef} className="bg-white p-4 rounded-lg">
+              {/* Grouper par pages de 4 QR codes */}
+              {Array.from({ length: Math.ceil(qrCodes.length / 4) }).map((_, pageIndex) => {
+                const pageQrCodes = qrCodes.slice(pageIndex * 4, (pageIndex + 1) * 4);
+                return (
+                  <div 
+                    key={pageIndex} 
+                    className="qr-page"
+                    style={{ 
+                      pageBreakAfter: pageIndex < Math.ceil(qrCodes.length / 4) - 1 ? 'always' : 'auto',
+                      pageBreakInside: 'avoid',
+                      minHeight: pageIndex < Math.ceil(qrCodes.length / 4) - 1 ? '270mm' : 'auto',
+                    }}
                   >
-                    <div className="bg-[#1e3a5f] text-white py-2 px-3 rounded-t-md -mt-4 -mx-4 mb-3">
-                      <span className="font-bold">Point {index + 1}</span>
+                    {/* En-tête de page */}
+                    <div className="text-center mb-4 border-b pb-3">
+                      <h2 className="text-xl font-bold text-[#1e3a5f]">
+                        QR Codes - {selectedSite?.name}
+                      </h2>
+                      <p className="text-gray-600 text-sm">{selectedSite?.address}</p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Page {pageIndex + 1}/{Math.ceil(qrCodes.length / 4)} • Généré le {new Date().toLocaleDateString('fr-FR')}
+                      </p>
                     </div>
-                    <img
-                      src={qr.dataUrl}
-                      alt={`QR Code ${qr.name}`}
-                      className="mx-auto w-32 h-32"
-                    />
-                    <p className="font-bold text-[#1e3a5f] mt-2">{qr.name}</p>
-                    <p className="text-xs text-gray-500">{qr.qrCode}</p>
-                  </div>
-                ))}
-              </div>
 
-              <div className="mt-6 pt-4 border-t text-center text-sm text-gray-500">
-                <p><strong>Instructions d'installation:</strong></p>
-                <p>1. Découper chaque QR code individuellement</p>
-                <p>2. Plastifier pour résister aux intempéries</p>
-                <p>3. Fixer à hauteur des yeux près du point de contrôle</p>
-                <p>4. S'assurer que le QR code est bien visible et accessible</p>
-              </div>
+                    {/* Grille 2x2 de QR codes carrés */}
+                    <div className="grid grid-cols-2 gap-4">
+                      {pageQrCodes.map((qr, index) => {
+                        const globalIndex = pageIndex * 4 + index;
+                        return (
+                          <div
+                            key={qr.id}
+                            className="border-2 border-[#1e3a5f] rounded-lg p-3 text-center aspect-square flex flex-col"
+                            style={{ 
+                              pageBreakInside: 'avoid',
+                              breakInside: 'avoid',
+                            }}
+                          >
+                            <div className="bg-[#1e3a5f] text-white py-1.5 px-2 rounded-md -mt-3 -mx-3 mb-2">
+                              <span className="font-bold text-sm">Point {globalIndex + 1}</span>
+                            </div>
+                            <div className="flex-1 flex items-center justify-center">
+                              <img
+                                src={qr.dataUrl}
+                                alt={`QR Code ${qr.name}`}
+                                className="w-36 h-36 object-contain"
+                              />
+                            </div>
+                            <p className="font-bold text-[#1e3a5f] text-sm mt-1 leading-tight">{qr.name}</p>
+                            <p className="text-xs text-gray-500">{qr.qrCode}</p>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Instructions sur la dernière page uniquement */}
+                    {pageIndex === Math.ceil(qrCodes.length / 4) - 1 && (
+                      <div className="mt-4 pt-3 border-t text-center text-xs text-gray-500">
+                        <p><strong>Instructions:</strong> Découper • Plastifier • Fixer à hauteur des yeux</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </>
         )}
