@@ -1,0 +1,245 @@
+/**
+ * Hook pour le dashboard manager avec données temps réel depuis Supabase.
+ */
+
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+
+export interface ActiveAgent {
+  id: string;
+  name: string;
+  site_name: string;
+  site_id: string;
+  shift_start: string;
+  rounds_count: number;
+  checkpoints_validated: number;
+  total_checkpoints: number;
+  incidents_count: number;
+  status: 'active' | 'idle';
+}
+
+export interface ShiftReport {
+  id: string;
+  agent_id: string;
+  agent_name: string;
+  site_id: string;
+  site_name: string;
+  date: string;
+  start_time: string;
+  end_time: string | null;
+  status: string;
+  rounds_count: number;
+  checkpoints_completed: number;
+  checkpoints_total: number;
+  incidents_count: number;
+}
+
+export interface DashboardStats {
+  totalShiftsToday: number;
+  activeShifts: number;
+  completedShifts: number;
+  totalIncidentsToday: number;
+  totalCheckpointsValidated: number;
+  averageCompletionRate: number;
+  controllerReportsToday: number;
+}
+
+export function useManagerDashboard() {
+  const [realtimeUpdates, setRealtimeUpdates] = useState(0);
+
+  // Récupérer tous les shifts avec leurs détails
+  const { data: shifts = [], isLoading: shiftsLoading, refetch: refetchShifts } = useQuery({
+    queryKey: ['manager-shifts', realtimeUpdates],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('shifts')
+        .select(`
+          *,
+          sites (name, address),
+          rounds (
+            id,
+            status,
+            checkpoint_validations (id, status),
+            incidents (id, severity)
+          )
+        `)
+        .order('start_time', { ascending: false })
+        .limit(100);
+      
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
+  // Récupérer les profils des agents
+  const { data: profiles = [] } = useQuery({
+    queryKey: ['agent-profiles'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, full_name');
+      
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
+  // Récupérer les rapports contrôleurs
+  const { data: controllerReports = [], isLoading: controllerLoading } = useQuery({
+    queryKey: ['controller-reports', realtimeUpdates],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('controller_reports')
+        .select(`
+          *,
+          sites (name)
+        `)
+        .order('timestamp', { ascending: false })
+        .limit(50);
+      
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
+  // Abonnement temps réel aux changements
+  useEffect(() => {
+    const channel = supabase
+      .channel('manager-dashboard')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'shifts' }, () => {
+        setRealtimeUpdates(prev => prev + 1);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'rounds' }, () => {
+        setRealtimeUpdates(prev => prev + 1);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'checkpoint_validations' }, () => {
+        setRealtimeUpdates(prev => prev + 1);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'incidents' }, () => {
+        setRealtimeUpdates(prev => prev + 1);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'controller_reports' }, () => {
+        setRealtimeUpdates(prev => prev + 1);
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  // Fonction pour obtenir le nom d'un agent
+  const getAgentName = (agentId: string) => {
+    const profile = profiles.find(p => p.id === agentId);
+    return profile?.full_name || 'Agent inconnu';
+  };
+
+  // Transformer les shifts en rapports formatés
+  const shiftReports: ShiftReport[] = shifts.map((shift: any) => {
+    const rounds = shift.rounds || [];
+    const allValidations = rounds.flatMap((r: any) => r.checkpoint_validations || []);
+    const allIncidents = rounds.flatMap((r: any) => r.incidents || []);
+    
+    return {
+      id: shift.id,
+      agent_id: shift.agent_id,
+      agent_name: getAgentName(shift.agent_id),
+      site_id: shift.site_id,
+      site_name: shift.sites?.name || 'Site inconnu',
+      date: shift.date,
+      start_time: shift.start_time,
+      end_time: shift.end_time,
+      status: shift.status,
+      rounds_count: rounds.length,
+      checkpoints_completed: allValidations.filter((v: any) => v.status === 'completed').length,
+      checkpoints_total: allValidations.length,
+      incidents_count: allIncidents.length,
+    };
+  });
+
+  // Agents actifs (shifts en cours)
+  const activeAgents: ActiveAgent[] = shifts
+    .filter((shift: any) => shift.status === 'in-progress')
+    .map((shift: any) => {
+      const rounds = shift.rounds || [];
+      const allValidations = rounds.flatMap((r: any) => r.checkpoint_validations || []);
+      const allIncidents = rounds.flatMap((r: any) => r.incidents || []);
+      const activeRound = rounds.find((r: any) => r.status === 'in-progress');
+      
+      return {
+        id: shift.agent_id,
+        name: getAgentName(shift.agent_id),
+        site_name: shift.sites?.name || 'Site inconnu',
+        site_id: shift.site_id,
+        shift_start: shift.start_time,
+        rounds_count: rounds.length,
+        checkpoints_validated: allValidations.filter((v: any) => v.status === 'completed').length,
+        total_checkpoints: allValidations.length,
+        incidents_count: allIncidents.length,
+        status: activeRound ? 'active' as const : 'idle' as const,
+      };
+    });
+
+  // Statistiques du dashboard
+  const today = new Date().toISOString().split('T')[0];
+  const todayShifts = shifts.filter((s: any) => s.date === today);
+  
+  const stats: DashboardStats = {
+    totalShiftsToday: todayShifts.length,
+    activeShifts: shifts.filter((s: any) => s.status === 'in-progress').length,
+    completedShifts: shifts.filter((s: any) => s.status === 'completed').length,
+    totalIncidentsToday: todayShifts.reduce((sum: number, shift: any) => {
+      const rounds = shift.rounds || [];
+      return sum + rounds.reduce((rSum: number, r: any) => rSum + (r.incidents?.length || 0), 0);
+    }, 0),
+    totalCheckpointsValidated: shifts.reduce((sum: number, shift: any) => {
+      const rounds = shift.rounds || [];
+      const validations = rounds.flatMap((r: any) => r.checkpoint_validations || []);
+      return sum + validations.filter((v: any) => v.status === 'completed').length;
+    }, 0),
+    averageCompletionRate: shiftReports.length > 0
+      ? Math.round(shiftReports.reduce((sum, r) => {
+          const rate = r.checkpoints_total > 0 ? (r.checkpoints_completed / r.checkpoints_total) * 100 : 0;
+          return sum + rate;
+        }, 0) / shiftReports.length)
+      : 0,
+    controllerReportsToday: controllerReports.filter((r: any) => r.date === today).length,
+  };
+
+  // Données pour les graphiques (7 derniers jours)
+  const chartData = Array.from({ length: 7 }, (_, i) => {
+    const date = new Date();
+    date.setDate(date.getDate() - (6 - i));
+    const dateStr = date.toISOString().split('T')[0];
+    const dayShifts = shifts.filter((s: any) => s.date === dateStr);
+    
+    const incidents = dayShifts.reduce((sum: number, shift: any) => {
+      const rounds = shift.rounds || [];
+      return sum + rounds.reduce((rSum: number, r: any) => rSum + (r.incidents?.length || 0), 0);
+    }, 0);
+    
+    const validations = dayShifts.reduce((sum: number, shift: any) => {
+      const rounds = shift.rounds || [];
+      const vals = rounds.flatMap((r: any) => r.checkpoint_validations || []);
+      return sum + vals.filter((v: any) => v.status === 'completed').length;
+    }, 0);
+
+    return {
+      date: date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }),
+      shifts: dayShifts.length,
+      incidents,
+      checkpoints: validations,
+    };
+  });
+
+  return {
+    shiftReports,
+    activeAgents,
+    controllerReports,
+    stats,
+    chartData,
+    isLoading: shiftsLoading || controllerLoading,
+    refetch: refetchShifts,
+  };
+}
