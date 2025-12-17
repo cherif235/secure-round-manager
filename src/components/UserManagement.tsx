@@ -1,22 +1,23 @@
 /**
  * Composant de gestion des utilisateurs.
- * Permet au manager de créer des comptes agents et contrôleurs.
+ * Permet au manager de créer et supprimer des comptes agents et contrôleurs.
  */
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { UserPlus, Users, Shield, Eye } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { UserPlus, Users, Shield, Eye, Trash2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { isValidEmail, isValidPassword, sanitizeString } from '@/lib/validation';
 
 type UserRole = 'agent' | 'controller';
 
-interface CreatedUser {
+interface UserData {
   id: string;
   email: string;
   fullName: string;
@@ -30,8 +31,65 @@ export const UserManagement = () => {
   const [role, setRole] = useState<UserRole>('agent');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [createdUsers, setCreatedUsers] = useState<CreatedUser[]>([]);
+  const [users, setUsers] = useState<UserData[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(true);
+  const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
   const [errors, setErrors] = useState<{ email?: string; password?: string; fullName?: string }>({});
+
+  // Charger tous les utilisateurs (agents et contrôleurs)
+  const loadUsers = useCallback(async () => {
+    setLoadingUsers(true);
+    try {
+      // Récupérer les rôles (seulement agents et controllers)
+      const { data: roles, error: rolesError } = await supabase
+        .from('user_roles')
+        .select('user_id, role')
+        .in('role', ['agent', 'controller']);
+
+      if (rolesError) {
+        console.error('Error loading roles:', rolesError);
+        return;
+      }
+
+      if (!roles || roles.length === 0) {
+        setUsers([]);
+        return;
+      }
+
+      // Récupérer les profils correspondants
+      const userIds = roles.map(r => r.user_id);
+      const { data: profiles, error: profilesError } = await supabase
+        .from('profiles')
+        .select('id, full_name')
+        .in('id', userIds);
+
+      if (profilesError) {
+        console.error('Error loading profiles:', profilesError);
+        return;
+      }
+
+      // Combiner les données
+      const userData: UserData[] = roles.map(r => {
+        const profile = profiles?.find(p => p.id === r.user_id);
+        return {
+          id: r.user_id,
+          email: '', // Email non accessible via profiles
+          fullName: profile?.full_name || 'Inconnu',
+          role: r.role as UserRole
+        };
+      });
+
+      setUsers(userData);
+    } catch (err) {
+      console.error('Error loading users:', err);
+    } finally {
+      setLoadingUsers(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadUsers();
+  }, [loadUsers]);
 
   const validateForm = useCallback((): boolean => {
     const newErrors: { email?: string; password?: string; fullName?: string } = {};
@@ -96,20 +154,15 @@ export const UserManagement = () => {
       if (response.data?.success) {
         toast.success(`Compte ${role === 'agent' ? 'agent' : 'contrôleur'} créé avec succès!`);
         
-        // Add to created users list
-        setCreatedUsers(prev => [...prev, {
-          id: response.data.user.id,
-          email: cleanEmail,
-          fullName: fullName.trim(),
-          role
-        }]);
-
         // Reset form
         setEmail('');
         setPassword('');
         setFullName('');
         setRole('agent');
         setErrors({});
+        
+        // Recharger la liste
+        loadUsers();
       }
     } catch (err) {
       console.error('Unexpected error:', err);
@@ -117,7 +170,46 @@ export const UserManagement = () => {
     } finally {
       setLoading(false);
     }
-  }, [email, password, fullName, role, validateForm]);
+  }, [email, password, fullName, role, validateForm, loadUsers]);
+
+  const handleDeleteUser = useCallback(async (userId: string, userName: string) => {
+    setDeletingUserId(userId);
+    
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        toast.error('Session expirée. Veuillez vous reconnecter.');
+        return;
+      }
+
+      const response = await supabase.functions.invoke('delete-user', {
+        body: { userId }
+      });
+
+      if (response.error) {
+        console.error('Edge function error:', response.error);
+        toast.error(response.error.message || 'Erreur lors de la suppression');
+        return;
+      }
+
+      if (response.data?.error) {
+        toast.error(response.data.error);
+        return;
+      }
+
+      if (response.data?.success) {
+        toast.success(`${userName} a été supprimé`);
+        // Mettre à jour la liste localement
+        setUsers(prev => prev.filter(u => u.id !== userId));
+      }
+    } catch (err) {
+      console.error('Unexpected error:', err);
+      toast.error('Une erreur inattendue est survenue');
+    } finally {
+      setDeletingUserId(null);
+    }
+  }, []);
 
   const handleEmailChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setEmail(e.target.value);
@@ -134,8 +226,12 @@ export const UserManagement = () => {
     if (errors.fullName) setErrors(prev => ({ ...prev, fullName: undefined }));
   }, [errors.fullName]);
 
+  const agentCount = users.filter(u => u.role === 'agent').length;
+  const controllerCount = users.filter(u => u.role === 'controller').length;
+
   return (
     <div className="space-y-6">
+      {/* Formulaire de création */}
       <Card className="glass-effect border-2 border-primary/20">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -241,24 +337,45 @@ export const UserManagement = () => {
         </CardContent>
       </Card>
 
-      {/* Liste des utilisateurs créés dans cette session */}
-      {createdUsers.length > 0 && (
-        <Card className="glass-effect border-2 border-success/20">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-success">
-              <Users className="w-5 h-5" />
-              Comptes créés ({createdUsers.length})
-            </CardTitle>
-            <CardDescription>
-              Comptes créés pendant cette session. Communiquez les identifiants aux utilisateurs.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+      {/* Liste des utilisateurs existants */}
+      <Card className="glass-effect border-2 border-muted/30">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Users className="w-5 h-5 text-primary" />
+                Utilisateurs ({users.length})
+              </CardTitle>
+              <CardDescription>
+                {agentCount} agent{agentCount > 1 ? 's' : ''} • {controllerCount} contrôleur{controllerCount > 1 ? 's' : ''}
+              </CardDescription>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={loadUsers}
+              disabled={loadingUsers}
+            >
+              <RefreshCw className={`w-4 h-4 mr-2 ${loadingUsers ? 'animate-spin' : ''}`} />
+              Actualiser
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {loadingUsers ? (
+            <div className="text-center py-8 text-muted-foreground">
+              Chargement...
+            </div>
+          ) : users.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              Aucun agent ou contrôleur créé
+            </div>
+          ) : (
             <div className="space-y-2">
-              {createdUsers.map((user) => (
+              {users.map((user) => (
                 <div
                   key={user.id}
-                  className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border"
+                  className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border hover:bg-muted/70 transition-colors"
                 >
                   <div className="flex items-center gap-3">
                     {user.role === 'agent' ? (
@@ -268,22 +385,52 @@ export const UserManagement = () => {
                     )}
                     <div>
                       <p className="font-medium text-sm">{user.fullName}</p>
-                      <p className="text-xs text-muted-foreground">{user.email}</p>
+                      <span className={`text-xs font-medium px-2 py-0.5 rounded ${
+                        user.role === 'agent' 
+                          ? 'bg-primary/10 text-primary' 
+                          : 'bg-warning/10 text-warning'
+                      }`}>
+                        {user.role === 'agent' ? 'Agent' : 'Contrôleur'}
+                      </span>
                     </div>
                   </div>
-                  <span className={`text-xs font-medium px-2 py-1 rounded ${
-                    user.role === 'agent' 
-                      ? 'bg-primary/10 text-primary' 
-                      : 'bg-warning/10 text-warning'
-                  }`}>
-                    {user.role === 'agent' ? 'Agent' : 'Contrôleur'}
-                  </span>
+                  
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        disabled={deletingUserId === user.id}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Confirmer la suppression</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Êtes-vous sûr de vouloir supprimer <strong>{user.fullName}</strong> ?
+                          Cette action est irréversible.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Annuler</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={() => handleDeleteUser(user.id, user.fullName)}
+                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        >
+                          Supprimer
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
               ))}
             </div>
-          </CardContent>
-        </Card>
-      )}
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 };
