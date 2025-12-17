@@ -5,8 +5,7 @@
  * Toutes les opérations sont sécurisées avec validation et gestion d'erreurs.
  */
 
-import { Shift, User, ControllerReport, Round, Checkpoint } from '@/types/security';
-import { mockSites } from '@/lib/mockData';
+import { Shift, User, ControllerReport, Round, Checkpoint, Site } from '@/types/security';
 
 // Clés de stockage (préfixées pour éviter les conflits)
 const STORAGE_KEYS = {
@@ -225,23 +224,17 @@ export const storage = {
 
   /**
    * Démarre une nouvelle ronde dans le shift actuel.
-   * Crée les checkpoints à partir du site sélectionné.
+   * Crée les checkpoints à partir du site fourni.
    */
-  startNewRound: (siteId: string): Round | null => {
-    if (!siteId || typeof siteId !== 'string') {
-      console.error('ID de site invalide');
+  startNewRound: (site: Site): Round | null => {
+    if (!site || !site.id || !Array.isArray(site.checkpoints)) {
+      console.error('Site invalide');
       return null;
     }
     
     const shift = storage.getCurrentShift();
     if (!shift) {
       console.error('Aucun shift actif');
-      return null;
-    }
-
-    const site = mockSites.find(s => s.id === siteId);
-    if (!site) {
-      console.error('Site non trouvé:', siteId);
       return null;
     }
 

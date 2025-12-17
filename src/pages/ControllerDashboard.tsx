@@ -14,7 +14,8 @@ import {
   FileText, History
 } from 'lucide-react';
 import { storage } from '@/lib/storage';
-import { mockSites, mockControllerReports } from '@/lib/mockData';
+import { mockControllerReports } from '@/lib/mockData';
+import { useSites } from '@/hooks/useSites';
 import { ControllerReport } from '@/types/security';
 import { toast } from 'sonner';
 import CameraCapture from '@/components/CameraCapture';
@@ -23,6 +24,7 @@ import { useAuth } from '@/hooks/useAuth';
 const ControllerDashboard = memo(() => {
   const navigate = useNavigate();
   const { user, profile, loading: authLoading, signOut } = useAuth();
+  const { data: sites = [] } = useSites();
 
   const currentUser = useMemo(() => {
     if (!user || !profile?.role) return null;
@@ -132,7 +134,7 @@ const ControllerDashboard = memo(() => {
 
     setSubmitting(true);
 
-    const site = mockSites.find(s => s.id === selectedSite);
+    const site = sites.find(s => s.id === selectedSite);
     
     const newReport: ControllerReport = {
       id: `ctrl-rpt-${Date.now()}`,
@@ -169,7 +171,7 @@ const ControllerDashboard = memo(() => {
       // Refresh reports list
       setMyReports(prev => [...prev, newReport]);
     }, 1500);
-  }, [selectedSite, agentName, report, photos, location, agentPresent, agentWorkingProperly, currentUser]);
+  }, [selectedSite, agentName, report, photos, location, agentPresent, agentWorkingProperly, currentUser, sites]);
 
   if (authLoading || (user && !profile?.role)) {
     return (
@@ -275,7 +277,7 @@ const ControllerDashboard = memo(() => {
                     <SelectValue placeholder="Sélectionner le site" />
                   </SelectTrigger>
                   <SelectContent>
-                    {mockSites.map(site => (
+                    {sites.map(site => (
                       <SelectItem key={site.id} value={site.id}>
                         {site.name}
                       </SelectItem>

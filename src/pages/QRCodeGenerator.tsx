@@ -4,7 +4,7 @@ import { ArrowLeft, Download, Printer, QrCode, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { mockSites } from '@/lib/mockData';
+import { useSites } from '@/hooks/useSites';
 import QRCode from 'qrcode';
 import html2pdf from 'html2pdf.js';
 import { useAuth } from '@/hooks/useAuth';
@@ -12,6 +12,7 @@ import { useAuth } from '@/hooks/useAuth';
 const QRCodeGenerator = () => {
   const navigate = useNavigate();
   const { user, profile, loading: authLoading } = useAuth();
+  const { data: sites = [], isLoading: sitesLoading } = useSites();
   const [selectedSiteId, setSelectedSiteId] = useState<string>('');
   const [qrCodes, setQrCodes] = useState<{ id: string; name: string; qrCode: string; dataUrl: string }[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -22,10 +23,10 @@ const QRCodeGenerator = () => {
     if (!user) navigate('/login', { replace: true });
   }, [authLoading, user, navigate]);
 
-  const selectedSite = mockSites.find(s => s.id === selectedSiteId);
+  const selectedSite = sites.find(s => s.id === selectedSiteId);
 
   // Éviter le rendu si le profil n'est pas encore chargé (prévention écran blanc)
-  if (authLoading || (user && !profile?.role)) {
+  if (authLoading || sitesLoading || (user && !profile?.role)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="animate-pulse text-primary text-lg font-medium">Chargement...</div>
@@ -126,7 +127,7 @@ const QRCodeGenerator = () => {
                 <SelectValue placeholder="Choisir un site..." />
               </SelectTrigger>
               <SelectContent>
-                {mockSites.map((site) => (
+                {sites.map((site) => (
                   <SelectItem key={site.id} value={site.id}>
                     {site.name} ({site.checkpoints.length} points)
                   </SelectItem>
