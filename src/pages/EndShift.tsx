@@ -3,43 +3,86 @@
  * Permet à l'agent de terminer son shift avec signature et génération de rapport.
  */
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CheckCircle2, AlertCircle, Clock, FileText, ArrowLeft, PenTool, RotateCcw } from 'lucide-react';
-import { storage } from '@/lib/storage';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import { useShift } from '@/hooks/useShift';
+import { useSites } from '@/hooks/useSites';
 
 const EndShift = () => {
   const navigate = useNavigate();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const { user } = useAuth();
+  const { data: sites = [] } = useSites();
+  const { 
+    activeShift, 
+    rounds, 
+    checkpointValidations, 
+    incidents,
+    endShift, 
+    isEndingShift,
+    isLoading 
+  } = useShift(user?.id);
+
   const [isDrawing, setIsDrawing] = useState(false);
   const [signature, setSignature] = useState<string>('');
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-  const [currentShift, setCurrentShift] = useState(storage.getCurrentShift());
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Vérifier les données au chargement
+  // Site actuel
+  const currentSite = useMemo(() => {
+    if (!activeShift) return null;
+    return sites.find(s => s.id === activeShift.site_id) || null;
+  }, [activeShift, sites]);
+
+  // Statistiques du shift
+  const shiftStats = useMemo(() => {
+    const completedRounds = rounds.filter(r => r.status === 'completed').length;
+    const completedCheckpoints = checkpointValidations.filter(v => v.status === 'completed').length;
+    const totalCheckpoints = checkpointValidations.length;
+    const totalIncidents = incidents.length;
+    
+    return {
+      totalRounds: rounds.length,
+      completedRounds,
+      totalCheckpoints,
+      completedCheckpoints,
+      totalIncidents,
+    };
+  }, [rounds, checkpointValidations, incidents]);
+
+  // Redirection si pas de shift
   useEffect(() => {
-    const shift = storage.getCurrentShift();
-    if (!shift) {
+    if (!isLoading && !activeShift) {
       toast.info('Aucun shift en cours');
       navigate('/dashboard');
-      return;
     }
-    setCurrentShift(shift);
-  }, [navigate]);
+  }, [isLoading, activeShift, navigate]);
 
-  // Si pas de shift, ne rien afficher
-  if (!currentShift) return null;
+  // Durée du shift
+  const duration = useMemo(() => {
+    if (!activeShift) return { hours: 0, minutes: 0 };
+    const ms = new Date().getTime() - new Date(activeShift.start_time).getTime();
+    return {
+      hours: Math.floor(ms / (1000 * 60 * 60)),
+      minutes: Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60)),
+    };
+  }, [activeShift]);
 
-  // Calculer les statistiques du shift
-  const shiftStats = storage.getShiftStats(currentShift);
-  const duration = new Date().getTime() - new Date(currentShift.startTime).getTime();
-  const hours = Math.floor(duration / (1000 * 60 * 60));
-  const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
+  // Chargement
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-pulse text-primary text-lg font-medium">Chargement...</div>
+      </div>
+    );
+  }
+
+  if (!activeShift) return null;
 
   // Obtenir les coordonnées du canvas
   const getCanvasCoords = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
@@ -128,37 +171,23 @@ const EndShift = () => {
   };
 
   // Confirmer la fin du shift
-  const confirmEndShift = useCallback(() => {
-    if (!currentShift) return;
+  const confirmEndShift = async () => {
+    if (!activeShift) return;
     
-    setIsSubmitting(true);
-
-    const updatedShift = {
-      ...currentShift,
-      endTime: new Date().toISOString(),
-      status: 'completed' as const,
-      signature,
-    };
-
-    // Sauvegarder le shift terminé
-    const saved = storage.addCompletedShift(updatedShift);
-
-    if (!saved) {
-      toast.error('Stockage plein. Le shift sera terminé mais ne pourra pas être archivé.');
+    const success = await endShift(activeShift.id, signature);
+    
+    if (success) {
+      toast.success('Shift terminé avec succès!');
+      toast.info('Rapport PDF compilé avec toutes les rondes...');
+      
+      setTimeout(() => {
+        toast.success('Rapport envoyé au manager!');
+        navigate('/dashboard');
+      }, 1500);
     }
-
-    // Effacer le shift courant
-    storage.setCurrentShift(null);
     
-    toast.success('Shift terminé avec succès!');
-    toast.info('Rapport PDF compilé avec toutes les rondes...');
-    
-    // Simulation de l'envoi du rapport
-    setTimeout(() => {
-      toast.success('Rapport envoyé au manager!');
-      navigate('/dashboard');
-    }, 1500);
-  }, [currentShift, signature, navigate]);
+    setShowConfirmDialog(false);
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-background pb-20">
@@ -183,11 +212,11 @@ const EndShift = () => {
             <div className="grid grid-cols-2 gap-4">
               <div className="p-4 bg-muted rounded-lg">
                 <p className="text-sm text-muted-foreground mb-1">Durée totale</p>
-                <p className="text-2xl font-bold">{hours}h {minutes}m</p>
+                <p className="text-2xl font-bold">{duration.hours}h {duration.minutes}m</p>
               </div>
               <div className="p-4 bg-muted rounded-lg">
                 <p className="text-sm text-muted-foreground mb-1">Site</p>
-                <p className="text-sm font-semibold truncate">{currentShift.siteName}</p>
+                <p className="text-sm font-semibold truncate">{currentSite?.name || 'Site inconnu'}</p>
               </div>
             </div>
 
@@ -219,16 +248,15 @@ const EndShift = () => {
             </div>
 
             {/* Détail des rondes */}
-            {currentShift.rounds.length > 0 && (
+            {rounds.length > 0 && (
               <div className="mt-4">
                 <p className="text-sm font-medium mb-2 text-muted-foreground">Détail des rondes</p>
                 <div className="space-y-2 max-h-40 overflow-y-auto">
-                  {currentShift.rounds.map((round, index) => (
+                  {rounds.map((round, index) => (
                     <div key={round.id} className="flex items-center justify-between p-2 bg-muted/50 rounded text-sm">
                       <span>Ronde #{index + 1}</span>
                       <span className="text-muted-foreground">
-                        {round.checkpoints.filter(c => c.status === 'completed').length}/{round.checkpoints.length} checkpoints
-                        {round.incidents.length > 0 && ` • ${round.incidents.length} incident(s)`}
+                        {round.status === 'completed' ? 'Terminée' : 'En cours'}
                       </span>
                     </div>
                   ))}
@@ -275,12 +303,12 @@ const EndShift = () => {
         {/* Bouton de fin de shift */}
         <Button
           onClick={handleEndShift}
-          disabled={!signature || isSubmitting}
+          disabled={!signature || isEndingShift}
           className="w-full bg-gradient-to-r from-primary to-accent"
           size="lg"
         >
           <FileText className="w-5 h-5 mr-2" />
-          {isSubmitting ? 'Génération du rapport...' : 'Terminer le shift et générer le rapport'}
+          {isEndingShift ? 'Génération du rapport...' : 'Terminer le shift et générer le rapport'}
         </Button>
 
         {/* Dialogue de confirmation */}
@@ -298,7 +326,7 @@ const EndShift = () => {
                 onClick={() => setShowConfirmDialog(false)} 
                 className="flex-1"
                 type="button"
-                disabled={isSubmitting}
+                disabled={isEndingShift}
               >
                 Annuler
               </Button>
@@ -306,9 +334,9 @@ const EndShift = () => {
                 onClick={confirmEndShift} 
                 className="flex-1 bg-primary hover:bg-primary/90"
                 type="button"
-                disabled={isSubmitting}
+                disabled={isEndingShift}
               >
-                {isSubmitting ? 'Envoi...' : 'Confirmer'}
+                {isEndingShift ? 'Envoi...' : 'Confirmer'}
               </Button>
             </div>
           </DialogContent>

@@ -3,47 +3,55 @@
  * Affiche la liste des points de contrôle à valider.
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { MapPin, Camera, CheckCircle2, Circle, AlertCircle, ArrowLeft, Flag, RotateCcw } from 'lucide-react';
-import { storage } from '@/lib/storage';
 import { OfflineBadge } from '@/components/OfflineBadge';
-import { Checkpoint } from '@/types/security';
+import { useAuth } from '@/hooks/useAuth';
+import { useShift } from '@/hooks/useShift';
+import { useCheckpoints, CheckpointWithValidation } from '@/hooks/useCheckpoints';
+import { useSites } from '@/hooks/useSites';
 import { toast } from 'sonner';
+import { storage } from '@/lib/storage';
 
 const Checkpoints = () => {
   const navigate = useNavigate();
-  const [currentShift, setCurrentShift] = useState(storage.getCurrentShift());
-  const [currentRound, setCurrentRound] = useState(storage.getCurrentRound());
-  const [isOffline] = useState(storage.isOfflineMode());
-  const [isEnding, setIsEnding] = useState(false);
+  const { user } = useAuth();
+  const { data: sites = [] } = useSites();
+  const { activeShift, activeRound, rounds, endRound, isEndingRound } = useShift(user?.id);
+  
+  // Récupérer le site actuel
+  const currentSite = activeShift ? sites.find(s => s.id === activeShift.site_id) : null;
+  
+  // Récupérer les checkpoints avec validation
+  const { 
+    checkpoints, 
+    isLoading, 
+    completedCount, 
+    totalCount, 
+    allCompleted 
+  } = useCheckpoints(activeRound?.id, activeShift?.site_id);
 
-  // Vérifier les données au chargement
-  useEffect(() => {
-    const shift = storage.getCurrentShift();
-    const round = storage.getCurrentRound();
-    
-    if (!shift) {
+  const [isOffline] = useState(storage.isOfflineMode());
+
+  // Redirection si pas de ronde active
+  if (!activeShift || !activeRound) {
+    if (!isLoading) {
       navigate('/dashboard');
-      return;
     }
-    
-    if (!round) {
-      toast.info('Aucune ronde en cours');
-      navigate('/dashboard');
-      return;
-    }
-    
-    setCurrentShift(shift);
-    setCurrentRound(round);
-  }, [navigate]);
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-pulse text-primary text-lg font-medium">Chargement...</div>
+      </div>
+    );
+  }
 
   // Retourner l'icône selon le statut
-  const getStatusIcon = useCallback((status: Checkpoint['status']) => {
+  const getStatusIcon = (status: CheckpointWithValidation['status']) => {
     switch (status) {
       case 'completed':
         return <CheckCircle2 className="w-5 h-5 text-success" />;
@@ -54,10 +62,10 @@ const Checkpoints = () => {
       default:
         return <Circle className="w-5 h-5 text-muted-foreground" />;
     }
-  }, []);
+  };
 
   // Retourner le badge selon le statut
-  const getStatusBadge = useCallback((status: Checkpoint['status']) => {
+  const getStatusBadge = (status: CheckpointWithValidation['status']) => {
     switch (status) {
       case 'completed':
         return <Badge className="bg-success/10 text-success border-success/30">Validé</Badge>;
@@ -68,38 +76,28 @@ const Checkpoints = () => {
       default:
         return <Badge variant="outline">À faire</Badge>;
     }
-  }, []);
+  };
 
   // Valider un checkpoint
-  const handleValidateCheckpoint = useCallback((checkpoint: Checkpoint) => {
+  const handleValidateCheckpoint = (checkpoint: CheckpointWithValidation) => {
     if (checkpoint.status !== 'pending') return;
-    navigate(`/validate-checkpoint/${checkpoint.id}`);
-  }, [navigate]);
+    navigate(`/validate-checkpoint/${checkpoint.validation_id}`);
+  };
 
   // Terminer la ronde
-  const handleEndRound = useCallback(() => {
-    setIsEnding(true);
+  const handleEndRound = async () => {
+    if (!activeRound) return;
     
-    const success = storage.endCurrentRound();
-    
+    const success = await endRound(activeRound.id);
     if (success) {
       toast.success('Ronde terminée!');
       navigate('/dashboard');
-    } else {
-      toast.error('Erreur lors de la fin de la ronde');
-      setIsEnding(false);
     }
-  }, [navigate]);
-
-  // Si pas de données, ne rien afficher
-  if (!currentShift || !currentRound) return null;
+  };
 
   // Calculs de progression
-  const completedCount = currentRound.checkpoints.filter(c => c.status === 'completed').length;
-  const totalCount = currentRound.checkpoints.length;
   const progressPercentage = totalCount > 0 ? (completedCount / totalCount) * 100 : 0;
-  const roundNumber = currentShift.rounds.length;
-  const allCompleted = completedCount === totalCount;
+  const roundNumber = rounds.length;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-primary-light/10 to-accent-light/10 pb-20 animate-fade-in">
@@ -131,7 +129,7 @@ const Checkpoints = () => {
                 </div>
                 <p className="text-sm text-muted-foreground flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-primary" />
-                  {currentShift.siteName} • Démarrée à {new Date(currentRound.startTime).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                  {currentSite?.name || 'Site'} • Démarrée à {new Date(activeRound.start_time).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
                 </p>
               </div>
             </div>
@@ -162,10 +160,10 @@ const Checkpoints = () => {
                   onClick={handleEndRound}
                   className="w-full sm:flex-1 btn-premium shadow-glow-success"
                   size="lg"
-                  disabled={isEnding}
+                  disabled={isEndingRound}
                 >
                   <Flag className="w-5 h-5 mr-2" />
-                  {isEnding ? 'Fin de ronde...' : 'Terminer la ronde'}
+                  {isEndingRound ? 'Fin de ronde...' : 'Terminer la ronde'}
                 </Button>
               )}
             </div>
@@ -177,93 +175,96 @@ const Checkpoints = () => {
           <h3 className="text-xl font-display font-bold gradient-text px-1">
             Checkpoints ({totalCount})
           </h3>
-          {currentRound.checkpoints.map((checkpoint, index) => (
-            <Card
-              key={checkpoint.id}
-              className={`cursor-pointer transition-all duration-300 hover-lift ${
-                checkpoint.status === 'completed' 
-                  ? 'border-success/40 bg-gradient-to-br from-success-light/30 to-success-light/10 shadow-md' 
-                  : 'shadow-md hover:shadow-xl hover:border-primary/30'
-              } ${checkpoint.status === 'pending' ? 'animate-pulse-glow' : ''}`}
-              onClick={() => handleValidateCheckpoint(checkpoint)}
-              role="button"
-              tabIndex={checkpoint.status === 'pending' ? 0 : -1}
-              aria-label={`Checkpoint ${checkpoint.name} - ${checkpoint.status === 'completed' ? 'Validé' : 'À faire'}`}
-            >
-              <CardContent className="p-5">
-                <div className="flex items-start gap-4">
-                  <div className="flex flex-col items-center gap-2">
-                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg shadow-md transition-all ${
-                      checkpoint.status === 'completed'
-                        ? 'bg-gradient-to-br from-success to-success-dark text-success-foreground'
-                        : 'bg-gradient-to-br from-primary-light to-primary-light/50 text-primary'
-                    }`}>
-                      {index + 1}
+          {isLoading ? (
+            <div className="animate-pulse space-y-4">
+              {[1, 2, 3].map(i => (
+                <Card key={i} className="h-24 bg-muted/50" />
+              ))}
+            </div>
+          ) : (
+            checkpoints.map((checkpoint, index) => (
+              <Card
+                key={checkpoint.id}
+                className={`cursor-pointer transition-all duration-300 hover-lift ${
+                  checkpoint.status === 'completed' 
+                    ? 'border-success/40 bg-gradient-to-br from-success-light/30 to-success-light/10 shadow-md' 
+                    : 'shadow-md hover:shadow-xl hover:border-primary/30'
+                } ${checkpoint.status === 'pending' ? 'animate-pulse-glow' : ''}`}
+                onClick={() => handleValidateCheckpoint(checkpoint)}
+                role="button"
+                tabIndex={checkpoint.status === 'pending' ? 0 : -1}
+                aria-label={`Checkpoint ${checkpoint.name} - ${checkpoint.status === 'completed' ? 'Validé' : 'À faire'}`}
+              >
+                <CardContent className="p-5">
+                  <div className="flex items-start gap-4">
+                    <div className="flex flex-col items-center gap-2">
+                      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg shadow-md transition-all ${
+                        checkpoint.status === 'completed'
+                          ? 'bg-gradient-to-br from-success to-success-dark text-success-foreground'
+                          : 'bg-gradient-to-br from-primary-light to-primary-light/50 text-primary'
+                      }`}>
+                        {index + 1}
+                      </div>
+                      {checkpoint.distance !== null && (
+                        <Badge variant="ghost" className="text-xs px-2 py-0.5">
+                          {checkpoint.distance}m
+                        </Badge>
+                      )}
                     </div>
-                    {checkpoint.distance !== undefined && (
-                      <Badge variant="ghost" className="text-xs px-2 py-0.5">
-                        {checkpoint.distance}m
-                      </Badge>
-                    )}
-                  </div>
 
-                  <div className="flex-1 space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-1">
-                        <h4 className="font-bold text-foreground text-lg">{checkpoint.name}</h4>
-                        {checkpoint.validatedAt && (
-                          <p className="text-sm text-success flex items-center gap-1">
-                            <CheckCircle2 className="w-4 h-4" />
-                            Validé à {new Date(checkpoint.validatedAt).toLocaleTimeString('fr-FR')}
-                          </p>
+                    <div className="flex-1 space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <h4 className="font-bold text-foreground text-lg">{checkpoint.name}</h4>
+                          {checkpoint.validated_at && (
+                            <p className="text-sm text-success flex items-center gap-1">
+                              <CheckCircle2 className="w-4 h-4" />
+                              Validé à {new Date(checkpoint.validated_at).toLocaleTimeString('fr-FR')}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {getStatusIcon(checkpoint.status)}
+                          {getStatusBadge(checkpoint.status)}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        <Badge variant="outline" className="text-xs border-primary/30">
+                          <MapPin className="w-3 h-3 mr-1" />
+                          GPS requis
+                        </Badge>
+                        {checkpoint.qr_code && (
+                          <Badge variant="outline" className="text-xs border-accent/30 text-accent">
+                            QR Code
+                          </Badge>
+                        )}
+                        {checkpoint.photo_required && (
+                          checkpoint.status === 'completed' ? (
+                            <Badge className="text-xs bg-success/10 text-success border-success/30">
+                              <Camera className="w-3 h-3 mr-1" />
+                              Photo validée
+                            </Badge>
+                          ) : (
+                            <Badge variant="warning" className="text-xs">
+                              <Camera className="w-3 h-3 mr-1" />
+                              Photo requise
+                            </Badge>
+                          )
                         )}
                       </div>
-                      <div className="flex items-center gap-2">
-                        {getStatusIcon(checkpoint.status)}
-                        {getStatusBadge(checkpoint.status)}
-                      </div>
-                    </div>
 
-                    <div className="flex flex-wrap gap-2">
-                      <Badge variant="outline" className="text-xs border-primary/30">
-                        <MapPin className="w-3 h-3 mr-1" />
-                        GPS requis
-                      </Badge>
-                      {checkpoint.qrCode && (
-                        <Badge variant="outline" className="text-xs border-accent/30 text-accent">
-                          QR Code
-                        </Badge>
-                      )}
-                      {checkpoint.nfcTag && (
-                        <Badge variant="outline" className="text-xs border-accent/30 text-accent">
-                          NFC
-                        </Badge>
-                      )}
-                      {checkpoint.photoRequired && (
-                        checkpoint.status === 'completed' ? (
-                          <Badge className="text-xs bg-success/10 text-success border-success/30">
-                            <Camera className="w-3 h-3 mr-1" />
-                            Photo validée
-                          </Badge>
-                        ) : (
-                          <Badge variant="warning" className="text-xs">
-                            <Camera className="w-3 h-3 mr-1" />
-                            Photo requise
-                          </Badge>
-                        )
+                      {checkpoint.notes && (
+                        <p className="text-sm text-muted-foreground glass-effect p-3 rounded-lg">
+                          {checkpoint.notes}
+                        </p>
                       )}
                     </div>
-
-                    {checkpoint.notes && (
-                      <p className="text-sm text-muted-foreground glass-effect p-3 rounded-lg">
-                        {checkpoint.notes}
-                      </p>
-                    )}
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            ))
+          )}
         </div>
       </div>
     </div>

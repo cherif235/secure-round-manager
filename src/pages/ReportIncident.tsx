@@ -11,41 +11,47 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertCircle, Camera, ArrowLeft, Upload, X } from 'lucide-react';
-import { storage } from '@/lib/storage';
 import { toast } from 'sonner';
 import { Incident } from '@/types/security';
 import { sanitizeString, isValidDescription, isValidBase64Image, isValidSeverity } from '@/lib/validation';
+import { useAuth } from '@/hooks/useAuth';
+import { useShift } from '@/hooks/useShift';
 
-// Limite du nombre de photos par incident
 const MAX_PHOTOS = 5;
 const SEVERITY_OPTIONS = ['low', 'medium', 'high', 'critical'] as const;
 
 const ReportIncident = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { activeRound, reportIncident, isReportingIncident } = useShift(user?.id);
+  
   const [description, setDescription] = useState('');
   const [severity, setSeverity] = useState<Incident['severity']>('medium');
   const [photos, setPhotos] = useState<string[]>([]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [descriptionError, setDescriptionError] = useState('');
 
-  // Gestion de l'upload de photos avec validation
+  // Redirection si pas de ronde active
+  if (!activeRound) {
+    toast.error('Aucune ronde en cours');
+    navigate('/dashboard');
+    return null;
+  }
+
+  // Gestion de l'upload de photos
   const handlePhotoUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     
-    // Vérifier la limite de photos
     if (photos.length + files.length > MAX_PHOTOS) {
       toast.error(`Maximum ${MAX_PHOTOS} photos par incident`);
       return;
     }
     
     files.forEach(file => {
-      // Vérifier le type de fichier
       if (!file.type.startsWith('image/')) {
         toast.error('Seules les images sont acceptées');
         return;
       }
       
-      // Vérifier la taille (max 5MB)
       if (file.size > 5 * 1024 * 1024) {
         toast.error('Image trop volumineuse (max 5MB)');
         return;
@@ -68,7 +74,6 @@ const ReportIncident = () => {
       reader.readAsDataURL(file);
     });
     
-    // Reset l'input pour permettre de sélectionner le même fichier
     e.target.value = '';
   }, [photos.length]);
 
@@ -77,8 +82,7 @@ const ReportIncident = () => {
   }, []);
 
   // Validation et soumission
-  const handleSubmit = useCallback(() => {
-    // Nettoyer et valider la description
+  const handleSubmit = useCallback(async () => {
     const cleanDescription = sanitizeString(description);
     
     if (!cleanDescription) {
@@ -93,55 +97,38 @@ const ReportIncident = () => {
       return;
     }
     
-    // Vérifier la gravité
     if (!isValidSeverity(severity)) {
       toast.error('Niveau de gravité invalide');
       return;
     }
 
-    // Vérifier qu'une ronde est en cours
-    const currentRound = storage.getCurrentRound();
-    if (!currentRound) {
+    if (!activeRound) {
       toast.error('Aucune ronde en cours');
       navigate('/dashboard');
       return;
     }
 
-    setIsSubmitting(true);
-
-    // Créer l'incident avec un ID unique
-    const newIncident: Incident = {
-      id: `inc-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-      description: cleanDescription,
+    const success = await reportIncident(
+      activeRound.id,
+      cleanDescription,
       severity,
-      timestamp: new Date().toISOString(),
+      undefined, // actions
       photos,
-      location: {
-        lat: 12.1348,
-        lng: 15.0557,
-      },
-    };
+      12.1348, // locationLat simulé
+      15.0557  // locationLng simulé
+    );
 
-    // Sauvegarder l'incident
-    const saved = storage.addIncidentToCurrentRound(newIncident);
-    
-    if (!saved) {
-      toast.error('Stockage plein. Supprimez des photos ou terminez votre ronde.');
-      setIsSubmitting(false);
-      return;
+    if (success) {
+      toast.success('Incident signalé avec succès');
+      navigate('/checkpoints');
     }
+  }, [description, severity, photos, navigate, activeRound, reportIncident]);
 
-    toast.success('Incident signalé avec succès');
-    navigate('/checkpoints');
-  }, [description, severity, photos, navigate]);
-
-  // Mise à jour de la description avec nettoyage d'erreur
   const handleDescriptionChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setDescription(e.target.value);
     if (descriptionError) setDescriptionError('');
   }, [descriptionError]);
 
-  // Couleur selon la gravité
   const getSeverityColor = (sev: Incident['severity']) => {
     const colors = {
       low: 'text-success',
@@ -152,7 +139,6 @@ const ReportIncident = () => {
     return colors[sev] || 'text-muted-foreground';
   };
 
-  // Label selon la gravité
   const getSeverityLabel = (sev: Incident['severity']) => {
     const labels = {
       low: 'Faible',
@@ -308,10 +294,10 @@ const ReportIncident = () => {
           onClick={handleSubmit}
           className="w-full bg-danger hover:bg-danger/90"
           size="lg"
-          disabled={isSubmitting || !description.trim()}
+          disabled={isReportingIncident || !description.trim()}
         >
           <AlertCircle className="w-5 h-5 mr-2" />
-          {isSubmitting ? 'Envoi en cours...' : 'Signaler l\'incident'}
+          {isReportingIncident ? 'Envoi en cours...' : 'Signaler l\'incident'}
         </Button>
       </div>
     </div>
