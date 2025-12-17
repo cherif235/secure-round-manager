@@ -19,6 +19,21 @@ export function sanitizeString(input: string): string {
 }
 
 /**
+ * Échappe les caractères HTML pour prévenir les attaques XSS.
+ * À utiliser pour tout contenu utilisateur inséré dans du HTML.
+ */
+export function escapeHtml(input: string): string {
+  if (typeof input !== 'string') return '';
+  
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+/**
  * Valide un email.
  */
 export function isValidEmail(email: string): boolean {

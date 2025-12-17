@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import { DashboardCharts } from '@/components/DashboardCharts';
 import html2pdf from 'html2pdf.js';
 import { useAuth } from '@/hooks/useAuth';
+import { escapeHtml } from '@/lib/validation';
 
 const ManagerDashboard = memo(() => {
   const navigate = useNavigate();
@@ -118,6 +119,12 @@ const ManagerDashboard = memo(() => {
   }, []);
 
   const handleDownloadControllerPDF = useCallback((report: ControllerReport) => {
+    // Échapper toutes les données utilisateur pour prévenir XSS
+    const safeControllerName = escapeHtml(report.controllerName);
+    const safeSiteName = escapeHtml(report.siteName);
+    const safeAgentName = escapeHtml(report.agentName);
+    const safeReport = escapeHtml(report.report);
+    
     const element = document.createElement('div');
     element.innerHTML = `
       <div style="font-family: Arial, sans-serif; padding: 40px; max-width: 800px;">
@@ -129,9 +136,9 @@ const ManagerDashboard = memo(() => {
         <div style="margin-bottom: 30px;">
           <h2 style="color: #1e3a5f; font-size: 18px; border-bottom: 1px solid #ddd; padding-bottom: 10px;">Informations Générales</h2>
           <table style="width: 100%; border-collapse: collapse;">
-            <tr><td style="padding: 8px 0; color: #666; width: 40%;">Contrôleur:</td><td style="font-weight: bold;">${report.controllerName}</td></tr>
-            <tr><td style="padding: 8px 0; color: #666;">Site:</td><td style="font-weight: bold;">${report.siteName}</td></tr>
-            <tr><td style="padding: 8px 0; color: #666;">Agent contrôlé:</td><td style="font-weight: bold;">${report.agentName}</td></tr>
+            <tr><td style="padding: 8px 0; color: #666; width: 40%;">Contrôleur:</td><td style="font-weight: bold;">${safeControllerName}</td></tr>
+            <tr><td style="padding: 8px 0; color: #666;">Site:</td><td style="font-weight: bold;">${safeSiteName}</td></tr>
+            <tr><td style="padding: 8px 0; color: #666;">Agent contrôlé:</td><td style="font-weight: bold;">${safeAgentName}</td></tr>
             <tr><td style="padding: 8px 0; color: #666;">Date:</td><td>${new Date(report.timestamp).toLocaleDateString('fr-FR')}</td></tr>
             <tr><td style="padding: 8px 0; color: #666;">Heure:</td><td>${new Date(report.timestamp).toLocaleTimeString('fr-FR')}</td></tr>
           </table>
@@ -161,14 +168,14 @@ const ManagerDashboard = memo(() => {
         
         <div style="margin-bottom: 30px;">
           <h2 style="color: #1e3a5f; font-size: 18px; border-bottom: 1px solid #ddd; padding-bottom: 10px;">Observations</h2>
-          <p style="background: #f8f9fa; padding: 15px; border-radius: 8px; line-height: 1.6;">${report.report}</p>
+          <p style="background: #f8f9fa; padding: 15px; border-radius: 8px; line-height: 1.6;">${safeReport}</p>
         </div>
         
         ${report.photos.length > 0 ? `
           <div style="margin-bottom: 30px;">
             <h2 style="color: #1e3a5f; font-size: 18px; border-bottom: 1px solid #ddd; padding-bottom: 10px;">Photos (${report.photos.length})</h2>
             <div style="display: flex; flex-wrap: wrap; gap: 10px;">
-              ${report.photos.map(photo => `<img src="${photo}" style="width: 200px; height: 150px; object-fit: cover; border-radius: 8px; border: 1px solid #ddd;" />`).join('')}
+              ${report.photos.map(photo => `<img src="${escapeHtml(photo)}" style="width: 200px; height: 150px; object-fit: cover; border-radius: 8px; border: 1px solid #ddd;" />`).join('')}
             </div>
           </div>
         ` : ''}
@@ -182,7 +189,7 @@ const ManagerDashboard = memo(() => {
 
     const opt = {
       margin: 10,
-      filename: `rapport-controle-${report.siteName}-${report.date}.pdf`,
+      filename: `rapport-controle-${safeSiteName.replace(/[^a-zA-Z0-9]/g, '-')}-${report.date}.pdf`,
       image: { type: 'jpeg' as const, quality: 0.98 },
       html2canvas: { scale: 2, useCORS: true },
       jsPDF: { unit: 'mm' as const, format: 'a4' as const, orientation: 'portrait' as const }
