@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Play, Clock, MapPin, LogOut, CheckCircle2, TrendingUp, Shield, RotateCcw, Flag, AlertCircle, Trash2 } from 'lucide-react';
 import { storage } from '@/lib/storage';
-import { mockSites } from '@/lib/mockData';
+import { useSites } from '@/hooks/useSites';
 import { OfflineBadge } from '@/components/OfflineBadge';
 import { toast } from 'sonner';
 import { Shift } from '@/types/security';
@@ -19,6 +19,7 @@ import { useAuth } from '@/hooks/useAuth';
 const Dashboard = memo(() => {
   const navigate = useNavigate();
   const { user, profile, loading: authLoading, signOut } = useAuth();
+  const { data: sites = [], isLoading: sitesLoading } = useSites();
 
   const authedUser = useMemo(() => {
     if (!user || !profile?.role) return null;
@@ -60,7 +61,7 @@ const Dashboard = memo(() => {
       return;
     }
 
-    const site = mockSites.find(s => s.id === selectedSite);
+    const site = sites.find(s => s.id === selectedSite);
     if (!site) {
       toast.error('Site non trouvé');
       return;
@@ -91,7 +92,7 @@ const Dashboard = memo(() => {
 
     setCurrentShift(newShift);
     toast.success('Shift démarré avec succès!');
-  }, [currentUser, selectedSite, navigate]);
+  }, [currentUser, selectedSite, navigate, sites]);
 
   // Démarrer une nouvelle ronde
   const handleStartRound = useCallback(() => {
@@ -100,8 +101,14 @@ const Dashboard = memo(() => {
       return;
     }
 
+    const site = sites.find(s => s.id === currentShift.siteId);
+    if (!site) {
+      toast.error('Site non trouvé');
+      return;
+    }
+
     setIsLoading(true);
-    const newRound = storage.startNewRound(currentShift.siteId);
+    const newRound = storage.startNewRound(site);
     setIsLoading(false);
 
     if (!newRound) {
@@ -112,7 +119,7 @@ const Dashboard = memo(() => {
     setCurrentShift(storage.getCurrentShift());
     toast.success('Ronde démarrée!');
     navigate('/checkpoints');
-  }, [currentShift, navigate]);
+  }, [currentShift, navigate, sites]);
 
   // Continuer la ronde en cours
   const handleContinueRound = useCallback(() => {
@@ -358,7 +365,7 @@ const Dashboard = memo(() => {
                     <SelectValue placeholder="Sélectionnez un site" />
                   </SelectTrigger>
                   <SelectContent>
-                    {mockSites.map(site => (
+                    {sites.map(site => (
                       <SelectItem key={site.id} value={site.id} className="py-3">
                         <div className="flex items-center gap-2">
                           <MapPin className="w-4 h-4 text-primary" />

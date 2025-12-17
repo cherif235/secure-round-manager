@@ -11,7 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { FileText, Download, Eye, Search, Filter, LogOut, CheckCircle2, AlertCircle, Mail, MailX, TrendingUp, Users, AlertTriangle, RefreshCw, Shield, MapPin, XCircle, Camera, X, QrCode, UserPlus } from 'lucide-react';
 import { UserManagement } from '@/components/UserManagement';
 import { storage } from '@/lib/storage';
-import { mockReports, mockSites, mockControllerReports } from '@/lib/mockData';
+import { mockReports, mockControllerReports } from '@/lib/mockData';
+import { useSites } from '@/hooks/useSites';
 import { Report, ControllerReport } from '@/types/security';
 import { toast } from 'sonner';
 import { DashboardCharts } from '@/components/DashboardCharts';
@@ -20,6 +21,7 @@ import { useAuth } from '@/hooks/useAuth';
 const ManagerDashboard = memo(() => {
   const navigate = useNavigate();
   const { user, profile, loading: authLoading, signOut } = useAuth();
+  const { data: sites = [] } = useSites();
 
   const currentUser = useMemo(() => {
     if (!user || !profile?.role) return null;
@@ -195,7 +197,7 @@ const ManagerDashboard = memo(() => {
     let shift = shifts.find(s => s.id === report.shiftId);
     
     if (!shift) {
-      const site = mockSites.find(s => s.name === report.siteName);
+      const site = sites.find(s => s.name === report.siteName);
       if (site) {
         shift = {
           id: report.shiftId,
@@ -244,7 +246,7 @@ const ManagerDashboard = memo(() => {
     } else {
       toast.error('Rapport non trouvé');
     }
-  }, [navigate]);
+  }, [navigate, sites]);
 
   const filteredReports = useMemo(() => reports.filter(report => {
     const matchesSearch = report.agentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -440,7 +442,7 @@ const ManagerDashboard = memo(() => {
                   </SelectTrigger>
                   <SelectContent className="border-2 bg-background">
                     <SelectItem value="all" className="hover:bg-primary/10 cursor-pointer">Tous les sites</SelectItem>
-                    {mockSites.map(site => (
+                    {sites.map(site => (
                       <SelectItem key={site.id} value={site.name} className="hover:bg-primary/10 cursor-pointer">
                         {site.name}
                       </SelectItem>
