@@ -44,11 +44,16 @@ const QRScanner = ({ expectedCheckpointId, expectedQRCode, onSuccess, onClose }:
       setIsScanning(true);
       setError('');
 
+      // Calculer la taille de la zone de scan en fonction de l'écran
+      const screenWidth = window.innerWidth;
+      const qrBoxSize = Math.min(screenWidth - 48, 350); // Max 350px, avec marge de 24px de chaque côté
+
       await scannerRef.current.start(
         { facingMode: 'environment' },
         {
-          fps: 10,
-          qrbox: { width: 250, height: 250 },
+          fps: 15,
+          qrbox: { width: qrBoxSize, height: qrBoxSize },
+          aspectRatio: 1,
         },
         (decodedText) => {
           handleScanSuccess(decodedText);
@@ -160,17 +165,17 @@ const QRScanner = ({ expectedCheckpointId, expectedQRCode, onSuccess, onClose }:
         </Button>
       </div>
 
-      {/* Zone de scan */}
-      <div className="flex-1 flex flex-col items-center justify-center p-4">
-        <div className="w-full max-w-sm aspect-square rounded-lg overflow-hidden bg-black">
+      {/* Zone de scan - AGRANDIE pour faciliter le scan mobile */}
+      <div className="flex-1 flex flex-col items-center justify-center px-3 py-4">
+        <div className="w-full max-w-md aspect-square rounded-xl overflow-hidden bg-black border-2 border-white/20 shadow-2xl">
           <div id="qr-scanner-container" className="w-full h-full" />
         </div>
 
         {/* Instructions */}
-        <div className="mt-4 text-center text-white/80">
-          <p className="text-sm">Pointez la caméra vers le QR code du checkpoint</p>
-          <p className="text-xs mt-1 text-white/60">
-            Code attendu: {expectedQRCode}
+        <div className="mt-6 text-center text-white/90 px-4">
+          <p className="text-base font-medium">Pointez la caméra vers le QR code</p>
+          <p className="text-sm mt-2 text-white/60">
+            Centrez le QR code dans le cadre
           </p>
         </div>
 
