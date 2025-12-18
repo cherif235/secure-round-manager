@@ -181,9 +181,11 @@ export function useShift(userId?: string) {
 
       return round;
     },
-    onSuccess: () => {
+    onSuccess: (round) => {
       queryClient.invalidateQueries({ queryKey: ['shift-rounds'] });
       queryClient.invalidateQueries({ queryKey: ['round-validations'] });
+      // Important: la page Checkpoints utilise le hook useCheckpoints (queryKey: ['checkpoint-validations', roundId])
+      queryClient.invalidateQueries({ queryKey: ['checkpoint-validations', round.id] });
     },
   });
 
@@ -239,6 +241,14 @@ export function useShift(userId?: string) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['round-validations'] });
+      // Important: la liste Checkpoints est basée sur useCheckpoints (queryKey: ['checkpoint-validations', roundId])
+      if (activeRound?.id) {
+        queryClient.invalidateQueries({ queryKey: ['checkpoint-validations', activeRound.id] });
+      } else {
+        queryClient.invalidateQueries({ queryKey: ['checkpoint-validations'] });
+      }
+      // Si l'écran de détail est encore monté quelque part
+      queryClient.invalidateQueries({ queryKey: ['validation-detail'] });
     },
   });
 
