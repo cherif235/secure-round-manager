@@ -186,10 +186,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
+    // Nettoyer le localStorage KGS avant la déconnexion
+    storage.setCurrentUser(null);
+    storage.setCurrentShift(null);
+    
+    // Réinitialiser l'état local immédiatement
     setUser(null);
     setSession(null);
     setProfile(null);
+    
+    // Déconnecter de toutes les sessions (global scope)
+    await supabase.auth.signOut({ scope: 'global' });
   }, []);
 
   return (
