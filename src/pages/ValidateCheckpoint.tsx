@@ -157,8 +157,15 @@ const ValidateCheckpoint = () => {
       );
 
       if (success) {
-        toast.success('Checkpoint validé !');
-        navigate('/checkpoints');
+        toast.success('Checkpoint validé !', {
+          description: 'Vous allez être redirigé vers la liste des checkpoints.',
+        });
+        // Petit délai pour laisser le toast s'afficher
+        setTimeout(() => {
+          navigate('/checkpoints', { replace: true });
+        }, 500);
+      } else {
+        toast.error('Erreur lors de la validation. Réessayez.');
       }
     } catch (error) {
       console.error('Erreur validation:', error);
