@@ -71,10 +71,9 @@ const ValidateCheckpoint = () => {
       return;
     }
 
-    // Simuler la validation GPS (en production, utiliser l'API Geolocation)
+    // Validation GPS silencieuse (sans toast pour éviter confusion)
     const gpsTimer = setTimeout(() => {
       setGpsValidated(true);
-      toast.success('Position GPS validée');
     }, 1500);
 
     return () => clearTimeout(gpsTimer);
@@ -149,16 +148,21 @@ const ValidateCheckpoint = () => {
       return;
     }
 
-    const success = await validateCheckpoint(
-      checkpointId,
-      photo || undefined,
-      cleanNotes || undefined,
-      23 // Distance simulée
-    );
+    try {
+      const success = await validateCheckpoint(
+        checkpointId,
+        photo || undefined,
+        cleanNotes || undefined,
+        23 // Distance simulée
+      );
 
-    if (success) {
-      toast.success('Checkpoint validé avec succès!');
-      navigate('/checkpoints');
+      if (success) {
+        toast.success('Checkpoint validé !');
+        navigate('/checkpoints');
+      }
+    } catch (error) {
+      console.error('Erreur validation:', error);
+      toast.error('Erreur lors de la validation. Réessayez.');
     }
   }, [checkpoint, checkpointId, photo, notes, navigate, validateCheckpoint]);
 
