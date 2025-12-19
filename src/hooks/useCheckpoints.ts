@@ -24,40 +24,39 @@ export interface CheckpointWithValidation {
 }
 
 export function useCheckpoints(roundId?: string, siteId?: string) {
-  // Récupérer les checkpoints du site
-  const { data: checkpoints = [], isLoading: checkpointsLoading } = useQuery({
-    queryKey: ['checkpoints', siteId],
+  // Fetch checkpoints AND validations in a SINGLE parallel query for speed
+  const { data, isLoading } = useQuery({
+    queryKey: ['checkpoints-with-validations', siteId, roundId],
     queryFn: async () => {
-      if (!siteId) return [];
+      if (!siteId || !roundId) return { checkpoints: [], validations: [] };
       
-      const { data, error } = await supabase
-        .from('checkpoints')
-        .select('*')
-        .eq('site_id', siteId)
-        .order('order', { ascending: true });
+      // Parallel fetch for speed
+      const [checkpointsResult, validationsResult] = await Promise.all([
+        supabase
+          .from('checkpoints')
+          .select('*')
+          .eq('site_id', siteId)
+          .order('order', { ascending: true }),
+        supabase
+          .from('checkpoint_validations')
+          .select('*')
+          .eq('round_id', roundId)
+      ]);
       
-      if (error) throw error;
-      return data;
+      if (checkpointsResult.error) throw checkpointsResult.error;
+      if (validationsResult.error) throw validationsResult.error;
+      
+      return {
+        checkpoints: checkpointsResult.data || [],
+        validations: validationsResult.data || []
+      };
     },
-    enabled: !!siteId,
+    enabled: !!siteId && !!roundId,
+    staleTime: 30 * 1000, // 30 seconds
   });
 
-  // Récupérer les validations de la ronde
-  const { data: validations = [], isLoading: validationsLoading } = useQuery({
-    queryKey: ['checkpoint-validations', roundId],
-    queryFn: async () => {
-      if (!roundId) return [];
-      
-      const { data, error } = await supabase
-        .from('checkpoint_validations')
-        .select('*')
-        .eq('round_id', roundId);
-      
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!roundId,
-  });
+  const checkpoints = data?.checkpoints || [];
+  const validations = data?.validations || [];
 
   // Fusionner checkpoints et validations
   const checkpointsWithValidation = useMemo<CheckpointWithValidation[]>(() => {
@@ -90,7 +89,7 @@ export function useCheckpoints(roundId?: string, siteId?: string) {
 
   return {
     checkpoints: checkpointsWithValidation,
-    isLoading: checkpointsLoading || validationsLoading,
+    isLoading,
     completedCount,
     totalCount,
     allCompleted,
