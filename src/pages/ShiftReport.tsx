@@ -113,76 +113,99 @@ const ShiftReport = () => {
     };
   }, []);
 
+  // Charger immédiatement depuis state si disponible
   useEffect(() => {
-    if (shiftFromState) {
-      // Si les données viennent du state, on les normalise
+    if (shiftFromState && !shift) {
       const agentName = shiftFromState.agentName || 'Agent';
       setShift(normalizeShiftData(shiftFromState, agentName));
     }
-  }, [shiftFromState, normalizeShiftData]);
+  }, [shiftFromState, shift, normalizeShiftData]);
 
+  // Charger depuis DB seulement si pas de state (accès direct URL)
   useEffect(() => {
-    if (shift) return;
+    if (shift || shiftFromState) return;
     if (!shiftId) return;
 
     let cancelled = false;
-    (async () => {
-      try {
-        setLoadingShift(true);
-        setLoadError(null);
+    setLoadingShift(true);
+    setLoadError(null);
 
-        const { data: shiftData, error: shiftError } = await supabase
-          .from('shifts')
-          .select(`
-            *,
-            sites (id, name, address),
-            rounds (
-              id,
-              start_time,
-              end_time,
-              status,
-              checkpoint_validations (
-                id,
-                status,
-                notes,
-                photo,
-                validated_at,
-                distance,
-                checkpoints (id, name, qr_code, lat, lng, order, photo_required)
-              ),
-              incidents (id, description, severity, actions, photos, timestamp, location_lat, location_lng)
-            )
-          `)
-          .eq('id', shiftId)
-          .maybeSingle();
+    // Requêtes en parallèle pour plus de rapidité
+    Promise.all([
+      supabase
+        .from('shifts')
+        .select('*, sites(id, name)')
+        .eq('id', shiftId)
+        .maybeSingle(),
+      supabase
+        .from('rounds')
+        .select('id, start_time, end_time, status')
+        .eq('shift_id', shiftId)
+        .order('start_time'),
+    ]).then(async ([shiftRes, roundsRes]) => {
+      if (cancelled) return;
+      
+      if (shiftRes.error || !shiftRes.data) {
+        setLoadError('Rapport introuvable');
+        setLoadingShift(false);
+        return;
+      }
 
-        if (shiftError) throw shiftError;
-        if (!shiftData) {
-          if (!cancelled) setLoadError('Rapport introuvable');
-          return;
-        }
-
-        const { data: agentProfile } = await supabase
+      const shiftData = shiftRes.data;
+      const rounds = roundsRes.data || [];
+      
+      // Récupérer checkpoints et incidents en parallèle
+      const roundIds = rounds.map(r => r.id);
+      
+      const [validationsRes, incidentsRes, profileRes] = await Promise.all([
+        roundIds.length > 0 
+          ? supabase
+              .from('checkpoint_validations')
+              .select('*, checkpoints(id, name, qr_code)')
+              .in('round_id', roundIds)
+          : Promise.resolve({ data: [] }),
+        roundIds.length > 0
+          ? supabase
+              .from('incidents')
+              .select('*')
+              .in('round_id', roundIds)
+          : Promise.resolve({ data: [] }),
+        supabase
           .from('profiles')
           .select('full_name')
           .eq('id', shiftData.agent_id)
-          .maybeSingle();
+          .maybeSingle(),
+      ]);
 
-        if (!cancelled) {
-          setShift(normalizeShiftData(shiftData, agentProfile?.full_name || 'Agent'));
-        }
-      } catch (e: any) {
-        console.error('ShiftReport load error:', e);
-        if (!cancelled) setLoadError("Impossible de charger le rapport");
-      } finally {
-        if (!cancelled) setLoadingShift(false);
+      if (cancelled) return;
+
+      const validations = validationsRes.data || [];
+      const incidents = incidentsRes.data || [];
+
+      // Assembler les données par ronde
+      const roundsWithData = rounds.map(round => ({
+        ...round,
+        checkpoint_validations: validations.filter(v => v.round_id === round.id),
+        incidents: incidents.filter(i => i.round_id === round.id),
+      }));
+
+      const fullShiftData = {
+        ...shiftData,
+        rounds: roundsWithData,
+      };
+
+      setShift(normalizeShiftData(fullShiftData, profileRes.data?.full_name || 'Agent'));
+      setLoadingShift(false);
+    }).catch(err => {
+      if (!cancelled) {
+        console.error('ShiftReport load error:', err);
+        setLoadError("Impossible de charger le rapport");
+        setLoadingShift(false);
       }
-    })();
+    });
 
-    return () => {
-      cancelled = true;
-    };
-  }, [shift, shiftId, normalizeShiftData]);
+    return () => { cancelled = true; };
+  }, [shift, shiftFromState, shiftId, normalizeShiftData]);
 
   const isReady = !!shift;
 
