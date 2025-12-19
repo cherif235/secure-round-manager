@@ -16,14 +16,31 @@ const ShiftReport = () => {
   const { profile } = useAuth();
   const hasAutoDownloadedRef = useRef(false);
 
+  const backPath = profile?.role === 'manager'
+    ? '/manager'
+    : profile?.role === 'controller'
+      ? '/controller'
+      : '/dashboard';
+
   if (!shift) {
-    const redirectPath = profile?.role === 'manager'
-      ? '/manager'
-      : profile?.role === 'controller'
-        ? '/controller'
-        : '/dashboard';
-    navigate(redirectPath, { replace: true });
-    return null;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-6">
+        <Card className="max-w-lg w-full">
+          <CardHeader>
+            <CardTitle>Rapport introuvable</CardTitle>
+            <CardDescription>
+              Le rapport n’a pas pu être chargé. Si vous avez rafraîchi la page, le lien direct ne contient pas les données du rapport.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex justify-end">
+            <Button onClick={() => navigate(backPath)} className="gap-2">
+              <ArrowLeft className="w-4 h-4" />
+              Retour
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   const completedCheckpoints = shift.checkpoints.filter(cp => cp.status === 'completed').length;
