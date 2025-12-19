@@ -219,29 +219,30 @@ const ShiftReport = () => {
     if (!element) return;
 
     setDownloading(true);
-    toast.info('Génération du PDF en cours...');
+    toast.info('Génération du PDF...');
 
-    // Optimisations pour rapidité
+    // Optimisations maximales pour rapidité
     const opt = {
-      margin: [8, 8, 8, 8] as [number, number, number, number],
+      margin: [5, 5, 5, 5] as [number, number, number, number],
       filename: `Rapport-Shift-${shift.siteName}-${new Date(shift.date || shift.startTime).toLocaleDateString('fr-FR').replace(/\//g, '-')}.pdf`,
-      image: { type: 'jpeg' as const, quality: 0.8 },
+      image: { type: 'jpeg' as const, quality: 0.6 },
       html2canvas: {
-        scale: 1.5, // Réduit de 2 pour plus de rapidité
+        scale: 1,
         useCORS: true,
         logging: false,
         backgroundColor: '#ffffff',
         windowWidth: 800,
+        imageTimeout: 0,
+        allowTaint: true,
       },
       jsPDF: {
         unit: 'mm' as const,
         format: 'a4' as const,
         orientation: 'portrait' as const,
+        compress: true,
       },
       pagebreak: {
-        mode: ['css', 'legacy'] as any,
-        before: '.page-break-before',
-        after: '.page-break-after',
+        mode: ['css'] as any,
         avoid: '.avoid-break',
       },
     };
@@ -483,7 +484,8 @@ const ShiftReport = () => {
                                         <img
                                           src={checkpoint.photo}
                                           alt={`Photo ${checkpoint.name}`}
-                                          className="w-24 h-24 object-cover rounded border-2 border-gray-300"
+                                          className="w-20 h-20 object-cover rounded border border-gray-300"
+                                          loading="eager"
                                         />
                                       </div>
                                     )}
@@ -544,7 +546,8 @@ const ShiftReport = () => {
                                           key={pIndex}
                                           src={photo}
                                           alt={`Photo incident ${pIndex + 1}`}
-                                          className="w-20 h-20 object-cover rounded border-2 border-gray-300"
+                                          className="w-16 h-16 object-cover rounded border border-gray-300"
+                                          loading="eager"
                                         />
                                       ))}
                                     </div>
