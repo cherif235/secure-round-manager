@@ -177,7 +177,7 @@ const Login = memo(() => {
                   autoComplete="email"
                   aria-invalid={!!errors.email}
                   aria-describedby={errors.email ? 'email-error' : undefined}
-                  className={`h-12 bg-white/5 border-white/10 text-white placeholder:text-white/30 focus:border-primary/50 focus:ring-primary/20 transition-all duration-300 ${errors.email ? 'border-destructive/50' : ''}`}
+                  className={`h-12 bg-[#0d1a2d] border-white/10 text-white placeholder:text-white/30 focus:bg-[#0d1a2d] focus:border-primary/50 focus:ring-primary/20 transition-all duration-300 ${errors.email ? 'border-destructive/50' : ''}`}
                 />
               </div>
               {errors.email && (
@@ -203,7 +203,7 @@ const Login = memo(() => {
                   autoComplete="current-password"
                   aria-invalid={!!errors.password}
                   aria-describedby={errors.password ? 'password-error' : undefined}
-                  className={`h-12 bg-white/5 border-white/10 text-white placeholder:text-white/30 focus:border-primary/50 focus:ring-primary/20 transition-all duration-300 ${errors.password ? 'border-destructive/50' : ''}`}
+                  className={`h-12 bg-[#0d1a2d] border-white/10 text-white placeholder:text-white/30 focus:bg-[#0d1a2d] focus:border-primary/50 focus:ring-primary/20 transition-all duration-300 ${errors.password ? 'border-destructive/50' : ''}`}
                 />
               </div>
               {errors.password && (
