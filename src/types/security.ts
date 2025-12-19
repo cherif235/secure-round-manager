@@ -19,6 +19,7 @@ export interface ControllerReport {
   location: {
     lat: number;
     lng: number;
+    address?: string;
   };
   agentPresent: boolean;
   agentWorkingProperly: boolean;

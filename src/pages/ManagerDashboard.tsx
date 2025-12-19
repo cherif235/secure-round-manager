@@ -84,7 +84,7 @@ const ManagerDashboard = memo(() => {
       siteName: cr.sites?.name || 'Site inconnu',
       date: cr.date,
       timestamp: cr.timestamp,
-      location: { lat: cr.location_lat, lng: cr.location_lng },
+      location: { lat: cr.location_lat, lng: cr.location_lng, address: cr.location_address },
       agentPresent: cr.agent_present,
       agentWorkingProperly: cr.agent_working_properly,
       agentName: cr.agent_name,
@@ -126,6 +126,7 @@ const ManagerDashboard = memo(() => {
     const safeSiteName = escapeHtml(report.siteName);
     const safeAgentName = escapeHtml(report.agentName);
     const safeReport = escapeHtml(report.report);
+    const safeAddress = report.location.address ? escapeHtml(report.location.address) : null;
     
     const element = document.createElement('div');
     element.innerHTML = `
@@ -162,6 +163,7 @@ const ManagerDashboard = memo(() => {
         
         <div style="margin-bottom: 30px;">
           <h2 style="color: #1e3a5f; font-size: 18px; border-bottom: 1px solid #ddd; padding-bottom: 10px;">Localisation GPS (Anti-fraude)</h2>
+          ${safeAddress ? `<p style="background: #e8f5e9; padding: 12px; border-radius: 8px; margin-bottom: 8px; font-weight: 500; color: #2e7d32;">📍 ${safeAddress}</p>` : ''}
           <p style="background: #f0f9ff; padding: 12px; border-radius: 8px; font-family: monospace;">
             Latitude: ${report.location.lat.toFixed(6)}<br/>
             Longitude: ${report.location.lng.toFixed(6)}

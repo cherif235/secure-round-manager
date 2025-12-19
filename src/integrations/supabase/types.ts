@@ -121,6 +121,7 @@ export type Database = {
           created_at: string
           date: string
           id: string
+          location_address: string | null
           location_lat: number
           location_lng: number
           photos: string[] | null
@@ -136,6 +137,7 @@ export type Database = {
           created_at?: string
           date?: string
           id?: string
+          location_address?: string | null
           location_lat: number
           location_lng: number
           photos?: string[] | null
@@ -151,6 +153,7 @@ export type Database = {
           created_at?: string
           date?: string
           id?: string
+          location_address?: string | null
           location_lat?: number
           location_lng?: number
           photos?: string[] | null

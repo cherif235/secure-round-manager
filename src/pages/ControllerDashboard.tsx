@@ -199,6 +199,7 @@ const ControllerDashboard = memo(() => {
           photos: photos,
           location_lat: location.lat,
           location_lng: location.lng,
+          location_address: location.address || null,
           agent_present: agentPresent,
           agent_working_properly: agentWorkingProperly,
         })
@@ -284,9 +285,9 @@ const ControllerDashboard = memo(() => {
         {/* GPS Status Card */}
         <Card className={`glass-effect border-2 ${location ? 'border-success/30' : 'border-warning/30'}`}>
           <CardContent className="py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className={`p-2 rounded-lg ${location ? 'bg-success-light' : 'bg-warning-light'}`}>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                <div className={`p-2 rounded-lg flex-shrink-0 ${location ? 'bg-success-light' : 'bg-warning-light'}`}>
                   <MapPin className={`w-5 h-5 ${location ? 'text-success' : 'text-warning'}`} />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -299,7 +300,7 @@ const ControllerDashboard = memo(() => {
                   ) : location ? (
                     <div className="space-y-0.5">
                       {location.address && (
-                        <p className="text-xs text-success font-medium truncate">
+                        <p className="text-xs text-success font-medium break-words">
                           {location.address}
                         </p>
                       )}
@@ -317,6 +318,7 @@ const ControllerDashboard = memo(() => {
                 size="sm" 
                 onClick={getLocation}
                 disabled={locationLoading}
+                className="w-full sm:w-auto flex-shrink-0"
               >
                 {locationLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Actualiser'}
               </Button>
@@ -373,35 +375,37 @@ const ControllerDashboard = memo(() => {
 
               {/* Agent Status Checkboxes */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="flex items-center space-x-3 p-4 rounded-lg border-2 border-border hover:border-primary/50 transition-colors">
+                <div className="flex items-start space-x-3 p-3 sm:p-4 rounded-lg border-2 border-border hover:border-primary/50 transition-colors">
                   <Checkbox
                     id="agentPresent"
                     checked={agentPresent}
                     onCheckedChange={(checked) => setAgentPresent(checked as boolean)}
+                    className="mt-0.5"
                   />
-                  <Label htmlFor="agentPresent" className="flex items-center gap-2 cursor-pointer">
+                  <Label htmlFor="agentPresent" className="flex items-center gap-2 cursor-pointer text-sm leading-tight">
                     {agentPresent ? (
-                      <CheckCircle2 className="w-4 h-4 text-success" />
+                      <CheckCircle2 className="w-4 h-4 text-success flex-shrink-0" />
                     ) : (
-                      <XCircle className="w-4 h-4 text-muted-foreground" />
+                      <XCircle className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                     )}
-                    Agent présent sur site
+                    <span>Agent présent sur site</span>
                   </Label>
                 </div>
                 
-                <div className="flex items-center space-x-3 p-4 rounded-lg border-2 border-border hover:border-primary/50 transition-colors">
+                <div className="flex items-start space-x-3 p-3 sm:p-4 rounded-lg border-2 border-border hover:border-primary/50 transition-colors">
                   <Checkbox
                     id="agentWorking"
                     checked={agentWorkingProperly}
                     onCheckedChange={(checked) => setAgentWorkingProperly(checked as boolean)}
+                    className="mt-0.5"
                   />
-                  <Label htmlFor="agentWorking" className="flex items-center gap-2 cursor-pointer">
+                  <Label htmlFor="agentWorking" className="flex items-center gap-2 cursor-pointer text-sm leading-tight">
                     {agentWorkingProperly ? (
-                      <CheckCircle2 className="w-4 h-4 text-success" />
+                      <CheckCircle2 className="w-4 h-4 text-success flex-shrink-0" />
                     ) : (
-                      <XCircle className="w-4 h-4 text-muted-foreground" />
+                      <XCircle className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                     )}
-                    Travail conforme
+                    <span>Travail conforme</span>
                   </Label>
                 </div>
               </div>
