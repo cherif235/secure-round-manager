@@ -85,10 +85,19 @@ export function useManagerDashboard() {
       if (profilesResult.error) throw profilesResult.error;
       if (controllerResult.error) throw controllerResult.error;
 
+      // Map controller names from profiles
+      const controllerReportsWithNames = (controllerResult.data || []).map((report: any) => {
+        const controllerProfile = profilesResult.data?.find(p => p.id === report.controller_id);
+        return {
+          ...report,
+          controller_name: controllerProfile?.full_name || 'Contrôleur'
+        };
+      });
+
       return {
         shifts: shiftsResult.data || [],
         profiles: profilesResult.data || [],
-        controllerReports: controllerResult.data || []
+        controllerReports: controllerReportsWithNames
       };
     },
     staleTime: 30 * 1000, // 30 seconds
