@@ -17,6 +17,9 @@ export interface ActiveAgent {
   total_checkpoints: number;
   incidents_count: number;
   status: 'active' | 'idle';
+  current_round_start?: string;
+  last_round_end?: string;
+  completed_rounds_count: number;
 }
 
 export interface ShiftReport {
@@ -158,6 +161,10 @@ export function useManagerDashboard() {
       const allValidations = rounds.flatMap((r: any) => r.checkpoint_validations || []);
       const allIncidents = rounds.flatMap((r: any) => r.incidents || []);
       const activeRound = rounds.find((r: any) => r.status === 'in-progress');
+      const completedRounds = rounds.filter((r: any) => r.status === 'completed');
+      const lastCompletedRound = completedRounds.length > 0 
+        ? completedRounds.sort((a: any, b: any) => new Date(b.end_time).getTime() - new Date(a.end_time).getTime())[0]
+        : null;
       
       return {
         id: shift.agent_id,
@@ -170,6 +177,9 @@ export function useManagerDashboard() {
         total_checkpoints: allValidations.length,
         incidents_count: allIncidents.length,
         status: activeRound ? 'active' as const : 'idle' as const,
+        current_round_start: activeRound?.start_time,
+        last_round_end: lastCompletedRound?.end_time,
+        completed_rounds_count: completedRounds.length,
       };
     });
 
