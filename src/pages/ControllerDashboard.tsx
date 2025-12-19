@@ -64,7 +64,7 @@ const ControllerDashboard = memo(() => {
         .select('id, site_id, agent_name, timestamp, agent_present, agent_working_properly, sites(name)')
         .eq('controller_id', currentUser.id)
         .order('timestamp', { ascending: false })
-        .limit(5);
+        .limit(3);
       
       if (data) {
         setMyReports(data.map(r => ({
@@ -455,14 +455,17 @@ const ControllerDashboard = memo(() => {
         {/* Recent Reports */}
         {myReports.length > 0 && (
           <Card className="glass-effect border-2 border-border">
-            <CardHeader>
+            <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <History className="w-5 h-5 text-primary" />
-                Mes derniers rapports
+                Mes 3 derniers rapports
               </CardTitle>
+              <p className="text-xs text-muted-foreground">
+                L'historique complet est conservé pour le manager
+              </p>
             </CardHeader>
             <CardContent className="space-y-3">
-              {myReports.slice(-3).reverse().map((r) => (
+              {myReports.map((r) => (
                 <div
                   key={r.id}
                   className="p-3 rounded-lg border border-border bg-background/50 space-y-2"
