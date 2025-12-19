@@ -7,8 +7,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { FileText, Download, Eye, Search, Filter, LogOut, CheckCircle2, AlertCircle, Mail, MailX, TrendingUp, Users, AlertTriangle, RefreshCw, Shield, MapPin, XCircle, Camera, X, QrCode, UserPlus, Activity, Clock, User } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Checkbox } from '@/components/ui/checkbox';
+import { FileText, Download, Eye, Search, Filter, LogOut, CheckCircle2, AlertCircle, Mail, MailX, TrendingUp, Users, AlertTriangle, RefreshCw, Shield, MapPin, XCircle, Camera, X, QrCode, UserPlus, Activity, Clock, User, Trash2 } from 'lucide-react';
 import { UserManagement } from '@/components/UserManagement';
 import { storage } from '@/lib/storage';
 import { mockReports, mockControllerReports } from '@/lib/mockData';
@@ -54,6 +55,13 @@ const ManagerDashboard = memo(() => {
   const [activeTab, setActiveTab] = useState<string>('live');
   const [selectedControllerReport, setSelectedControllerReport] = useState<ControllerReport | null>(null);
   const [controllerPeriodFilter, setControllerPeriodFilter] = useState<'today' | 'week' | 'month' | 'all'>('all');
+  
+  // États pour la sélection et suppression
+  const [selectedAgentReports, setSelectedAgentReports] = useState<Set<string>>(new Set());
+  const [selectedControllerReports, setSelectedControllerReports] = useState<Set<string>>(new Set());
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteType, setDeleteType] = useState<'agent' | 'controller'>('agent');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Convertir les rapports Supabase en format Report pour compatibilité
   const reports: Report[] = useMemo(() => {
@@ -380,6 +388,127 @@ const ManagerDashboard = memo(() => {
     // Ouvre le rapport puis déclenche le téléchargement automatiquement
     handleViewReport(report, { autoDownload: true });
   }, [handleViewReport]);
+
+  // Handlers pour la sélection des rapports agents
+  const toggleAgentReportSelection = useCallback((reportId: string) => {
+    setSelectedAgentReports(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(reportId)) {
+        newSet.delete(reportId);
+      } else {
+        newSet.add(reportId);
+      }
+      return newSet;
+    });
+  }, []);
+
+  const toggleAllAgentReports = useCallback(() => {
+    if (selectedAgentReports.size === filteredReports.length) {
+      setSelectedAgentReports(new Set());
+    } else {
+      setSelectedAgentReports(new Set(filteredReports.map(r => r.shiftId)));
+    }
+  }, [filteredReports, selectedAgentReports.size]);
+
+  // Handlers pour la sélection des rapports contrôleurs
+  const toggleControllerReportSelection = useCallback((reportId: string) => {
+    setSelectedControllerReports(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(reportId)) {
+        newSet.delete(reportId);
+      } else {
+        newSet.add(reportId);
+      }
+      return newSet;
+    });
+  }, []);
+
+  const toggleAllControllerReports = useCallback(() => {
+    if (selectedControllerReports.size === filteredControllerReports.length) {
+      setSelectedControllerReports(new Set());
+    } else {
+      setSelectedControllerReports(new Set(filteredControllerReports.map(r => r.id)));
+    }
+  }, [filteredControllerReports, selectedControllerReports.size]);
+
+  // Handler pour ouvrir la confirmation de suppression
+  const handleOpenDeleteConfirm = useCallback((type: 'agent' | 'controller') => {
+    setDeleteType(type);
+    setDeleteConfirmOpen(true);
+  }, []);
+
+  // Handler pour supprimer les rapports sélectionnés
+  const handleDeleteSelected = useCallback(async () => {
+    setIsDeleting(true);
+    try {
+      if (deleteType === 'agent') {
+        const shiftIds = Array.from(selectedAgentReports);
+        
+        // Pour chaque shift, supprimer en ordre: incidents, checkpoint_validations, rounds, puis shift
+        for (const shiftId of shiftIds) {
+          // 1. Récupérer les rounds de ce shift
+          const { data: rounds } = await supabase
+            .from('rounds')
+            .select('id')
+            .eq('shift_id', shiftId);
+          
+          if (rounds && rounds.length > 0) {
+            const roundIds = rounds.map(r => r.id);
+            
+            // 2. Supprimer les incidents liés aux rounds
+            await supabase
+              .from('incidents')
+              .delete()
+              .in('round_id', roundIds);
+            
+            // 3. Supprimer les checkpoint_validations liées aux rounds
+            await supabase
+              .from('checkpoint_validations')
+              .delete()
+              .in('round_id', roundIds);
+            
+            // 4. Supprimer les rounds
+            await supabase
+              .from('rounds')
+              .delete()
+              .eq('shift_id', shiftId);
+          }
+          
+          // 5. Supprimer le shift
+          const { error: shiftError } = await supabase
+            .from('shifts')
+            .delete()
+            .eq('id', shiftId);
+          
+          if (shiftError) throw shiftError;
+        }
+        
+        toast.success(`${shiftIds.length} rapport(s) agent supprimé(s)`);
+        setSelectedAgentReports(new Set());
+      } else {
+        // Suppression des rapports contrôleurs
+        const reportIds = Array.from(selectedControllerReports);
+        
+        const { error } = await supabase
+          .from('controller_reports')
+          .delete()
+          .in('id', reportIds);
+        
+        if (error) throw error;
+        
+        toast.success(`${reportIds.length} rapport(s) contrôleur supprimé(s)`);
+        setSelectedControllerReports(new Set());
+      }
+      
+      refetch();
+    } catch (error) {
+      console.error('Erreur lors de la suppression:', error);
+      toast.error('Erreur lors de la suppression des rapports');
+    } finally {
+      setIsDeleting(false);
+      setDeleteConfirmOpen(false);
+    }
+  }, [deleteType, selectedAgentReports, selectedControllerReports, refetch]);
 
   // Early returns après tous les hooks
   if (authLoading || dataLoading || (user && !profile?.role)) {
@@ -712,30 +841,49 @@ const ManagerDashboard = memo(() => {
             </Card>
           </TabsContent>
 
-          {/* Agent Reports Tab */}
           <TabsContent value="agents">
             <Card className="glass-effect-strong border-2 border-primary/30 shadow-xl overflow-hidden transition-all duration-500 hover:border-primary/50">
               <CardHeader className="bg-gradient-to-r from-primary/5 via-accent/5 to-primary/5 border-b border-border/50">
-                <CardTitle className="text-xl sm:text-2xl font-display flex items-center gap-2 sm:gap-3 flex-wrap">
-                  <div className="p-2 sm:p-2.5 bg-gradient-to-br from-primary-light to-primary-light/50 rounded-lg">
-                    <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
-                  </div>
-                  <span className="gradient-text">Rapports des Agents</span>
-                </CardTitle>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  <CardTitle className="text-xl sm:text-2xl font-display flex items-center gap-2 sm:gap-3 flex-wrap">
+                    <div className="p-2 sm:p-2.5 bg-gradient-to-br from-primary-light to-primary-light/50 rounded-lg">
+                      <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
+                    </div>
+                    <span className="gradient-text">Rapports des Agents</span>
+                  </CardTitle>
+                  
+                  {/* Bouton de suppression des sélectionnés */}
+                  {selectedAgentReports.size > 0 && (
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => handleOpenDeleteConfirm('agent')}
+                      className="gap-2"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Supprimer ({selectedAgentReports.size})
+                    </Button>
+                  )}
+                </div>
               </CardHeader>
               <CardContent className="p-0">
                 <div className="overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow className="hover:bg-transparent border-b-2 border-border/50 bg-muted/30">
-                        <TableHead className="font-bold text-foreground py-4 text-xs sm:text-sm">ID</TableHead>
+                        <TableHead className="w-12 py-4">
+                          <Checkbox
+                            checked={filteredReports.length > 0 && selectedAgentReports.size === filteredReports.length}
+                            onCheckedChange={toggleAllAgentReports}
+                            aria-label="Sélectionner tout"
+                          />
+                        </TableHead>
                         <TableHead className="font-bold text-foreground text-xs sm:text-sm">Date</TableHead>
                         <TableHead className="font-bold text-foreground text-xs sm:text-sm">Agent</TableHead>
                         <TableHead className="font-bold text-foreground text-xs sm:text-sm">Site</TableHead>
                         <TableHead className="font-bold text-foreground text-xs sm:text-sm">Horaires</TableHead>
                         <TableHead className="text-center font-bold text-foreground text-xs sm:text-sm">Checkpoints</TableHead>
                         <TableHead className="text-center font-bold text-foreground text-xs sm:text-sm">Incidents</TableHead>
-                        <TableHead className="text-center font-bold text-foreground text-xs sm:text-sm">Email</TableHead>
                         <TableHead className="font-bold text-foreground text-xs sm:text-sm">Statut</TableHead>
                         <TableHead className="text-right font-bold text-foreground pr-6 text-xs sm:text-sm">Actions</TableHead>
                       </TableRow>
@@ -755,11 +903,17 @@ const ManagerDashboard = memo(() => {
                         filteredReports.map((report, index) => (
                           <TableRow 
                             key={report.id} 
-                            className="hover:bg-primary/5 transition-all duration-300 cursor-pointer border-b border-border/30 group animate-fade-in"
+                            className={`hover:bg-primary/5 transition-all duration-300 cursor-pointer border-b border-border/30 group animate-fade-in ${
+                              selectedAgentReports.has(report.shiftId) ? 'bg-primary/10' : ''
+                            }`}
                             style={{ animationDelay: `${index * 0.05}s` }}
                           >
-                            <TableCell className="font-mono text-xs text-muted-foreground group-hover:text-primary transition-colors py-4">
-                              {report.id}
+                            <TableCell className="py-4" onClick={(e) => e.stopPropagation()}>
+                              <Checkbox
+                                checked={selectedAgentReports.has(report.shiftId)}
+                                onCheckedChange={() => toggleAgentReportSelection(report.shiftId)}
+                                aria-label={`Sélectionner ${report.agentName}`}
+                              />
                             </TableCell>
                             <TableCell className="text-sm font-medium whitespace-nowrap">
                               {new Date(report.date).toLocaleDateString('fr-FR', {
@@ -807,19 +961,6 @@ const ManagerDashboard = memo(() => {
                               >
                                 {report.incidentsCount}
                               </Badge>
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <div className="inline-flex items-center justify-center w-10 h-10 rounded-full transition-all duration-300 group-hover:scale-110">
-                                {report.emailSent ? (
-                                  <div className="p-2 bg-success-light rounded-full">
-                                    <Mail className="w-5 h-5 text-success" />
-                                  </div>
-                                ) : (
-                                  <div className="p-2 bg-muted/50 rounded-full">
-                                    <MailX className="w-5 h-5 text-muted-foreground" />
-                                  </div>
-                                )}
-                              </div>
                             </TableCell>
                             <TableCell>{getStatusBadge(report.status)}</TableCell>
                             <TableCell className="text-right pr-4">
@@ -869,8 +1010,31 @@ const ManagerDashboard = memo(() => {
                     </Badge>
                   </CardTitle>
                   
-                  {/* Filtres rapides par période */}
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {/* Bouton de suppression des sélectionnés */}
+                    {selectedControllerReports.size > 0 && (
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => handleOpenDeleteConfirm('controller')}
+                        className="gap-2"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        Supprimer ({selectedControllerReports.size})
+                      </Button>
+                    )}
+                    
+                    {/* Checkbox tout sélectionner */}
+                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-warning/30 bg-warning/5">
+                      <Checkbox
+                        checked={filteredControllerReports.length > 0 && selectedControllerReports.size === filteredControllerReports.length}
+                        onCheckedChange={toggleAllControllerReports}
+                        aria-label="Sélectionner tout"
+                      />
+                      <span className="text-sm font-medium">Tout</span>
+                    </div>
+                    
+                    {/* Filtres rapides par période */}
                     <Button
                       variant={controllerPeriodFilter === 'today' ? 'default' : 'outline'}
                       size="sm"
@@ -941,11 +1105,26 @@ const ManagerDashboard = memo(() => {
                           {reports.map((report, index) => (
                             <Card 
                               key={report.id}
-                              className="group hover:shadow-lg transition-all duration-300 border-warning/20 hover:border-warning/40 animate-fade-in cursor-pointer"
+                              className={`group hover:shadow-lg transition-all duration-300 border-warning/20 hover:border-warning/40 animate-fade-in cursor-pointer relative ${
+                                selectedControllerReports.has(report.id) ? 'ring-2 ring-warning bg-warning/5' : ''
+                              }`}
                               style={{ animationDelay: `${index * 0.05}s` }}
                               onClick={() => handleViewControllerReport(report)}
                             >
-                              <CardContent className="p-4 space-y-3">
+                              {/* Checkbox en haut à gauche */}
+                              <div 
+                                className="absolute top-2 left-2 z-10"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <Checkbox
+                                  checked={selectedControllerReports.has(report.id)}
+                                  onCheckedChange={() => toggleControllerReportSelection(report.id)}
+                                  aria-label={`Sélectionner rapport ${report.siteName}`}
+                                  className="bg-background border-2"
+                                />
+                              </div>
+                              
+                              <CardContent className="p-4 pl-10 space-y-3">
                                 {/* Header avec heure et site */}
                                 <div className="flex items-start justify-between">
                                   <div>
@@ -1168,6 +1347,62 @@ const ManagerDashboard = memo(() => {
                 </div>
               </>
             )}
+          </DialogContent>
+        </Dialog>
+
+        {/* Delete Confirmation Modal */}
+        <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-3 text-xl font-display text-danger">
+                <div className="p-2 bg-danger/10 rounded-lg">
+                  <Trash2 className="w-5 h-5 text-danger" />
+                </div>
+                Confirmer la suppression
+              </DialogTitle>
+              <DialogDescription className="pt-4 text-base">
+                {deleteType === 'agent' ? (
+                  <>
+                    Vous êtes sur le point de supprimer <strong>{selectedAgentReports.size} rapport(s) agent</strong>.
+                    <br /><br />
+                    <span className="text-warning font-medium">⚠️ Cette action supprimera également toutes les rondes, validations de checkpoints et incidents associés.</span>
+                  </>
+                ) : (
+                  <>
+                    Vous êtes sur le point de supprimer <strong>{selectedControllerReports.size} rapport(s) contrôleur</strong>.
+                  </>
+                )}
+                <br /><br />
+                Cette action est <strong className="text-danger">irréversible</strong>. Assurez-vous d'avoir téléchargé les PDF avant de supprimer.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="gap-2 sm:gap-0 mt-4">
+              <Button
+                variant="outline"
+                onClick={() => setDeleteConfirmOpen(false)}
+                disabled={isDeleting}
+              >
+                Annuler
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={handleDeleteSelected}
+                disabled={isDeleting}
+                className="gap-2"
+              >
+                {isDeleting ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    Suppression...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" />
+                    Supprimer définitivement
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       </div>
