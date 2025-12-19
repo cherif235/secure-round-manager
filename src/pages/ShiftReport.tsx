@@ -2,12 +2,51 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, ArrowLeft, Download } from 'lucide-react';
+import { CheckCircle2, ArrowLeft, Download, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import logoKgs from '@/assets/logo-kgs.jpg';
 import html2pdf from 'html2pdf.js';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+
+interface RoundData {
+  id: string;
+  start_time: string;
+  end_time: string | null;
+  status: string;
+  checkpoints: Array<{
+    id: string;
+    name: string;
+    qrCode: string | null;
+    status: string;
+    validatedAt: string | null;
+    photo: string | null;
+    notes: string | null;
+    distance: number | null;
+  }>;
+  incidents: Array<{
+    id: string;
+    description: string;
+    severity: string;
+    actions: string | null;
+    photos: string[];
+    timestamp: string;
+  }>;
+}
+
+interface ShiftData {
+  id: string;
+  agentId: string;
+  agentName: string;
+  siteId: string;
+  siteName: string;
+  startTime: string;
+  endTime: string | null;
+  date: string;
+  rounds: RoundData[];
+  status: string;
+  signature: string | null;
+}
 
 const ShiftReport = () => {
   const navigate = useNavigate();
@@ -19,9 +58,10 @@ const ShiftReport = () => {
   const { profile } = useAuth();
   const hasAutoDownloadedRef = useRef(false);
 
-  const [shift, setShift] = useState<any | null>(shiftFromState ?? null);
+  const [shift, setShift] = useState<ShiftData | null>(null);
   const [loadingShift, setLoadingShift] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
 
   const backPath = profile?.role === 'manager'
     ? '/manager'
@@ -31,13 +71,57 @@ const ShiftReport = () => {
 
   const autoDownload = Boolean(location.state?.autoDownload) || searchParams.get('autoDownload') === '1';
 
-  useEffect(() => {
-    // Si on arrive avec state (navigation normale), on l'utilise.
-    if (shiftFromState) setShift(shiftFromState);
-  }, [shiftFromState]);
+  // Normaliser les données du shift (que ce soit depuis state ou depuis DB)
+  const normalizeShiftData = useCallback((shiftData: any, agentName: string): ShiftData => {
+    const rounds: RoundData[] = (shiftData.rounds || []).map((round: any) => ({
+      id: round.id,
+      start_time: round.start_time,
+      end_time: round.end_time,
+      status: round.status,
+      checkpoints: (round.checkpoint_validations || []).map((cv: any) => ({
+        id: cv.checkpoints?.id || cv.id,
+        name: cv.checkpoints?.name || 'Checkpoint',
+        qrCode: cv.checkpoints?.qr_code,
+        status: cv.status === 'completed' ? 'completed' : 'pending',
+        validatedAt: cv.validated_at,
+        photo: cv.photo,
+        notes: cv.notes,
+        distance: cv.distance,
+      })),
+      incidents: (round.incidents || []).map((incident: any) => ({
+        id: incident.id,
+        description: incident.description,
+        severity: incident.severity,
+        actions: incident.actions,
+        photos: incident.photos || [],
+        timestamp: incident.timestamp,
+      })),
+    }));
+
+    return {
+      id: shiftData.id,
+      agentId: shiftData.agent_id || shiftData.agentId,
+      agentName: agentName,
+      siteId: shiftData.site_id || shiftData.siteId,
+      siteName: shiftData.sites?.name || shiftData.siteName || 'Site',
+      startTime: shiftData.start_time || shiftData.startTime,
+      endTime: shiftData.end_time || shiftData.endTime,
+      date: shiftData.date,
+      rounds,
+      status: shiftData.status,
+      signature: shiftData.signature,
+    };
+  }, []);
 
   useEffect(() => {
-    // Si l'utilisateur rafraîchit la page / ouvre un lien direct, on charge via l'URL.
+    if (shiftFromState) {
+      // Si les données viennent du state, on les normalise
+      const agentName = shiftFromState.agentName || 'Agent';
+      setShift(normalizeShiftData(shiftFromState, agentName));
+    }
+  }, [shiftFromState, normalizeShiftData]);
+
+  useEffect(() => {
     if (shift) return;
     if (!shiftId) return;
 
@@ -84,52 +168,9 @@ const ShiftReport = () => {
           .eq('id', shiftData.agent_id)
           .maybeSingle();
 
-        const allCheckpoints: any[] = [];
-        const allIncidents: any[] = [];
-
-        (shiftData.rounds || []).forEach((round: any) => {
-          (round.checkpoint_validations || []).forEach((cv: any) => {
-            allCheckpoints.push({
-              id: cv.checkpoints?.id || cv.id,
-              name: cv.checkpoints?.name || 'Checkpoint',
-              qrCode: cv.checkpoints?.qr_code,
-              status: cv.status === 'completed' ? 'completed' : 'pending',
-              validatedAt: cv.validated_at,
-              photo: cv.photo,
-              notes: cv.notes,
-              distance: cv.distance,
-            });
-          });
-
-          (round.incidents || []).forEach((incident: any) => {
-            allIncidents.push({
-              id: incident.id,
-              description: incident.description,
-              severity: incident.severity,
-              actions: incident.actions,
-              photos: incident.photos || [],
-              timestamp: incident.timestamp,
-            });
-          });
-        });
-
-        const normalized = {
-          id: shiftData.id,
-          agentId: shiftData.agent_id,
-          agentName: agentProfile?.full_name || 'Agent',
-          siteId: shiftData.site_id,
-          siteName: shiftData.sites?.name || 'Site',
-          startTime: shiftData.start_time,
-          endTime: shiftData.end_time,
-          date: shiftData.date,
-          checkpoints: allCheckpoints,
-          incidents: allIncidents,
-          rounds: shiftData.rounds || [],
-          status: shiftData.status,
-          signature: shiftData.signature,
-        };
-
-        if (!cancelled) setShift(normalized);
+        if (!cancelled) {
+          setShift(normalizeShiftData(shiftData, agentProfile?.full_name || 'Agent'));
+        }
       } catch (e: any) {
         console.error('ShiftReport load error:', e);
         if (!cancelled) setLoadError("Impossible de charger le rapport");
@@ -141,25 +182,22 @@ const ShiftReport = () => {
     return () => {
       cancelled = true;
     };
-  }, [shift, shiftId]);
+  }, [shift, shiftId, normalizeShiftData]);
 
   const isReady = !!shift;
 
-  const completedCheckpoints = isReady
-    ? shift.checkpoints.filter((cp: any) => cp.status === 'completed').length
-    : 0;
+  // Calculer les stats globales
+  const totalCheckpoints = isReady ? shift.rounds.reduce((acc, r) => acc + r.checkpoints.length, 0) : 0;
+  const completedCheckpoints = isReady ? shift.rounds.reduce((acc, r) => acc + r.checkpoints.filter(cp => cp.status === 'completed').length, 0) : 0;
+  const totalIncidents = isReady ? shift.rounds.reduce((acc, r) => acc + r.incidents.length, 0) : 0;
 
-  // Gestion robuste des heures de début/fin pour éviter les "Invalid Date" et NaN
   const parseShiftTime = (date: string, time: string | undefined) => {
     if (!time) return null;
     let value = time;
-
-    // Si on reçoit seulement "HH:mm", on le combine avec la date du shift
     if (!value.includes('T')) {
       const timePart = value.length >= 5 ? value.slice(0, 5) : value.padStart(5, '0');
       value = `${date}T${timePart}:00`;
     }
-
     const parsed = new Date(value);
     return isNaN(parsed.getTime()) ? null : parsed;
   };
@@ -175,22 +213,25 @@ const ShiftReport = () => {
     minutes = Math.max(0, Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60)));
   }
 
-  const handleDownloadPDF = useCallback(() => {
+  const handleDownloadPDF = useCallback(async () => {
     if (!shift) return;
     const element = document.getElementById('pdf-content');
     if (!element) return;
 
-    toast.success('Génération du rapport PDF...');
+    setDownloading(true);
+    toast.info('Génération du PDF en cours...');
 
+    // Optimisations pour rapidité
     const opt = {
-      margin: [10, 10, 10, 10] as [number, number, number, number],
-      filename: `Rapport-Ronde-${shift.siteName}-${new Date(shift.date || shift.startTime).toLocaleDateString('fr-FR')}.pdf`,
-      image: { type: 'jpeg' as const, quality: 0.98 },
+      margin: [8, 8, 8, 8] as [number, number, number, number],
+      filename: `Rapport-Shift-${shift.siteName}-${new Date(shift.date || shift.startTime).toLocaleDateString('fr-FR').replace(/\//g, '-')}.pdf`,
+      image: { type: 'jpeg' as const, quality: 0.8 },
       html2canvas: {
-        scale: 2,
+        scale: 1.5, // Réduit de 2 pour plus de rapidité
         useCORS: true,
         logging: false,
         backgroundColor: '#ffffff',
+        windowWidth: 800,
       },
       jsPDF: {
         unit: 'mm' as const,
@@ -198,12 +239,22 @@ const ShiftReport = () => {
         orientation: 'portrait' as const,
       },
       pagebreak: {
-        mode: ['avoid-all', 'css', 'legacy'],
-        avoid: ['.checkpoint-item', '.incident-item', '.summary-card', '.shift-details'],
+        mode: ['css', 'legacy'] as any,
+        before: '.page-break-before',
+        after: '.page-break-after',
+        avoid: '.avoid-break',
       },
     };
 
-    html2pdf().set(opt).from(element).save();
+    try {
+      await html2pdf().set(opt).from(element).save();
+      toast.success('PDF téléchargé !');
+    } catch (err) {
+      console.error('PDF error:', err);
+      toast.error('Erreur lors de la génération du PDF');
+    } finally {
+      setDownloading(false);
+    }
   }, [shift]);
 
   useEffect(() => {
@@ -212,16 +263,18 @@ const ShiftReport = () => {
     if (!isReady) return;
     if (hasAutoDownloadedRef.current) return;
 
-    // Attendre que le DOM soit rendu avant de générer le PDF
     hasAutoDownloadedRef.current = true;
-    const t = window.setTimeout(() => handleDownloadPDF(), 250);
+    const t = window.setTimeout(() => handleDownloadPDF(), 300);
     return () => window.clearTimeout(t);
   }, [autoDownload, profile?.role, isReady, handleDownloadPDF]);
 
   if (loadingShift) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background p-6">
-        <div className="animate-pulse text-primary text-lg font-medium">Chargement du rapport...</div>
+        <div className="flex items-center gap-3">
+          <Loader2 className="w-6 h-6 animate-spin text-primary" />
+          <span className="text-primary text-lg font-medium">Chargement du rapport...</span>
+        </div>
       </div>
     );
   }
@@ -233,7 +286,7 @@ const ShiftReport = () => {
           <CardHeader>
             <CardTitle>Rapport introuvable</CardTitle>
             <CardDescription>
-              {loadError || "Le rapport n’a pas pu être chargé."}
+              {loadError || "Le rapport n'a pas pu être chargé."}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex justify-end">
@@ -259,14 +312,22 @@ const ShiftReport = () => {
                   <CheckCircle2 className="w-8 h-8 sm:w-10 sm:h-10 text-success" />
                 </div>
                 <div>
-                  <h2 className="text-lg sm:text-2xl font-bold text-success mb-1">Ronde terminée avec succès!</h2>
-                  <p className="text-sm text-muted-foreground">Le rapport a été généré et est disponible ci-dessous.</p>
+                  <h2 className="text-lg sm:text-2xl font-bold text-success mb-1">Rapport de Shift</h2>
+                  <p className="text-sm text-muted-foreground">{shift.rounds.length} ronde(s) effectuée(s)</p>
                 </div>
               </div>
               {profile?.role === 'manager' && (
-                <Button onClick={handleDownloadPDF} className="gap-2 shadow-lg hover-scale w-full sm:w-auto flex-shrink-0">
-                  <Download className="w-4 h-4" />
-                  Télécharger PDF
+                <Button 
+                  onClick={handleDownloadPDF} 
+                  disabled={downloading}
+                  className="gap-2 shadow-lg hover-scale w-full sm:w-auto flex-shrink-0"
+                >
+                  {downloading ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Download className="w-4 h-4" />
+                  )}
+                  {downloading ? 'Génération...' : 'Télécharger PDF'}
                 </Button>
               )}
             </div>
@@ -274,460 +335,259 @@ const ShiftReport = () => {
         </Card>
 
         {/* PDF Report Preview */}
-        <Card id="pdf-content" className="shadow-2xl border-primary/20 overflow-hidden bg-white relative">
-          <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-secondary/5 relative z-10 pb-4 sm:pb-6">
+        <Card id="pdf-content" className="shadow-2xl border-primary/20 overflow-hidden bg-white">
+          <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-secondary/5 pb-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0">
-                <CardTitle className="text-xl sm:text-3xl font-bold text-gray-900">
-                  Rapport de Ronde
+                <CardTitle className="text-xl sm:text-2xl font-bold text-gray-900">
+                  Rapport de Shift
                 </CardTitle>
-                <CardDescription className="text-sm sm:text-base mt-1 sm:mt-2 text-gray-600">Document officiel de sécurité</CardDescription>
+                <CardDescription className="text-sm mt-1 text-gray-600">Document officiel de sécurité</CardDescription>
               </div>
-              <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-lg overflow-hidden shadow-lg border-2 border-gray-200 bg-white p-1 sm:p-2 flex-shrink-0">
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-lg overflow-hidden shadow-lg border-2 border-gray-200 bg-white p-1 flex-shrink-0">
                 <img src={logoKgs} alt="KGS Logo" className="w-full h-full object-contain" />
               </div>
             </div>
           </CardHeader>
-          <CardContent className="p-3 sm:p-6 bg-white relative z-10">
-            {/* Mock PDF Content */}
-            <div className="space-y-3 sm:space-y-4 text-foreground">
+          <CardContent className="p-4 bg-white">
+            <div className="space-y-4 text-gray-900">
               {/* Header */}
-              <div className="text-center border-b-2 border-gray-300 pb-3 sm:pb-4">
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
-                  KGS
-                </h1>
-                <p className="text-base sm:text-lg text-gray-700 font-medium">Rapport de Ronde de Sécurité</p>
-                <p className="text-xs text-gray-600 mt-1">Document confidentiel - Usage interne uniquement</p>
+              <div className="text-center border-b-2 border-gray-300 pb-3 avoid-break">
+                <h1 className="text-2xl font-bold text-gray-900 mb-1">KGS</h1>
+                <p className="text-base text-gray-700 font-medium">Rapport de Shift de Sécurité</p>
+                <p className="text-xs text-gray-500 mt-1">Document confidentiel - Usage interne uniquement</p>
               </div>
 
               {/* Shift Details */}
-              <div className="shift-details bg-gray-50 p-3 sm:p-4 rounded-lg border-2 border-gray-300 page-break-inside-avoid">
-                <h2 className="text-base sm:text-lg font-bold mb-2 sm:mb-3 text-gray-900">Informations de la Ronde</h2>
-                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                  <div className="space-y-0.5">
-                    <p className="text-xs text-gray-600 uppercase tracking-wider font-medium">Agent de Sécurité</p>
-                    <p className="font-bold text-base text-gray-900">Abdoulaye Youssouf</p>
+              <div className="bg-gray-50 p-3 rounded-lg border-2 border-gray-300 avoid-break">
+                <h2 className="text-base font-bold mb-2 text-gray-900">Informations du Shift</h2>
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <p className="text-xs text-gray-500 uppercase font-medium">Agent</p>
+                    <p className="font-bold text-gray-900">{shift.agentName}</p>
                   </div>
-                  <div className="space-y-0.5">
-                    <p className="text-xs text-gray-600 uppercase tracking-wider font-medium">Site d'Intervention</p>
-                    <p className="font-bold text-base text-gray-900">{shift.siteName}</p>
+                  <div>
+                    <p className="text-xs text-gray-500 uppercase font-medium">Site</p>
+                    <p className="font-bold text-gray-900">{shift.siteName}</p>
                   </div>
-                  <div className="space-y-0.5">
-                    <p className="text-xs text-gray-600 uppercase tracking-wider font-medium">Date</p>
-                    <p className="font-bold text-sm text-gray-900">
+                  <div>
+                    <p className="text-xs text-gray-500 uppercase font-medium">Date</p>
+                    <p className="font-bold text-gray-900">
                       {new Date(shift.date || shift.startTime).toLocaleDateString('fr-FR', {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
+                        year: 'numeric', month: 'long', day: 'numeric',
                       })}
                     </p>
                   </div>
-                  <div className="space-y-0.5">
-                    <p className="text-xs text-gray-600 uppercase tracking-wider font-medium">Heure de Départ</p>
-                    <p className="font-bold text-sm text-gray-900">
-                      {startTime
-                        ? startTime.toLocaleTimeString('fr-FR', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })
-                        : 'Non définie'}
+                  <div>
+                    <p className="text-xs text-gray-500 uppercase font-medium">Horaires</p>
+                    <p className="font-bold text-gray-900">
+                      {startTime?.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) || '-'}
+                      {' → '}
+                      {endTime?.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) || '-'}
                     </p>
                   </div>
-                  <div className="space-y-0.5">
-                    <p className="text-xs text-gray-600 uppercase tracking-wider font-medium">Heure de Fin</p>
-                    <p className="font-bold text-sm text-gray-900">
-                      {endTime
-                        ? endTime.toLocaleTimeString('fr-FR', {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })
-                        : 'Non définie'}
-                    </p>
+                  <div>
+                    <p className="text-xs text-gray-500 uppercase font-medium">Durée Totale</p>
+                    <p className="font-bold text-gray-900">{hours}h {minutes}min</p>
                   </div>
-                  <div className="space-y-0.5">
-                    <p className="text-xs text-gray-600 uppercase tracking-wider font-medium">Durée Totale</p>
-                    <p className="font-bold text-sm text-gray-900">
-                      {hours}h {minutes}min
-                    </p>
+                  <div>
+                    <p className="text-xs text-gray-500 uppercase font-medium">Rondes</p>
+                    <p className="font-bold text-gray-900">{shift.rounds.length}</p>
                   </div>
-                </div>
-                <div className="mt-3 pt-3 border-t border-gray-200">
-                  <p className="text-xs text-gray-600">
-                    Responsable de la sécurité :{' '}
-                    <span className="font-semibold text-gray-900">Cherif Bechir</span>
-                  </p>
                 </div>
               </div>
 
               {/* Summary */}
-              <div className="summary-card page-break-inside-avoid">
-                <table className="w-full border-collapse" style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <tbody>
-                    <tr>
-                      <td className="p-4 text-center border-2 border-blue-300" style={{ width: '33.33%', padding: '16px', textAlign: 'center', backgroundColor: '#eff6ff', border: '2px solid #93c5fd' }}>
-                        <p className="text-3xl font-bold text-blue-700 mb-1" style={{ fontSize: '28px', fontWeight: 'bold', color: '#1d4ed8', marginBottom: '4px' }}>
-                          {completedCheckpoints}/{shift.checkpoints.length}
-                        </p>
-                        <p className="text-xs text-gray-700 font-medium uppercase" style={{ fontSize: '11px', color: '#374151', fontWeight: '600', textTransform: 'uppercase' }}>
-                          Points de Contrôle
-                        </p>
-                      </td>
-                      <td className="p-4 text-center border-2 border-orange-300" style={{ width: '33.33%', padding: '16px', textAlign: 'center', backgroundColor: '#fff7ed', border: '2px solid #fdba74' }}>
-                        <p className="text-3xl font-bold text-orange-700 mb-1" style={{ fontSize: '28px', fontWeight: 'bold', color: '#c2410c', marginBottom: '4px' }}>
-                          {shift.incidents?.length || 0}
-                        </p>
-                        <p className="text-xs text-gray-700 font-medium uppercase" style={{ fontSize: '11px', color: '#374151', fontWeight: '600', textTransform: 'uppercase' }}>
-                          Incidents Signalés
-                        </p>
-                      </td>
-                      <td className="p-4 text-center border-2 border-green-300" style={{ width: '33.33%', padding: '16px', textAlign: 'center', backgroundColor: '#f0fdf4', border: '2px solid #86efac' }}>
-                        <p className="text-3xl font-bold text-green-700 mb-1" style={{ fontSize: '28px', fontWeight: 'bold', color: '#15803d', marginBottom: '4px' }}>
-                          {hours}h {minutes}min
-                        </p>
-                        <p className="text-xs text-gray-700 font-medium uppercase" style={{ fontSize: '11px', color: '#374151', fontWeight: '600', textTransform: 'uppercase' }}>
-                          Durée Totale
-                        </p>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Checkpoints */}
-              <div className="bg-white p-4 rounded-lg border-2 border-gray-300 shadow-sm page-break-inside-avoid">
-                <h3 className="text-lg font-bold mb-3 text-gray-900 flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-green-600" />
-                  Points de Contrôle Validés
-                </h3>
-                <div className="space-y-2">
-                  {shift.checkpoints
-                    .filter(cp => cp.status === 'completed')
-                    .map((checkpoint, index) => (
-                      <div
-                        key={checkpoint.id}
-                        className="checkpoint-item"
-                        style={{
-                          padding: '12px',
-                          backgroundColor: '#f0fdf4',
-                          border: '2px solid #86efac',
-                          marginBottom: '8px',
-                          borderRadius: '6px',
-                        }}
-                      >
-                        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                          <tbody>
-                            <tr>
-                              <td
-                                style={{
-                                  width: '25px',
-                                  verticalAlign: 'top',
-                                  paddingRight: '8px',
-                                  fontSize: '14px',
-                                  fontWeight: 'bold',
-                                  color: '#166534',
-                                }}
-                              >
-                                {index + 1}.
-                              </td>
-                              <td style={{ verticalAlign: 'top' }}>
-                                <p
-                                  style={{
-                                    fontSize: '15px',
-                                    fontWeight: 'bold',
-                                    color: '#111827',
-                                    marginBottom: '4px',
-                                    marginTop: '0',
-                                  }}
-                                >
-                                  {checkpoint.name}
-                                </p>
-                                <div
-                                  style={{
-                                    fontSize: '12px',
-                                    color: '#374151',
-                                    marginBottom: '2px',
-                                  }}
-                                >
-                                  <span style={{ fontWeight: '600' }}>Heure: </span>
-                                  {checkpoint.validatedAt &&
-                                    new Date(checkpoint.validatedAt).toLocaleTimeString('fr-FR', {
-                                      hour: '2-digit',
-                                      minute: '2-digit',
-                                    })}
-                                  {checkpoint.qrCode && (
-                                    <span style={{ marginLeft: '16px' }}>
-                                      <span style={{ fontWeight: '600' }}>Code: </span>
-                                      {checkpoint.qrCode}
-                                    </span>
-                                  )}
-                                </div>
-                                {checkpoint.notes && (
-                                  <p
-                                    style={{
-                                      fontSize: '12px',
-                                      color: '#374151',
-                                      marginTop: '6px',
-                                      fontStyle: 'italic',
-                                      backgroundColor: '#ffffff',
-                                      padding: '6px',
-                                      border: '1px solid #e5e7eb',
-                                      borderRadius: '4px',
-                                      marginBottom: '0',
-                                    }}
-                                  >
-                                    {checkpoint.notes}
-                                  </p>
-                                )}
-                                {checkpoint.photo && (
-                                  <div
-                                     style={{
-                                       marginTop: '10px',
-                                       paddingTop: '8px',
-                                       borderTop: '1px solid #e5e7eb',
-                                     }}
-                                   >
-                                     <div
-                                       style={{
-                                         border: '2px solid #d1d5db',
-                                         borderRadius: '6px',
-                                         overflow: 'hidden',
-                                         backgroundColor: '#ffffff',
-                                         maxWidth: '180px',
-                                         width: '100%',
-                                         aspectRatio: '1',
-                                         boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)',
-                                       }}
-                                     >
-                                       <img
-                                         src={checkpoint.photo}
-                                         alt={`Photo ${checkpoint.name}`}
-                                         style={{
-                                           width: '100%',
-                                           height: '100%',
-                                           objectFit: 'cover',
-                                           display: 'block',
-                                         }}
-                                       />
-                                     </div>
-                                   </div>
-                                )}
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </div>
-                    ))}
+              <div className="grid grid-cols-3 gap-2 avoid-break">
+                <div className="p-3 text-center bg-blue-50 border-2 border-blue-300 rounded-lg">
+                  <p className="text-2xl font-bold text-blue-700">{completedCheckpoints}/{totalCheckpoints}</p>
+                  <p className="text-xs text-gray-600 font-medium uppercase">Points Validés</p>
+                </div>
+                <div className="p-3 text-center bg-orange-50 border-2 border-orange-300 rounded-lg">
+                  <p className="text-2xl font-bold text-orange-700">{totalIncidents}</p>
+                  <p className="text-xs text-gray-600 font-medium uppercase">Incidents</p>
+                </div>
+                <div className="p-3 text-center bg-green-50 border-2 border-green-300 rounded-lg">
+                  <p className="text-2xl font-bold text-green-700">{hours}h {minutes}min</p>
+                  <p className="text-xs text-gray-600 font-medium uppercase">Durée</p>
                 </div>
               </div>
 
-              {/* Incidents */}
-              {shift.incidents && shift.incidents.length > 0 && (
-                <div className="bg-white p-4 rounded-lg border-2 border-orange-300 shadow-sm page-break-inside-avoid">
-                  <h3 className="text-lg font-bold mb-3 text-orange-700 flex items-center gap-2">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                    </svg>
-                    Incidents Signalés
-                  </h3>
-                  <div className="space-y-2">
-                    {shift.incidents.map((incident, index) => (
-                      <div
-                        key={incident.id}
-                        className="incident-item"
-                        style={{
-                          padding: '12px',
-                          backgroundColor: '#fff7ed',
-                          borderLeft: '3px solid #f97316',
-                          marginBottom: '8px',
-                          borderRadius: '6px',
-                        }}
-                      >
-                        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                          <tbody>
-                            <tr>
-                              <td
-                                style={{
-                                  width: '25px',
-                                  verticalAlign: 'top',
-                                  paddingRight: '8px',
-                                  fontSize: '14px',
-                                  fontWeight: 'bold',
-                                  color: '#9a3412',
-                                }}
+              {/* Rounds - Each round separated */}
+              {shift.rounds.map((round, roundIndex) => {
+                const roundStart = new Date(round.start_time);
+                const roundEnd = round.end_time ? new Date(round.end_time) : null;
+                const completedInRound = round.checkpoints.filter(cp => cp.status === 'completed').length;
+
+                return (
+                  <div key={round.id} className="avoid-break">
+                    {/* Round Separator */}
+                    <div className="flex items-center gap-3 my-4">
+                      <div className="flex-1 h-0.5 bg-gradient-to-r from-transparent via-primary/50 to-primary"></div>
+                      <div className="px-4 py-2 bg-primary text-white rounded-full text-sm font-bold shadow-md">
+                        Ronde {roundIndex + 1}
+                      </div>
+                      <div className="flex-1 h-0.5 bg-gradient-to-l from-transparent via-primary/50 to-primary"></div>
+                    </div>
+
+                    {/* Round Info */}
+                    <div className="bg-primary/5 p-3 rounded-lg border border-primary/20 mb-3">
+                      <div className="flex flex-wrap justify-between text-sm">
+                        <span className="text-gray-700">
+                          <strong>Début:</strong> {roundStart.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                        <span className="text-gray-700">
+                          <strong>Fin:</strong> {roundEnd?.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) || 'En cours'}
+                        </span>
+                        <span className="text-gray-700">
+                          <strong>Checkpoints:</strong> {completedInRound}/{round.checkpoints.length}
+                        </span>
+                        <span className="text-gray-700">
+                          <strong>Incidents:</strong> {round.incidents.length}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Checkpoints for this round */}
+                    {round.checkpoints.filter(cp => cp.status === 'completed').length > 0 && (
+                      <div className="bg-white p-3 rounded-lg border-2 border-green-200 mb-3">
+                        <h4 className="text-sm font-bold mb-2 text-green-700 flex items-center gap-2">
+                          <CheckCircle2 className="w-4 h-4" />
+                          Points de Contrôle
+                        </h4>
+                        <div className="space-y-2">
+                          {round.checkpoints
+                            .filter(cp => cp.status === 'completed')
+                            .map((checkpoint, cpIndex) => (
+                              <div 
+                                key={checkpoint.id} 
+                                className="p-2 bg-green-50 border border-green-200 rounded avoid-break"
                               >
-                                {index + 1}.
-                              </td>
-                              <td style={{ verticalAlign: 'top', paddingRight: '8px' }}>
-                                <p
-                                  style={{
-                                    fontSize: '15px',
-                                    fontWeight: 'bold',
-                                    color: '#111827',
-                                    marginBottom: '4px',
-                                    marginTop: '0',
-                                  }}
-                                >
-                                  {incident.description}
-                                </p>
-                                <p
-                                  style={{
-                                    fontSize: '11px',
-                                    color: '#374151',
-                                    marginBottom: '2px',
-                                    marginTop: '0',
-                                  }}
-                                >
-                                  {new Date(incident.timestamp).toLocaleString('fr-FR', {
-                                    year: 'numeric',
-                                    month: 'short',
-                                    day: 'numeric',
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                  })}
-                                </p>
-                                {incident.actions && (
-                                  <p
-                                    style={{
-                                      fontSize: '12px',
-                                      marginTop: '6px',
-                                      backgroundColor: '#ffffff',
-                                      padding: '6px',
-                                      fontStyle: 'italic',
-                                      border: '1px solid #e5e7eb',
-                                      borderRadius: '4px',
-                                      color: '#374151',
-                                      marginBottom: '0',
-                                    }}
-                                  >
-                                    Actions: {incident.actions}
-                                  </p>
-                                )}
-                              </td>
-                              <td
-                                style={{
-                                  verticalAlign: 'top',
-                                  textAlign: 'right',
-                                  width: '80px',
-                                  paddingLeft: '8px',
-                                }}
-                              >
-                                <table style={{ marginLeft: 'auto' }}>
-                                  <tbody>
-                                    <tr>
-                                      <td
-                                        style={{
-                                          padding: '4px 10px',
-                                          borderRadius: '12px',
-                                          fontSize: '10px',
-                                          fontWeight: 'bold',
-                                          textTransform: 'uppercase',
-                                          backgroundColor:
-                                            incident.severity === 'critical'
-                                              ? '#dc2626'
-                                              : incident.severity === 'high'
-                                              ? '#ea580c'
-                                              : incident.severity === 'medium'
-                                              ? '#f97316'
-                                              : '#9ca3af',
-                                          color: '#ffffff',
-                                          whiteSpace: 'nowrap',
-                                          textAlign: 'center',
-                                        }}
-                                      >
-                                        {incident.severity}
-                                      </td>
-                                    </tr>
-                                  </tbody>
-                                </table>
-                              </td>
-                            </tr>
-                            {incident.photos && incident.photos.length > 0 && (
-                              <tr>
-                                <td colSpan={3}>
-                                  <div
-                                    style={{
-                                      marginTop: '10px',
-                                      paddingTop: '10px',
-                                      borderTop: '1px solid #fed7aa',
-                                    }}
-                                  >
-                                    <div
+                                <div className="flex items-start gap-2">
+                                  <span className="font-bold text-green-700 text-sm">{cpIndex + 1}.</span>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="font-semibold text-gray-900 text-sm">{checkpoint.name}</p>
+                                    <p className="text-xs text-gray-600">
+                                      {checkpoint.validatedAt && new Date(checkpoint.validatedAt).toLocaleTimeString('fr-FR', {
+                                        hour: '2-digit', minute: '2-digit',
+                                      })}
+                                      {checkpoint.qrCode && <span className="ml-2">• {checkpoint.qrCode}</span>}
+                                    </p>
+                                    {checkpoint.notes && (
+                                      <p className="text-xs italic text-gray-600 mt-1 p-1 bg-white rounded border">
+                                        {checkpoint.notes}
+                                      </p>
+                                    )}
+                                    {checkpoint.photo && (
+                                      <div className="mt-2">
+                                        <img
+                                          src={checkpoint.photo}
+                                          alt={`Photo ${checkpoint.name}`}
+                                          className="w-24 h-24 object-cover rounded border-2 border-gray-300"
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Incidents for this round */}
+                    {round.incidents.length > 0 && (
+                      <div className="bg-white p-3 rounded-lg border-2 border-orange-200">
+                        <h4 className="text-sm font-bold mb-2 text-orange-700 flex items-center gap-2">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                          </svg>
+                          Incidents
+                        </h4>
+                        <div className="space-y-2">
+                          {round.incidents.map((incident, incIndex) => (
+                            <div 
+                              key={incident.id} 
+                              className="p-2 bg-orange-50 border-l-3 border-orange-400 rounded avoid-break"
+                              style={{ borderLeftWidth: '3px' }}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <span className="font-bold text-orange-700 text-sm">{incIndex + 1}.</span>
+                                    <span 
+                                      className="px-2 py-0.5 text-xs font-bold uppercase rounded text-white"
                                       style={{
-                                        display: 'flex',
-                                        flexWrap: 'wrap',
-                                        gap: '8px',
+                                        backgroundColor: incident.severity === 'critical' ? '#dc2626' :
+                                          incident.severity === 'high' ? '#ea580c' :
+                                          incident.severity === 'medium' ? '#f97316' : '#9ca3af'
                                       }}
                                     >
-                                       {incident.photos.map((photo, photoIndex) => (
-                                         <div
-                                           key={photoIndex}
-                                           style={{
-                                             border: '2px solid #d1d5db',
-                                             borderRadius: '6px',
-                                             overflow: 'hidden',
-                                             backgroundColor: '#ffffff',
-                                             maxWidth: '140px',
-                                             width: '100%',
-                                             aspectRatio: '1',
-                                             boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)',
-                                             flexShrink: 0,
-                                           }}
-                                         >
-                                           <img
-                                             src={photo}
-                                             alt={`Photo incident ${photoIndex + 1}`}
-                                             style={{
-                                               width: '100%',
-                                               height: '100%',
-                                               objectFit: 'cover',
-                                               display: 'block',
-                                             }}
-                                           />
-                                         </div>
-                                       ))}
-                                    </div>
+                                      {incident.severity}
+                                    </span>
                                   </div>
-                                </td>
-                              </tr>
-                            )}
-                          </tbody>
-                        </table>
+                                  <p className="font-semibold text-gray-900 text-sm">{incident.description}</p>
+                                  <p className="text-xs text-gray-600">
+                                    {new Date(incident.timestamp).toLocaleString('fr-FR', {
+                                      day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+                                    })}
+                                  </p>
+                                  {incident.actions && (
+                                    <p className="text-xs italic text-gray-600 mt-1 p-1 bg-white rounded border">
+                                      Actions: {incident.actions}
+                                    </p>
+                                  )}
+                                  {incident.photos.length > 0 && (
+                                    <div className="flex gap-2 mt-2 flex-wrap">
+                                      {incident.photos.map((photo, pIndex) => (
+                                        <img
+                                          key={pIndex}
+                                          src={photo}
+                                          alt={`Photo incident ${pIndex + 1}`}
+                                          className="w-20 h-20 object-cover rounded border-2 border-gray-300"
+                                        />
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    ))}
+                    )}
                   </div>
-                </div>
-              )}
+                );
+              })}
 
               {/* Signature */}
-              <div className="border-t-2 border-gray-300 pt-3 sm:pt-4 mt-3 sm:mt-4 page-break-inside-avoid">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+              <div className="border-t-2 border-gray-300 pt-3 mt-4 avoid-break">
+                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-xs text-gray-600 uppercase tracking-wider mb-2 font-medium">Signature de l'Agent</p>
+                    <p className="text-xs text-gray-500 uppercase mb-2 font-medium">Signature de l'Agent</p>
                     {shift.signature ? (
                       <div className="space-y-1">
-                        <img src={shift.signature} alt="Signature" className="h-24 border-2 border-gray-300 rounded-lg bg-white p-2" />
-                        <p className="text-xs font-bold text-gray-900">Abdoulaye Youssouf</p>
+                        <img src={shift.signature} alt="Signature" className="h-16 border-2 border-gray-300 rounded-lg bg-white p-1" />
+                        <p className="text-xs font-bold text-gray-900">{shift.agentName}</p>
                       </div>
                     ) : (
                       <div>
-                        <div className="h-24 border-2 border-dashed border-gray-400 rounded-lg flex items-center justify-center text-gray-500 text-xs mb-1">
+                        <div className="h-16 border-2 border-dashed border-gray-400 rounded-lg flex items-center justify-center text-gray-500 text-xs mb-1">
                           Non signée
                         </div>
-                        <p className="text-xs font-bold text-gray-900">Abdoulaye Youssouf</p>
+                        <p className="text-xs font-bold text-gray-900">{shift.agentName}</p>
                       </div>
                     )}
                   </div>
                   <div>
-                    <p className="text-xs text-gray-600 uppercase tracking-wider mb-2 font-medium">Généré le</p>
+                    <p className="text-xs text-gray-500 uppercase mb-2 font-medium">Généré le</p>
                     <p className="font-bold text-sm text-gray-900">
                       {new Date().toLocaleDateString('fr-FR', {
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit'
+                        year: 'numeric', month: 'long', day: 'numeric',
+                        hour: '2-digit', minute: '2-digit'
                       })}
                     </p>
+                    <p className="text-xs text-gray-500 mt-1">Responsable: Cherif Bechir</p>
                   </div>
                 </div>
               </div>
@@ -739,14 +599,7 @@ const ShiftReport = () => {
         <div className="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4">
           <Button
             variant="outline"
-            onClick={() => {
-              const redirectPath = profile?.role === 'manager'
-                ? '/manager'
-                : profile?.role === 'controller'
-                  ? '/controller'
-                  : '/dashboard';
-              navigate(redirectPath);
-            }}
+            onClick={() => navigate(backPath)}
             className="gap-2 shadow-lg hover-scale w-full sm:w-auto"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -755,10 +608,15 @@ const ShiftReport = () => {
           {profile?.role === 'manager' && (
             <Button
               onClick={handleDownloadPDF}
+              disabled={downloading}
               className="gap-2 shadow-lg hover-scale bg-gradient-to-r from-primary to-secondary w-full sm:w-auto"
             >
-              <Download className="w-4 h-4" />
-              Télécharger le Rapport
+              {downloading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
+              {downloading ? 'Génération...' : 'Télécharger le Rapport'}
             </Button>
           )}
         </div>
