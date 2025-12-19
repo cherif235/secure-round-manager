@@ -19,6 +19,15 @@
     <link rel="icon" type="image/png" sizes="512x512" href="/pwa-512x512.png" />
     <link rel="apple-touch-icon" href="/pwa-192x192.png" />
     
+    <!-- iOS Splash Screens -->
+    <link rel="apple-touch-startup-image" href="/pwa-512x512.png" />
+    
+    <!-- Prevent text selection and callout on long press -->
+    <style>
+      body { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+      input, textarea { -webkit-user-select: text; user-select: text; }
+    </style>
+    
     <!-- Open Graph -->
     <meta property="og:title" content="SecureRounds - KGS" />
     <meta property="og:description" content="Application de gestion des rondes de sécurité pour KGS" />
