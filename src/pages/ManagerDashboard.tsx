@@ -206,71 +206,94 @@ const ManagerDashboard = memo(() => {
     options?: { autoDownload?: boolean }
   ) => {
     try {
-      // Requêtes en parallèle pour rapidité maximale
-      const [shiftRes, profileRes] = await Promise.all([
-        supabase
-          .from('shifts')
-          .select('*, sites(id, name)')
-          .eq('id', report.shiftId)
-          .maybeSingle(),
-        supabase
-          .from('profiles')
-          .select('full_name')
-          .eq('id', report.agentId)
-          .maybeSingle(),
-      ]);
+      toast.info('Chargement du rapport...');
 
-      if (shiftRes.error || !shiftRes.data) {
+      // Récupérer les données complètes du shift depuis Supabase
+      const { data: shiftData, error: shiftError } = await supabase
+        .from('shifts')
+        .select(`
+          *,
+          sites (id, name, address),
+          rounds (
+            id,
+            start_time,
+            end_time,
+            status,
+            checkpoint_validations (
+              id,
+              status,
+              notes,
+              photo,
+              validated_at,
+              distance,
+              checkpoints (id, name, qr_code, lat, lng, order, photo_required)
+            ),
+            incidents (id, description, severity, actions, photos, timestamp, location_lat, location_lng)
+          )
+        `)
+        .eq('id', report.shiftId)
+        .maybeSingle();
+
+      if (shiftError) {
+        console.error('Erreur shift:', shiftError);
+        toast.error('Impossible de charger le rapport');
+        return;
+      }
+
+      if (!shiftData) {
         toast.error('Rapport introuvable');
         return;
       }
 
-      const shiftData = shiftRes.data;
+      // Récupérer le profil de l'agent
+      const { data: agentProfile } = await supabase
+        .from('profiles')
+        .select('full_name')
+        .eq('id', shiftData.agent_id)
+        .maybeSingle();
 
-      // Récupérer rounds, validations et incidents en parallèle
-      const { data: rounds } = await supabase
-        .from('rounds')
-        .select('id, start_time, end_time, status')
-        .eq('shift_id', report.shiftId)
-        .order('start_time');
+      // Transformer les données au format attendu par ShiftReport
+      const allCheckpoints: any[] = [];
+      const allIncidents: any[] = [];
 
-      const roundIds = (rounds || []).map(r => r.id);
+      (shiftData.rounds || []).forEach((round: any) => {
+        (round.checkpoint_validations || []).forEach((cv: any) => {
+          allCheckpoints.push({
+            id: cv.checkpoints?.id || cv.id,
+            name: cv.checkpoints?.name || 'Checkpoint',
+            qrCode: cv.checkpoints?.qr_code,
+            status: cv.status === 'completed' ? 'completed' : 'pending',
+            validatedAt: cv.validated_at,
+            photo: cv.photo,
+            notes: cv.notes,
+            distance: cv.distance,
+          });
+        });
 
-      const [validationsRes, incidentsRes] = await Promise.all([
-        roundIds.length > 0
-          ? supabase
-              .from('checkpoint_validations')
-              .select('*, checkpoints(id, name, qr_code)')
-              .in('round_id', roundIds)
-          : Promise.resolve({ data: [] }),
-        roundIds.length > 0
-          ? supabase
-              .from('incidents')
-              .select('*')
-              .in('round_id', roundIds)
-          : Promise.resolve({ data: [] }),
-      ]);
-
-      const validations = validationsRes.data || [];
-      const incidents = incidentsRes.data || [];
-
-      // Assembler les données par ronde
-      const roundsWithData = (rounds || []).map(round => ({
-        ...round,
-        checkpoint_validations: validations.filter(v => v.round_id === round.id),
-        incidents: incidents.filter(i => i.round_id === round.id),
-      }));
+        (round.incidents || []).forEach((incident: any) => {
+          allIncidents.push({
+            id: incident.id,
+            description: incident.description,
+            severity: incident.severity,
+            actions: incident.actions,
+            photos: incident.photos || [],
+            timestamp: incident.timestamp,
+          });
+        });
+      });
 
       const shift = {
         id: shiftData.id,
         agentId: shiftData.agent_id,
-        agentName: profileRes.data?.full_name || report.agentName,
+        agentName: agentProfile?.full_name || report.agentName,
         siteId: shiftData.site_id,
         siteName: shiftData.sites?.name || report.siteName,
         startTime: shiftData.start_time,
         endTime: shiftData.end_time,
         date: shiftData.date,
-        rounds: roundsWithData,
+        checkpoints: allCheckpoints,
+        incidents: allIncidents,
+        rounds: shiftData.rounds || [],
         status: shiftData.status,
         signature: shiftData.signature,
       };
