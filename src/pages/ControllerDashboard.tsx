@@ -39,7 +39,7 @@ const ControllerDashboard = memo(() => {
   const [photos, setPhotos] = useState<string[]>([]);
   const [agentPresent, setAgentPresent] = useState(false);
   const [agentWorkingProperly, setAgentWorkingProperly] = useState(false);
-  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [location, setLocation] = useState<{ lat: number; lng: number; address?: string } | null>(null);
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -82,6 +82,40 @@ const ControllerDashboard = memo(() => {
     getLocation();
   }, []);
 
+  const reverseGeocode = useCallback(async (lat: number, lng: number): Promise<string | undefined> => {
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
+        {
+          headers: {
+            'Accept-Language': 'fr',
+            'User-Agent': 'KGS-SecureRounds/1.0'
+          }
+        }
+      );
+      
+      if (!response.ok) return undefined;
+      
+      const data = await response.json();
+      
+      if (data.address) {
+        const { road, house_number, neighbourhood, suburb, city, town, village } = data.address;
+        const parts = [
+          house_number,
+          road || neighbourhood,
+          suburb,
+          city || town || village
+        ].filter(Boolean);
+        
+        return parts.length > 0 ? parts.join(', ') : data.display_name?.split(',').slice(0, 3).join(',');
+      }
+      
+      return data.display_name?.split(',').slice(0, 3).join(',');
+    } catch {
+      return undefined;
+    }
+  }, []);
+
   const getLocation = useCallback(() => {
     setLocationLoading(true);
     setLocationError(null);
@@ -93,13 +127,16 @@ const ControllerDashboard = memo(() => {
     }
 
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLocation({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
+      async (position) => {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        
+        // Fetch address in parallel (non-blocking)
+        const address = await reverseGeocode(lat, lng);
+        
+        setLocation({ lat, lng, address });
         setLocationLoading(false);
-        toast.success('Position GPS capturée');
+        toast.success(address ? 'Position et adresse capturées' : 'Position GPS capturée');
       },
       (error) => {
         setLocationError('Impossible d\'obtenir la position GPS');
@@ -108,7 +145,7 @@ const ControllerDashboard = memo(() => {
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
-  }, []);
+  }, [reverseGeocode]);
 
   const handleLogout = useCallback(async () => {
     await signOut();
@@ -252,7 +289,7 @@ const ControllerDashboard = memo(() => {
                 <div className={`p-2 rounded-lg ${location ? 'bg-success-light' : 'bg-warning-light'}`}>
                   <MapPin className={`w-5 h-5 ${location ? 'text-success' : 'text-warning'}`} />
                 </div>
-                <div>
+                <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm">Position GPS</p>
                   {locationLoading ? (
                     <p className="text-xs text-muted-foreground flex items-center gap-1">
@@ -260,9 +297,16 @@ const ControllerDashboard = memo(() => {
                       Acquisition en cours...
                     </p>
                   ) : location ? (
-                    <p className="text-xs text-success">
-                      {location.lat.toFixed(6)}, {location.lng.toFixed(6)}
-                    </p>
+                    <div className="space-y-0.5">
+                      {location.address && (
+                        <p className="text-xs text-success font-medium truncate">
+                          {location.address}
+                        </p>
+                      )}
+                      <p className="text-xs text-muted-foreground">
+                        {location.lat.toFixed(6)}, {location.lng.toFixed(6)}
+                      </p>
+                    </div>
                   ) : (
                     <p className="text-xs text-warning">{locationError || 'En attente...'}</p>
                   )}
