@@ -170,6 +170,16 @@ All colors MUST be HSL.
   }
 }
 
+/* Ensure typed/autofilled text remains visible (mobile + desktop) */
+input:-webkit-autofill,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: hsl(var(--foreground)) !important;
+  caret-color: hsl(var(--foreground));
+  box-shadow: 0 0 0px 1000px hsl(var(--background)) inset !important;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
 .bg-grid-pattern {
   background-image: 
     linear-gradient(to right, hsl(var(--primary) / 0.08) 1px, transparent 1px),

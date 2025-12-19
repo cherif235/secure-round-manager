@@ -109,7 +109,7 @@ const Login = memo(() => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-[#0a1628] via-[#0d2137] to-[#0a1628] relative overflow-hidden">
+    <div className="dark min-h-screen flex flex-col bg-gradient-to-br from-[#0a1628] via-[#0d2137] to-[#0a1628] relative overflow-hidden">
       {/* Background Effects */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Radial gradient glow */}
