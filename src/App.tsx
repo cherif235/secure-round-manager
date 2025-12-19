@@ -101,6 +101,11 @@ const App = () => (
                   <ShiftReport />
                 </ProtectedRoute>
               } />
+              <Route path="/shift-report/:shiftId" element={
+                <ProtectedRoute allowedRoles={['agent', 'manager']}>
+                  <ShiftReport />
+                </ProtectedRoute>
+              } />
               
               {/* Manager routes */}
               <Route path="/manager" element={
