@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { memo, useState, useCallback, useEffect } from 'react';
-import { ChevronUp, Shield } from 'lucide-react';
+import { ChevronUp } from 'lucide-react';
 import logoKgs from '@/assets/logo-kgs.jpg';
 
 const Home = memo(() => {
@@ -95,11 +95,9 @@ const Home = memo(() => {
         {/* Brand Text */}
         <div className="space-y-4">
           <div className="flex items-center justify-center gap-2 mb-2">
-            <Shield className="w-5 h-5 text-primary animate-pulse" />
             <span className="text-xs sm:text-sm font-medium tracking-[0.3em] text-primary/80 uppercase">
               KGS Security
             </span>
-            <Shield className="w-5 h-5 text-primary animate-pulse" />
           </div>
           
           <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-display font-bold tracking-tight">
