@@ -201,10 +201,13 @@ const ManagerDashboard = memo(() => {
     });
   }, []);
 
-  const handleViewReport = useCallback(async (report: Report) => {
+  const handleViewReport = useCallback(async (
+    report: Report,
+    options?: { autoDownload?: boolean }
+  ) => {
     try {
       toast.info('Chargement du rapport...');
-      
+
       // Récupérer les données complètes du shift depuis Supabase
       const { data: shiftData, error: shiftError } = await supabase
         .from('shifts')
@@ -229,24 +232,34 @@ const ManagerDashboard = memo(() => {
           )
         `)
         .eq('id', report.shiftId)
-        .single();
-      
-      if (shiftError || !shiftData) {
+        .maybeSingle();
+
+      if (shiftError) {
+        console.error('Erreur shift:', shiftError);
         toast.error('Impossible de charger le rapport');
         return;
       }
-      
+
+      if (!shiftData) {
+        toast.error('Rapport introuvable');
+        return;
+      }
+
       // Récupérer le profil de l'agent
-      const { data: agentProfile } = await supabase
+      const { data: agentProfile, error: profileError } = await supabase
         .from('profiles')
         .select('full_name')
         .eq('id', shiftData.agent_id)
-        .single();
-      
+        .maybeSingle();
+
+      if (profileError) {
+        console.warn('Profil agent non trouvé:', profileError);
+      }
+
       // Transformer les données au format attendu par ShiftReport
       const allCheckpoints: any[] = [];
       const allIncidents: any[] = [];
-      
+
       (shiftData.rounds || []).forEach((round: any) => {
         // Ajouter les checkpoints
         (round.checkpoint_validations || []).forEach((cv: any) => {
@@ -261,7 +274,7 @@ const ManagerDashboard = memo(() => {
             distance: cv.distance,
           });
         });
-        
+
         // Ajouter les incidents
         (round.incidents || []).forEach((incident: any) => {
           allIncidents.push({
@@ -274,7 +287,7 @@ const ManagerDashboard = memo(() => {
           });
         });
       });
-      
+
       const shift = {
         id: shiftData.id,
         agentId: shiftData.agent_id,
@@ -290,8 +303,8 @@ const ManagerDashboard = memo(() => {
         status: shiftData.status,
         signature: shiftData.signature,
       };
-      
-      navigate('/shift-report', { state: { shift } });
+
+      navigate('/shift-report', { state: { shift, autoDownload: !!options?.autoDownload } });
     } catch (error) {
       console.error('Erreur lors du chargement du rapport:', error);
       toast.error('Erreur lors du chargement du rapport');
@@ -330,9 +343,10 @@ const ManagerDashboard = memo(() => {
     );
   }, []);
 
-  const handleDownloadPDF = useCallback((reportId: string) => {
-    toast.success('Téléchargement du rapport en cours...');
-  }, []);
+  const handleDownloadPDF = useCallback((report: Report) => {
+    // Ouvre le rapport puis déclenche le téléchargement automatiquement
+    handleViewReport(report, { autoDownload: true });
+  }, [handleViewReport]);
 
   // Early returns après tous les hooks
   if (authLoading || dataLoading || (user && !profile?.role)) {
@@ -773,7 +787,7 @@ const ManagerDashboard = memo(() => {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  onClick={() => handleDownloadPDF(report.id)}
+                                  onClick={() => handleDownloadPDF(report)}
                                   className="hover-lift hover:bg-success/10 hover:text-success transition-all duration-300 hover:shadow-md group/btn"
                                 >
                                   <Download className="w-4 h-4 mr-1.5 transition-transform group-hover/btn:scale-110" />

@@ -1,26 +1,28 @@
+import { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, ArrowLeft, Download } from 'lucide-react';
-import { storage } from '@/lib/storage';
 import { toast } from 'sonner';
 import logoKgs from '@/assets/logo-kgs.jpg';
 import html2pdf from 'html2pdf.js';
+import { useAuth } from '@/hooks/useAuth';
 
 const ShiftReport = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const shift = location.state?.shift;
-  const currentUser = storage.getCurrentUser();
+  const autoDownload = !!location.state?.autoDownload;
+  const { profile } = useAuth();
+  const hasAutoDownloadedRef = useRef(false);
 
   if (!shift) {
-    navigate('/dashboard');
-    return null;
-  }
-
-  // Redirect agents - only managers can view reports
-  if (currentUser?.role === 'agent') {
-    navigate('/dashboard');
+    const redirectPath = profile?.role === 'manager'
+      ? '/manager'
+      : profile?.role === 'controller'
+        ? '/controller'
+        : '/dashboard';
+    navigate(redirectPath, { replace: true });
     return null;
   }
 
@@ -52,7 +54,7 @@ const ShiftReport = () => {
     minutes = Math.max(0, Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60)));
   }
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = useCallback(() => {
     const element = document.getElementById('pdf-content');
     if (!element) return;
 
@@ -79,9 +81,19 @@ const ShiftReport = () => {
       },
     };
 
-    // Génération du PDF
     html2pdf().set(opt).from(element).save();
-  };
+  }, [shift]);
+
+  useEffect(() => {
+    if (!autoDownload) return;
+    if (profile?.role !== 'manager') return;
+    if (hasAutoDownloadedRef.current) return;
+
+    // Attendre que le DOM soit rendu avant de générer le PDF
+    hasAutoDownloadedRef.current = true;
+    const t = window.setTimeout(() => handleDownloadPDF(), 250);
+    return () => window.clearTimeout(t);
+  }, [autoDownload, profile?.role, handleDownloadPDF]);
   return (
     <div className="min-h-screen bg-gradient-to-br from-success/10 via-background to-primary/5 p-4 md:p-8 animate-fade-in">
       <div className="max-w-4xl mx-auto space-y-6">
@@ -98,7 +110,7 @@ const ShiftReport = () => {
                   <p className="text-sm text-muted-foreground">Le rapport a été généré et est disponible ci-dessous.</p>
                 </div>
               </div>
-              {currentUser?.role === 'manager' && (
+              {profile?.role === 'manager' && (
                 <Button onClick={handleDownloadPDF} className="gap-2 shadow-lg hover-scale w-full sm:w-auto flex-shrink-0">
                   <Download className="w-4 h-4" />
                   Télécharger PDF
@@ -574,13 +586,20 @@ const ShiftReport = () => {
         <div className="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4">
           <Button
             variant="outline"
-            onClick={() => navigate(currentUser?.role === 'manager' ? '/manager' : '/dashboard')}
+            onClick={() => {
+              const redirectPath = profile?.role === 'manager'
+                ? '/manager'
+                : profile?.role === 'controller'
+                  ? '/controller'
+                  : '/dashboard';
+              navigate(redirectPath);
+            }}
             className="gap-2 shadow-lg hover-scale w-full sm:w-auto"
           >
             <ArrowLeft className="w-4 h-4" />
             Retour au tableau de bord
           </Button>
-          {currentUser?.role === 'manager' && (
+          {profile?.role === 'manager' && (
             <Button
               onClick={handleDownloadPDF}
               className="gap-2 shadow-lg hover-scale bg-gradient-to-r from-primary to-secondary w-full sm:w-auto"
