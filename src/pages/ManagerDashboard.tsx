@@ -20,6 +20,7 @@ import { DashboardCharts } from '@/components/DashboardCharts';
 import html2pdf from 'html2pdf.js';
 import { useAuth } from '@/hooks/useAuth';
 import { escapeHtml } from '@/lib/validation';
+import { supabase } from '@/integrations/supabase/client';
 
 const ManagerDashboard = memo(() => {
   const navigate = useNavigate();
@@ -200,61 +201,102 @@ const ManagerDashboard = memo(() => {
     });
   }, []);
 
-  const handleViewReport = useCallback((report: Report) => {
-    let shifts = storage.getCompletedShifts();
-    let shift = shifts.find(s => s.id === report.shiftId);
-    
-    if (!shift) {
-      const site = sites.find(s => s.name === report.siteName);
-      if (site) {
-        shift = {
-          id: report.shiftId,
-          agentId: report.agentId,
-          agentName: report.agentName,
-          siteId: site.id,
-          siteName: site.name,
-          startTime: report.startTime.includes('T')
-            ? report.startTime
-            : `${report.date}T${report.startTime}:00`,
-          endTime: report.endTime
-            ? report.endTime.includes('T')
-              ? report.endTime
-              : `${report.date}T${report.endTime}:00`
-            : undefined,
-          date: report.date,
-          rounds: [{
-            id: `round-mock-${report.shiftId}`,
-            startTime: report.startTime.includes('T')
-              ? report.startTime
-              : `${report.date}T${report.startTime}:00`,
-            endTime: report.endTime
-              ? report.endTime.includes('T')
-                ? report.endTime
-                : `${report.date}T${report.endTime}:00`
-              : undefined,
-            status: 'completed' as const,
-            checkpoints: site.checkpoints.map((cp, index) => ({
-              ...cp,
-              status: index < report.checkpointsCompleted ? 'completed' as const : 'pending' as const,
-              validatedAt: index < report.checkpointsCompleted ? new Date().toISOString() : undefined,
-              photo: index < report.checkpointsCompleted ? 'https://images.unsplash.com/photo-1557804506-669a67965ba0?w=400' : undefined,
-              notes: index < report.checkpointsCompleted ? 'Checkpoint validé' : undefined,
-            })),
-            incidents: [],
-          }],
-          status: 'completed',
-        };
-        shifts.push(shift);
-        storage.setCompletedShifts(shifts);
+  const handleViewReport = useCallback(async (report: Report) => {
+    try {
+      toast.info('Chargement du rapport...');
+      
+      // Récupérer les données complètes du shift depuis Supabase
+      const { data: shiftData, error: shiftError } = await supabase
+        .from('shifts')
+        .select(`
+          *,
+          sites (id, name, address),
+          rounds (
+            id,
+            start_time,
+            end_time,
+            status,
+            checkpoint_validations (
+              id,
+              status,
+              notes,
+              photo,
+              validated_at,
+              distance,
+              checkpoints (id, name, qr_code, lat, lng, order, photo_required)
+            ),
+            incidents (id, description, severity, actions, photos, timestamp, location_lat, location_lng)
+          )
+        `)
+        .eq('id', report.shiftId)
+        .single();
+      
+      if (shiftError || !shiftData) {
+        toast.error('Impossible de charger le rapport');
+        return;
       }
-    }
-    
-    if (shift) {
+      
+      // Récupérer le profil de l'agent
+      const { data: agentProfile } = await supabase
+        .from('profiles')
+        .select('full_name')
+        .eq('id', shiftData.agent_id)
+        .single();
+      
+      // Transformer les données au format attendu par ShiftReport
+      const allCheckpoints: any[] = [];
+      const allIncidents: any[] = [];
+      
+      (shiftData.rounds || []).forEach((round: any) => {
+        // Ajouter les checkpoints
+        (round.checkpoint_validations || []).forEach((cv: any) => {
+          allCheckpoints.push({
+            id: cv.checkpoints?.id || cv.id,
+            name: cv.checkpoints?.name || 'Checkpoint',
+            qrCode: cv.checkpoints?.qr_code,
+            status: cv.status === 'completed' ? 'completed' : 'pending',
+            validatedAt: cv.validated_at,
+            photo: cv.photo,
+            notes: cv.notes,
+            distance: cv.distance,
+          });
+        });
+        
+        // Ajouter les incidents
+        (round.incidents || []).forEach((incident: any) => {
+          allIncidents.push({
+            id: incident.id,
+            description: incident.description,
+            severity: incident.severity,
+            actions: incident.actions,
+            photos: incident.photos || [],
+            timestamp: incident.timestamp,
+          });
+        });
+      });
+      
+      const shift = {
+        id: shiftData.id,
+        agentId: shiftData.agent_id,
+        agentName: agentProfile?.full_name || report.agentName,
+        siteId: shiftData.site_id,
+        siteName: shiftData.sites?.name || report.siteName,
+        startTime: shiftData.start_time,
+        endTime: shiftData.end_time,
+        date: shiftData.date,
+        checkpoints: allCheckpoints,
+        incidents: allIncidents,
+        rounds: shiftData.rounds || [],
+        status: shiftData.status,
+        signature: shiftData.signature,
+      };
+      
       navigate('/shift-report', { state: { shift } });
-    } else {
-      toast.error('Rapport non trouvé');
+    } catch (error) {
+      console.error('Erreur lors du chargement du rapport:', error);
+      toast.error('Erreur lors du chargement du rapport');
     }
-  }, [navigate, sites]);
+  }, [navigate]);
 
   const filteredReports = useMemo(() => reports.filter(report => {
     const matchesSearch = report.agentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
