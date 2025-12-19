@@ -121,11 +121,19 @@ const ShiftReport = () => {
     }
   }, [shiftFromState, normalizeShiftData]);
 
-  const loadShiftFromDb = useCallback(async (includePhotos: boolean) => {
-    if (!shiftId) return null;
+  useEffect(() => {
+    if (shift) return;
+    if (!shiftId) return;
 
-    const select = includePhotos
-      ? `
+    let cancelled = false;
+    (async () => {
+      try {
+        setLoadingShift(true);
+        setLoadError(null);
+
+        const { data: shiftData, error: shiftError } = await supabase
+          .from('shifts')
+          .select(`
             *,
             sites (id, name, address),
             rounds (
@@ -140,71 +148,32 @@ const ShiftReport = () => {
                 photo,
                 validated_at,
                 distance,
-                checkpoints (id, name, qr_code)
+                checkpoints (id, name, qr_code, lat, lng, order, photo_required)
               ),
-              incidents (id, description, severity, actions, photos, timestamp)
+              incidents (id, description, severity, actions, photos, timestamp, location_lat, location_lng)
             )
-          `
-      : `
-            *,
-            sites (id, name, address),
-            rounds (
-              id,
-              start_time,
-              end_time,
-              status,
-              checkpoint_validations (
-                id,
-                status,
-                notes,
-                validated_at,
-                distance,
-                checkpoints (id, name, qr_code)
-              ),
-              incidents (id, description, severity, actions, timestamp)
-            )
-          `;
+          `)
+          .eq('id', shiftId)
+          .maybeSingle();
 
-    const { data: shiftData, error: shiftError } = await supabase
-      .from('shifts')
-      .select(select)
-      .eq('id', shiftId)
-      .maybeSingle();
-
-    if (shiftError) throw shiftError;
-    if (!shiftData) return null;
-
-    // On ne charge le nom de l'agent que si nécessaire (requête légère)
-    const { data: agentProfile } = await supabase
-      .from('profiles')
-      .select('full_name')
-      .eq('id', shiftData.agent_id)
-      .maybeSingle();
-
-    return normalizeShiftData(shiftData, agentProfile?.full_name || 'Agent');
-  }, [shiftId, normalizeShiftData]);
-
-  useEffect(() => {
-    if (shift) return;
-    if (!shiftId) return;
-
-    let cancelled = false;
-    (async () => {
-      try {
-        setLoadingShift(true);
-        setLoadError(null);
-
-        // Chargement rapide: sans photos pour accélérer l'affichage
-        const normalized = await loadShiftFromDb(false);
-        if (!normalized) {
+        if (shiftError) throw shiftError;
+        if (!shiftData) {
           if (!cancelled) setLoadError('Rapport introuvable');
           return;
         }
 
-        if (!cancelled) setShift(normalized);
+        const { data: agentProfile } = await supabase
+          .from('profiles')
+          .select('full_name')
+          .eq('id', shiftData.agent_id)
+          .maybeSingle();
+
+        if (!cancelled) {
+          setShift(normalizeShiftData(shiftData, agentProfile?.full_name || 'Agent'));
+        }
       } catch (e: any) {
         console.error('ShiftReport load error:', e);
-        if (!cancelled) setLoadError('Impossible de charger le rapport');
+        if (!cancelled) setLoadError("Impossible de charger le rapport");
       } finally {
         if (!cancelled) setLoadingShift(false);
       }
@@ -213,7 +182,7 @@ const ShiftReport = () => {
     return () => {
       cancelled = true;
     };
-  }, [shift, shiftId, loadShiftFromDb]);
+  }, [shift, shiftId, normalizeShiftData]);
 
   const isReady = !!shift;
 
@@ -246,53 +215,38 @@ const ShiftReport = () => {
 
   const handleDownloadPDF = useCallback(async () => {
     if (!shift) return;
+    const element = document.getElementById('pdf-content');
+    if (!element) return;
 
     setDownloading(true);
+    toast.info('Génération du PDF en cours...');
+
+    // Optimisations pour rapidité
+    const opt = {
+      margin: [8, 8, 8, 8] as [number, number, number, number],
+      filename: `Rapport-Shift-${shift.siteName}-${new Date(shift.date || shift.startTime).toLocaleDateString('fr-FR').replace(/\//g, '-')}.pdf`,
+      image: { type: 'jpeg' as const, quality: 0.8 },
+      html2canvas: {
+        scale: 1.5, // Réduit de 2 pour plus de rapidité
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff',
+        windowWidth: 800,
+      },
+      jsPDF: {
+        unit: 'mm' as const,
+        format: 'a4' as const,
+        orientation: 'portrait' as const,
+      },
+      pagebreak: {
+        mode: ['css', 'legacy'] as any,
+        before: '.page-break-before',
+        after: '.page-break-after',
+        avoid: '.avoid-break',
+      },
+    };
 
     try {
-      // Pour accélérer l'affichage, on charge sans photos.
-      // Pour le PDF, si des photos existent en base, on les recharge uniquement au moment du téléchargement.
-      const hasAnyPhotoInState = shift.rounds.some(r => r.checkpoints.some(c => !!c.photo) || r.incidents.some(i => (i.photos?.length ?? 0) > 0));
-
-      if (!hasAnyPhotoInState) {
-        toast.info('Chargement des photos pour le PDF...');
-        const full = await loadShiftFromDb(true);
-        if (full) {
-          setShift(full);
-          // Attendre que le DOM soit mis à jour avant html2pdf
-          await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-        }
-      }
-
-      const element = document.getElementById('pdf-content');
-      if (!element) return;
-
-      toast.info('Génération du PDF...');
-
-      const opt = {
-        margin: [8, 8, 8, 8] as [number, number, number, number],
-        filename: `Rapport-Shift-${shift.siteName}-${new Date(shift.date || shift.startTime)
-          .toLocaleDateString('fr-FR')
-          .replace(/\//g, '-')}.pdf`,
-        image: { type: 'jpeg' as const, quality: 0.8 },
-        html2canvas: {
-          scale: 1.25,
-          useCORS: true,
-          logging: false,
-          backgroundColor: '#ffffff',
-          windowWidth: 800,
-        },
-        jsPDF: {
-          unit: 'mm' as const,
-          format: 'a4' as const,
-          orientation: 'portrait' as const,
-        },
-        pagebreak: {
-          mode: ['css', 'legacy'] as any,
-          avoid: '.avoid-break',
-        },
-      };
-
       await html2pdf().set(opt).from(element).save();
       toast.success('PDF téléchargé !');
     } catch (err) {
@@ -301,7 +255,7 @@ const ShiftReport = () => {
     } finally {
       setDownloading(false);
     }
-  }, [shift, loadShiftFromDb]);
+  }, [shift]);
 
   useEffect(() => {
     if (!autoDownload) return;
