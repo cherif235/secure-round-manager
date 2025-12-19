@@ -53,6 +53,7 @@ const ManagerDashboard = memo(() => {
   const [filterDate, setFilterDate] = useState<string>('');
   const [activeTab, setActiveTab] = useState<string>('live');
   const [selectedControllerReport, setSelectedControllerReport] = useState<ControllerReport | null>(null);
+  const [controllerPeriodFilter, setControllerPeriodFilter] = useState<'today' | 'week' | 'month' | 'all'>('all');
 
   // Convertir les rapports Supabase en format Report pour compatibilité
   const reports: Report[] = useMemo(() => {
@@ -317,14 +318,47 @@ const ManagerDashboard = memo(() => {
     return matchesSearch && matchesSite && matchesDate;
   }), [reports, searchTerm, filterSite, filterDate]);
 
-  const filteredControllerReports = useMemo(() => controllerReports.filter(report => {
-    const matchesSearch = report.controllerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         report.siteName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         report.agentName.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesSite = filterSite === 'all' || report.siteName.includes(filterSite);
-    const matchesDate = !filterDate || report.date === filterDate;
-    return matchesSearch && matchesSite && matchesDate;
-  }), [controllerReports, searchTerm, filterSite, filterDate]);
+  const filteredControllerReports = useMemo(() => {
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    return controllerReports.filter(report => {
+      const matchesSearch = report.controllerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           report.siteName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           report.agentName.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesSite = filterSite === 'all' || report.siteName.includes(filterSite);
+      const matchesDate = !filterDate || report.date === filterDate;
+      
+      // Filtre par période
+      let matchesPeriod = true;
+      const reportDate = new Date(report.date);
+      if (controllerPeriodFilter === 'today') {
+        matchesPeriod = report.date === todayStr;
+      } else if (controllerPeriodFilter === 'week') {
+        matchesPeriod = reportDate >= weekAgo;
+      } else if (controllerPeriodFilter === 'month') {
+        matchesPeriod = reportDate >= monthAgo;
+      }
+
+      return matchesSearch && matchesSite && matchesDate && matchesPeriod;
+    });
+  }, [controllerReports, searchTerm, filterSite, filterDate, controllerPeriodFilter]);
+
+  // Grouper les rapports contrôleurs par date
+  const groupedControllerReports = useMemo(() => {
+    const groups: Record<string, ControllerReport[]> = {};
+    filteredControllerReports.forEach(report => {
+      const date = report.date;
+      if (!groups[date]) {
+        groups[date] = [];
+      }
+      groups[date].push(report);
+    });
+    // Trier les dates du plus récent au plus ancien
+    return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
+  }, [filteredControllerReports]);
 
   const getStatusBadge = useCallback((status: Report['status']) => {
     return status === 'completed' ? (
@@ -806,131 +840,184 @@ const ManagerDashboard = memo(() => {
           <TabsContent value="controllers">
             <Card className="glass-effect-strong border-2 border-warning/30 shadow-xl overflow-hidden transition-all duration-500 hover:border-warning/50">
               <CardHeader className="bg-gradient-to-r from-warning/5 via-accent/5 to-warning/5 border-b border-border/50">
-                <CardTitle className="text-xl sm:text-2xl font-display flex items-center gap-2 sm:gap-3 flex-wrap">
-                  <div className="p-2 sm:p-2.5 bg-gradient-to-br from-warning-light to-warning-light/50 rounded-lg">
-                    <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-warning" />
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  <CardTitle className="text-xl sm:text-2xl font-display flex items-center gap-2 sm:gap-3 flex-wrap">
+                    <div className="p-2 sm:p-2.5 bg-gradient-to-br from-warning-light to-warning-light/50 rounded-lg">
+                      <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-warning" />
+                    </div>
+                    <span className="text-warning">Rapports des Contrôleurs</span>
+                    <Badge variant="outline" className="ml-2 text-xs">
+                      {filteredControllerReports.length} rapport{filteredControllerReports.length > 1 ? 's' : ''}
+                    </Badge>
+                  </CardTitle>
+                  
+                  {/* Filtres rapides par période */}
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant={controllerPeriodFilter === 'today' ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setControllerPeriodFilter('today')}
+                      className={controllerPeriodFilter === 'today' ? 'bg-warning text-warning-foreground hover:bg-warning/90' : 'border-warning/30 hover:bg-warning/10'}
+                    >
+                      Aujourd'hui
+                    </Button>
+                    <Button
+                      variant={controllerPeriodFilter === 'week' ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setControllerPeriodFilter('week')}
+                      className={controllerPeriodFilter === 'week' ? 'bg-warning text-warning-foreground hover:bg-warning/90' : 'border-warning/30 hover:bg-warning/10'}
+                    >
+                      7 jours
+                    </Button>
+                    <Button
+                      variant={controllerPeriodFilter === 'month' ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setControllerPeriodFilter('month')}
+                      className={controllerPeriodFilter === 'month' ? 'bg-warning text-warning-foreground hover:bg-warning/90' : 'border-warning/30 hover:bg-warning/10'}
+                    >
+                      30 jours
+                    </Button>
+                    <Button
+                      variant={controllerPeriodFilter === 'all' ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setControllerPeriodFilter('all')}
+                      className={controllerPeriodFilter === 'all' ? 'bg-warning text-warning-foreground hover:bg-warning/90' : 'border-warning/30 hover:bg-warning/10'}
+                    >
+                      Tout
+                    </Button>
                   </div>
-                  <span className="text-warning">Rapports des Contrôleurs</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="hover:bg-transparent border-b-2 border-border/50 bg-muted/30">
-                        <TableHead className="font-bold text-foreground py-4 text-xs sm:text-sm">Date/Heure</TableHead>
-                        <TableHead className="font-bold text-foreground text-xs sm:text-sm">Contrôleur</TableHead>
-                        <TableHead className="font-bold text-foreground text-xs sm:text-sm">Site</TableHead>
-                        <TableHead className="font-bold text-foreground text-xs sm:text-sm">Agent contrôlé</TableHead>
-                        <TableHead className="text-center font-bold text-foreground text-xs sm:text-sm">Présent</TableHead>
-                        <TableHead className="text-center font-bold text-foreground text-xs sm:text-sm">Conforme</TableHead>
-                        <TableHead className="text-center font-bold text-foreground text-xs sm:text-sm">GPS</TableHead>
-                        <TableHead className="text-center font-bold text-foreground text-xs sm:text-sm">Photos</TableHead>
-                        <TableHead className="text-right font-bold text-foreground pr-6 text-xs sm:text-sm">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredControllerReports.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={9} className="text-center py-12">
-                            <div className="flex flex-col items-center gap-3 text-muted-foreground">
-                              <Shield className="w-12 h-12 opacity-30" />
-                              <p className="text-lg font-medium">Aucun rapport contrôleur trouvé</p>
-                              <p className="text-sm">Ajustez vos filtres pour voir plus de résultats</p>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ) : (
-                        filteredControllerReports.map((report, index) => (
-                          <TableRow 
-                            key={report.id} 
-                            className="hover:bg-warning/5 transition-all duration-300 cursor-pointer border-b border-border/30 group animate-fade-in"
-                            style={{ animationDelay: `${index * 0.05}s` }}
-                          >
-                            <TableCell className="text-sm font-medium whitespace-nowrap py-4">
-                              <div className="space-y-1">
-                                <p>{new Date(report.timestamp).toLocaleDateString('fr-FR')}</p>
-                                <p className="text-xs text-muted-foreground">
-                                  {new Date(report.timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
-                                </p>
-                              </div>
-                            </TableCell>
-                            <TableCell className="font-semibold text-foreground group-hover:text-warning transition-colors">
-                              {report.controllerName}
-                            </TableCell>
-                            <TableCell className="text-sm font-medium">
-                              <Badge variant="outline" className="font-medium border-warning/30 bg-warning/5">
-                                {report.siteName}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-sm font-medium">
-                              {report.agentName}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              {report.agentPresent ? (
-                                <Badge variant="success" className="shadow-sm">
-                                  <CheckCircle2 className="w-3 h-3 mr-1" />
-                                  Oui
-                                </Badge>
-                              ) : (
-                                <Badge variant="destructive" className="shadow-sm">
-                                  <XCircle className="w-3 h-3 mr-1" />
-                                  Non
-                                </Badge>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              {report.agentWorkingProperly ? (
-                                <Badge variant="success" className="shadow-sm">
-                                  <CheckCircle2 className="w-3 h-3 mr-1" />
-                                  Oui
-                                </Badge>
-                              ) : (
-                                <Badge variant="destructive" className="shadow-sm">
-                                  <XCircle className="w-3 h-3 mr-1" />
-                                  Non
-                                </Badge>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <div className="inline-flex items-center justify-center p-2 bg-success-light rounded-full" title={`${report.location.lat.toFixed(4)}, ${report.location.lng.toFixed(4)}`}>
-                                <MapPin className="w-4 h-4 text-success" />
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <Badge variant="outline" className="text-xs">
-                                <Camera className="w-3 h-3 mr-1" />
-                                {report.photos.length}
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-right pr-4">
-                              <div className="flex items-center justify-end gap-2">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleViewControllerReport(report)}
-                                  className="hover-lift hover:bg-warning/10 hover:text-warning transition-all duration-300 hover:shadow-md group/btn"
-                                >
-                                  <Eye className="w-4 h-4 mr-1.5 transition-transform group-hover/btn:scale-110" />
-                                  <span className="font-medium">Ouvrir</span>
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleDownloadControllerPDF(report)}
-                                  className="hover-lift hover:bg-success/10 hover:text-success transition-all duration-300 hover:shadow-md group/btn"
-                                >
-                                  <Download className="w-4 h-4 mr-1.5 transition-transform group-hover/btn:scale-110" />
-                                  <span className="font-medium">PDF</span>
-                                </Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
                 </div>
+              </CardHeader>
+              <CardContent className="p-4 sm:p-6">
+                {groupedControllerReports.length === 0 ? (
+                  <div className="flex flex-col items-center gap-3 text-muted-foreground py-12">
+                    <Shield className="w-12 h-12 opacity-30" />
+                    <p className="text-lg font-medium">Aucun rapport contrôleur trouvé</p>
+                    <p className="text-sm">Ajustez vos filtres pour voir plus de résultats</p>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {groupedControllerReports.map(([date, reports]) => (
+                      <div key={date} className="space-y-3">
+                        {/* En-tête de date */}
+                        <div className="flex items-center gap-3 sticky top-0 bg-background/95 backdrop-blur-sm py-2 z-10">
+                          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-warning/10 border border-warning/20">
+                            <Clock className="w-4 h-4 text-warning" />
+                            <span className="font-semibold text-warning">
+                              {new Date(date).toLocaleDateString('fr-FR', { 
+                                weekday: 'long', 
+                                day: 'numeric', 
+                                month: 'long',
+                                year: 'numeric'
+                              })}
+                            </span>
+                          </div>
+                          <Badge variant="outline" className="border-warning/30">
+                            {reports.length} rapport{reports.length > 1 ? 's' : ''}
+                          </Badge>
+                          <div className="flex-1 h-px bg-border/50" />
+                        </div>
+                        
+                        {/* Cartes de rapports pour cette date */}
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                          {reports.map((report, index) => (
+                            <Card 
+                              key={report.id}
+                              className="group hover:shadow-lg transition-all duration-300 border-warning/20 hover:border-warning/40 animate-fade-in cursor-pointer"
+                              style={{ animationDelay: `${index * 0.05}s` }}
+                              onClick={() => handleViewControllerReport(report)}
+                            >
+                              <CardContent className="p-4 space-y-3">
+                                {/* Header avec heure et site */}
+                                <div className="flex items-start justify-between">
+                                  <div>
+                                    <Badge variant="outline" className="font-medium border-warning/30 bg-warning/5 mb-2">
+                                      {report.siteName}
+                                    </Badge>
+                                    <p className="text-sm text-muted-foreground">
+                                      {new Date(report.timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                                    </p>
+                                  </div>
+                                  <div className="flex gap-1">
+                                    {report.agentPresent ? (
+                                      <div className="p-1.5 rounded-full bg-success/10" title="Agent présent">
+                                        <CheckCircle2 className="w-4 h-4 text-success" />
+                                      </div>
+                                    ) : (
+                                      <div className="p-1.5 rounded-full bg-danger/10" title="Agent absent">
+                                        <XCircle className="w-4 h-4 text-danger" />
+                                      </div>
+                                    )}
+                                    {report.agentWorkingProperly ? (
+                                      <div className="p-1.5 rounded-full bg-success/10" title="Travail conforme">
+                                        <CheckCircle2 className="w-4 h-4 text-success" />
+                                      </div>
+                                    ) : (
+                                      <div className="p-1.5 rounded-full bg-danger/10" title="Travail non conforme">
+                                        <XCircle className="w-4 h-4 text-danger" />
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {/* Agent info */}
+                                <div className="flex items-center gap-2">
+                                  <User className="w-4 h-4 text-muted-foreground" />
+                                  <span className="font-medium text-sm">{report.agentName}</span>
+                                </div>
+
+                                {/* Observations (tronqué) */}
+                                <p className="text-sm text-muted-foreground line-clamp-2">
+                                  {report.report}
+                                </p>
+
+                                {/* Footer */}
+                                <div className="flex items-center justify-between pt-2 border-t border-border/50">
+                                  <div className="flex items-center gap-3">
+                                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                                      <MapPin className="w-3 h-3 text-success" />
+                                      <span>GPS</span>
+                                    </div>
+                                    {report.photos.length > 0 && (
+                                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                                        <Camera className="w-3 h-3" />
+                                        <span>{report.photos.length}</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="flex gap-1">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleViewControllerReport(report);
+                                      }}
+                                      className="h-7 px-2 hover:bg-warning/10 hover:text-warning"
+                                    >
+                                      <Eye className="w-3.5 h-3.5" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleDownloadControllerPDF(report);
+                                      }}
+                                      className="h-7 px-2 hover:bg-success/10 hover:text-success"
+                                    >
+                                      <Download className="w-3.5 h-3.5" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
