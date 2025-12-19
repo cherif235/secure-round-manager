@@ -577,7 +577,7 @@ const ManagerDashboard = memo(() => {
               <span className="hidden sm:inline">Agents Actifs</span>
               <span className="sm:hidden">Live</span>
               {activeAgents.length > 0 && (
-                <Badge variant="success" className="ml-1 animate-pulse">{activeAgents.length}</Badge>
+                <Badge variant="success" className="ml-1">{activeAgents.length}</Badge>
               )}
             </TabsTrigger>
             <TabsTrigger 
@@ -617,8 +617,8 @@ const ManagerDashboard = memo(() => {
                     <Activity className="w-5 h-5 text-success-foreground" />
                     <div className="absolute -top-1 -right-1 w-3 h-3 bg-success rounded-full animate-ping"></div>
                   </div>
-                  <span className="text-success">Agents en Service</span>
-                  <Badge variant="success" className="ml-auto animate-pulse">TEMPS RÉEL</Badge>
+                  <span className="text-success animate-pulse">Agents en Service</span>
+                  <Badge variant="success" className="ml-auto">TEMPS RÉEL</Badge>
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-4 sm:p-6">
@@ -652,9 +652,25 @@ const ManagerDashboard = memo(() => {
                                 </p>
                               </div>
                             </div>
-                            <Badge variant={agent.status === 'active' ? 'success' : 'warning'} className="text-xs">
-                              {agent.status === 'active' ? 'En ronde' : 'Pause'}
-                            </Badge>
+                            {agent.status === 'active' ? (
+                              <Badge variant="success" className="text-xs">
+                                En ronde
+                              </Badge>
+                            ) : (
+                              <div className="text-right">
+                                <p className="text-xs font-medium text-warning">
+                                  {agent.completed_rounds_count > 0 
+                                    ? `Fin ronde n°${agent.completed_rounds_count}`
+                                    : 'Début: ' + new Date(agent.shift_start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+                                  }
+                                </p>
+                                {agent.last_round_end && (
+                                  <p className="text-xs text-muted-foreground">
+                                    à {new Date(agent.last_round_end).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                                  </p>
+                                )}
+                              </div>
+                            )}
                           </div>
                           
                           <div className="space-y-2 text-sm">
