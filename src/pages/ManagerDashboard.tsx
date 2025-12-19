@@ -246,22 +246,17 @@ const ManagerDashboard = memo(() => {
       }
 
       // Récupérer le profil de l'agent
-      const { data: agentProfile, error: profileError } = await supabase
+      const { data: agentProfile } = await supabase
         .from('profiles')
         .select('full_name')
         .eq('id', shiftData.agent_id)
         .maybeSingle();
-
-      if (profileError) {
-        console.warn('Profil agent non trouvé:', profileError);
-      }
 
       // Transformer les données au format attendu par ShiftReport
       const allCheckpoints: any[] = [];
       const allIncidents: any[] = [];
 
       (shiftData.rounds || []).forEach((round: any) => {
-        // Ajouter les checkpoints
         (round.checkpoint_validations || []).forEach((cv: any) => {
           allCheckpoints.push({
             id: cv.checkpoints?.id || cv.id,
@@ -275,7 +270,6 @@ const ManagerDashboard = memo(() => {
           });
         });
 
-        // Ajouter les incidents
         (round.incidents || []).forEach((incident: any) => {
           allIncidents.push({
             id: incident.id,
@@ -304,7 +298,10 @@ const ManagerDashboard = memo(() => {
         signature: shiftData.signature,
       };
 
-      navigate('/shift-report', { state: { shift, autoDownload: !!options?.autoDownload } });
+      const suffix = options?.autoDownload ? '?autoDownload=1' : '';
+      navigate(`/shift-report/${report.shiftId}${suffix}`, {
+        state: { shift },
+      });
     } catch (error) {
       console.error('Erreur lors du chargement du rapport:', error);
       toast.error('Erreur lors du chargement du rapport');

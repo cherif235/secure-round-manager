@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, ArrowLeft, Download } from 'lucide-react';
@@ -7,20 +7,149 @@ import { toast } from 'sonner';
 import logoKgs from '@/assets/logo-kgs.jpg';
 import html2pdf from 'html2pdf.js';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 
 const ShiftReport = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const shift = location.state?.shift;
-  const autoDownload = !!location.state?.autoDownload;
+  const { shiftId } = useParams();
+  const [searchParams] = useSearchParams();
+
+  const shiftFromState = location.state?.shift;
   const { profile } = useAuth();
   const hasAutoDownloadedRef = useRef(false);
+
+  const [shift, setShift] = useState<any | null>(shiftFromState ?? null);
+  const [loadingShift, setLoadingShift] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const backPath = profile?.role === 'manager'
     ? '/manager'
     : profile?.role === 'controller'
       ? '/controller'
       : '/dashboard';
+
+  const autoDownload = Boolean(location.state?.autoDownload) || searchParams.get('autoDownload') === '1';
+
+  useEffect(() => {
+    // Si on arrive avec state (navigation normale), on l'utilise.
+    if (shiftFromState) setShift(shiftFromState);
+  }, [shiftFromState]);
+
+  useEffect(() => {
+    // Si l'utilisateur rafraîchit la page / ouvre un lien direct, on charge via l'URL.
+    if (shift) return;
+    if (!shiftId) return;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        setLoadingShift(true);
+        setLoadError(null);
+
+        const { data: shiftData, error: shiftError } = await supabase
+          .from('shifts')
+          .select(`
+            *,
+            sites (id, name, address),
+            rounds (
+              id,
+              start_time,
+              end_time,
+              status,
+              checkpoint_validations (
+                id,
+                status,
+                notes,
+                photo,
+                validated_at,
+                distance,
+                checkpoints (id, name, qr_code, lat, lng, order, photo_required)
+              ),
+              incidents (id, description, severity, actions, photos, timestamp, location_lat, location_lng)
+            )
+          `)
+          .eq('id', shiftId)
+          .maybeSingle();
+
+        if (shiftError) throw shiftError;
+        if (!shiftData) {
+          if (!cancelled) setLoadError('Rapport introuvable');
+          return;
+        }
+
+        const { data: agentProfile } = await supabase
+          .from('profiles')
+          .select('full_name')
+          .eq('id', shiftData.agent_id)
+          .maybeSingle();
+
+        const allCheckpoints: any[] = [];
+        const allIncidents: any[] = [];
+
+        (shiftData.rounds || []).forEach((round: any) => {
+          (round.checkpoint_validations || []).forEach((cv: any) => {
+            allCheckpoints.push({
+              id: cv.checkpoints?.id || cv.id,
+              name: cv.checkpoints?.name || 'Checkpoint',
+              qrCode: cv.checkpoints?.qr_code,
+              status: cv.status === 'completed' ? 'completed' : 'pending',
+              validatedAt: cv.validated_at,
+              photo: cv.photo,
+              notes: cv.notes,
+              distance: cv.distance,
+            });
+          });
+
+          (round.incidents || []).forEach((incident: any) => {
+            allIncidents.push({
+              id: incident.id,
+              description: incident.description,
+              severity: incident.severity,
+              actions: incident.actions,
+              photos: incident.photos || [],
+              timestamp: incident.timestamp,
+            });
+          });
+        });
+
+        const normalized = {
+          id: shiftData.id,
+          agentId: shiftData.agent_id,
+          agentName: agentProfile?.full_name || 'Agent',
+          siteId: shiftData.site_id,
+          siteName: shiftData.sites?.name || 'Site',
+          startTime: shiftData.start_time,
+          endTime: shiftData.end_time,
+          date: shiftData.date,
+          checkpoints: allCheckpoints,
+          incidents: allIncidents,
+          rounds: shiftData.rounds || [],
+          status: shiftData.status,
+          signature: shiftData.signature,
+        };
+
+        if (!cancelled) setShift(normalized);
+      } catch (e: any) {
+        console.error('ShiftReport load error:', e);
+        if (!cancelled) setLoadError("Impossible de charger le rapport");
+      } finally {
+        if (!cancelled) setLoadingShift(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [shift, shiftId]);
+
+  if (loadingShift) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-6">
+        <div className="animate-pulse text-primary text-lg font-medium">Chargement du rapport...</div>
+      </div>
+    );
+  }
 
   if (!shift) {
     return (
@@ -29,7 +158,7 @@ const ShiftReport = () => {
           <CardHeader>
             <CardTitle>Rapport introuvable</CardTitle>
             <CardDescription>
-              Le rapport n’a pas pu être chargé. Si vous avez rafraîchi la page, le lien direct ne contient pas les données du rapport.
+              {loadError || "Le rapport n’a pas pu être chargé."}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex justify-end">
@@ -43,7 +172,7 @@ const ShiftReport = () => {
     );
   }
 
-  const completedCheckpoints = shift.checkpoints.filter(cp => cp.status === 'completed').length;
+  const completedCheckpoints = shift.checkpoints.filter((cp: any) => cp.status === 'completed').length;
   
   // Gestion robuste des heures de début/fin pour éviter les "Invalid Date" et NaN
   const parseShiftTime = (date: string, time: string | undefined) => {
