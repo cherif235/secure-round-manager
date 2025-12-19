@@ -34,37 +34,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Fetch user profile and role
+  // Fetch user profile and role - PARALLEL for speed
   const fetchProfile = useCallback(async (userId: string) => {
     try {
-      // Fetch profile
-      const { data: profileData, error: profileError } = await supabase
-        .from('profiles')
-        .select('id, full_name')
-        .eq('id', userId)
-        .maybeSingle();
+      // Fetch profile AND role in parallel
+      const [profileResult, roleResult] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('id, full_name')
+          .eq('id', userId)
+          .maybeSingle(),
+        supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', userId)
+          .maybeSingle()
+      ]);
 
-      if (profileError) {
-        console.error('Error fetching profile:', profileError);
+      if (profileResult.error) {
+        console.error('Error fetching profile:', profileResult.error);
         return null;
       }
 
-      // Fetch role
-      const { data: roleData, error: roleError } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', userId)
-        .maybeSingle();
-
-      if (roleError) {
-        console.error('Error fetching role:', roleError);
+      if (roleResult.error) {
+        console.error('Error fetching role:', roleResult.error);
       }
 
-      if (profileData) {
+      if (profileResult.data) {
         return {
-          id: profileData.id,
-          full_name: profileData.full_name,
-          role: roleData?.role as AppRole | null,
+          id: profileResult.data.id,
+          full_name: profileResult.data.full_name,
+          role: roleResult.data?.role as AppRole | null,
         };
       }
       return null;

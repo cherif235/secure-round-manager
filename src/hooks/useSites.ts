@@ -58,33 +58,32 @@ function mapDbSiteToApp(dbSite: DbSite): Site {
  * Récupère tous les sites avec leurs checkpoints.
  */
 async function fetchSites(): Promise<Site[]> {
-  const { data: sitesData, error: sitesError } = await supabase
-    .from('sites')
-    .select('id, name, address');
+  // Fetch sites AND checkpoints in PARALLEL for speed
+  const [sitesResult, checkpointsResult] = await Promise.all([
+    supabase.from('sites').select('id, name, address'),
+    supabase.from('checkpoints')
+      .select('id, site_id, name, "order", lat, lng, qr_code, photo_required')
+      .order('order', { ascending: true })
+  ]);
 
-  if (sitesError) {
-    console.error('Erreur lors du chargement des sites:', sitesError);
-    throw sitesError;
+  if (sitesResult.error) {
+    console.error('Erreur lors du chargement des sites:', sitesResult.error);
+    throw sitesResult.error;
   }
 
-  if (!sitesData || sitesData.length === 0) {
+  if (!sitesResult.data || sitesResult.data.length === 0) {
     return [];
   }
 
-  const { data: checkpointsData, error: checkpointsError } = await supabase
-    .from('checkpoints')
-    .select('id, site_id, name, "order", lat, lng, qr_code, photo_required')
-    .order('order', { ascending: true });
-
-  if (checkpointsError) {
-    console.error('Erreur lors du chargement des checkpoints:', checkpointsError);
-    throw checkpointsError;
+  if (checkpointsResult.error) {
+    console.error('Erreur lors du chargement des checkpoints:', checkpointsResult.error);
+    throw checkpointsResult.error;
   }
 
   // Grouper les checkpoints par site
   const checkpointsBySite = new Map<string, DbCheckpoint[]>();
   
-  (checkpointsData || []).forEach((cp) => {
+  (checkpointsResult.data || []).forEach((cp) => {
     const existing = checkpointsBySite.get(cp.site_id) || [];
     existing.push({
       id: cp.id,
@@ -100,7 +99,7 @@ async function fetchSites(): Promise<Site[]> {
   });
 
   // Assembler les sites avec leurs checkpoints
-  const sites: Site[] = sitesData.map((site) => {
+  const sites: Site[] = sitesResult.data.map((site) => {
     const dbSite: DbSite = {
       id: site.id,
       name: site.name,

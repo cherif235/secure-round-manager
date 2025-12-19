@@ -48,64 +48,52 @@ export interface DashboardStats {
 export function useManagerDashboard() {
   const [realtimeUpdates, setRealtimeUpdates] = useState(0);
 
-  // Récupérer tous les shifts avec leurs détails
-  const { data: shifts = [], isLoading: shiftsLoading, refetch: refetchShifts } = useQuery({
-    queryKey: ['manager-shifts', realtimeUpdates],
+  // Fetch ALL data in a SINGLE parallel query for maximum speed
+  const { data, isLoading, refetch } = useQuery({
+    queryKey: ['manager-dashboard-data', realtimeUpdates],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('shifts')
-        .select(`
-          *,
-          sites (name, address),
-          rounds (
-            id,
-            status,
-            checkpoint_validations (id, status),
-            incidents (id, severity)
-          )
-        `)
-        .order('start_time', { ascending: false })
-        .limit(100);
-      
-      if (error) throw error;
-      return data || [];
+      // Parallel fetch for speed
+      const [shiftsResult, profilesResult, controllerResult] = await Promise.all([
+        supabase
+          .from('shifts')
+          .select(`
+            *,
+            sites (name, address),
+            rounds (
+              id,
+              status,
+              checkpoint_validations (id, status),
+              incidents (id, severity)
+            )
+          `)
+          .order('start_time', { ascending: false })
+          .limit(100),
+        supabase
+          .from('profiles')
+          .select('id, full_name'),
+        supabase
+          .from('controller_reports')
+          .select(`*, sites (name)`)
+          .order('timestamp', { ascending: false })
+          .limit(50)
+      ]);
+
+      if (shiftsResult.error) throw shiftsResult.error;
+      if (profilesResult.error) throw profilesResult.error;
+      if (controllerResult.error) throw controllerResult.error;
+
+      return {
+        shifts: shiftsResult.data || [],
+        profiles: profilesResult.data || [],
+        controllerReports: controllerResult.data || []
+      };
     },
+    staleTime: 30 * 1000, // 30 seconds
   });
 
-  // Récupérer les profils des agents
-  const { data: profiles = [], refetch: refetchProfiles } = useQuery({
-    queryKey: ['agent-profiles'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id, full_name');
-      
-      if (error) throw error;
-      return data || [];
-    },
-  });
-
-  // Récupérer les rapports contrôleurs
-  const {
-    data: controllerReports = [],
-    isLoading: controllerLoading,
-    refetch: refetchControllerReports,
-  } = useQuery({
-    queryKey: ['controller-reports', realtimeUpdates],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('controller_reports')
-        .select(`
-          *,
-          sites (name)
-        `)
-        .order('timestamp', { ascending: false })
-        .limit(50);
-      
-      if (error) throw error;
-      return data || [];
-    },
-  });
+  const shifts = data?.shifts || [];
+  const profiles = data?.profiles || [];
+  const controllerReports = data?.controllerReports || [];
 
   // Abonnement temps réel aux changements
   useEffect(() => {
@@ -237,21 +225,13 @@ export function useManagerDashboard() {
     };
   });
 
-  const refetch = async () => {
-    await Promise.all([
-      refetchShifts(),
-      refetchControllerReports(),
-      refetchProfiles(),
-    ]);
-  };
-
   return {
     shiftReports,
     activeAgents,
     controllerReports,
     stats,
     chartData,
-    isLoading: shiftsLoading || controllerLoading,
+    isLoading,
     refetch,
   };
 }

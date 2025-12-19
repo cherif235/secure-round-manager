@@ -96,39 +96,37 @@ export function useShift(userId?: string) {
   // Récupérer la ronde active
   const activeRound = rounds.find(r => r.status === 'in-progress') || null;
 
-  // Récupérer les validations de la ronde active
-  const { data: checkpointValidations = [] } = useQuery({
-    queryKey: ['round-validations', activeRound?.id],
+  // Récupérer les validations ET incidents en PARALLEL pour la ronde active
+  const { data: roundData } = useQuery({
+    queryKey: ['round-data', activeRound?.id],
     queryFn: async () => {
-      if (!activeRound?.id) return [];
+      if (!activeRound?.id) return { validations: [], incidents: [] };
       
-      const { data, error } = await supabase
-        .from('checkpoint_validations')
-        .select('*')
-        .eq('round_id', activeRound.id);
+      const [validationsResult, incidentsResult] = await Promise.all([
+        supabase
+          .from('checkpoint_validations')
+          .select('*')
+          .eq('round_id', activeRound.id),
+        supabase
+          .from('incidents')
+          .select('*')
+          .eq('round_id', activeRound.id)
+      ]);
       
-      if (error) throw error;
-      return data;
+      if (validationsResult.error) throw validationsResult.error;
+      if (incidentsResult.error) throw incidentsResult.error;
+      
+      return {
+        validations: validationsResult.data || [],
+        incidents: incidentsResult.data || []
+      };
     },
     enabled: !!activeRound?.id,
+    staleTime: 15 * 1000, // 15 seconds
   });
 
-  // Récupérer les incidents de la ronde active
-  const { data: incidents = [] } = useQuery({
-    queryKey: ['round-incidents', activeRound?.id],
-    queryFn: async () => {
-      if (!activeRound?.id) return [];
-      
-      const { data, error } = await supabase
-        .from('incidents')
-        .select('*')
-        .eq('round_id', activeRound.id);
-      
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!activeRound?.id,
-  });
+  const checkpointValidations = roundData?.validations || [];
+  const incidents = roundData?.incidents || [];
 
   // Mutation: Créer un nouveau shift
   const createShiftMutation = useMutation({
@@ -240,15 +238,9 @@ export function useShift(userId?: string) {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['round-validations'] });
-      // Important: la liste Checkpoints est basée sur useCheckpoints (queryKey: ['checkpoint-validations', roundId])
-      if (activeRound?.id) {
-        queryClient.invalidateQueries({ queryKey: ['checkpoint-validations', activeRound.id] });
-      } else {
-        queryClient.invalidateQueries({ queryKey: ['checkpoint-validations'] });
-      }
-      // Si l'écran de détail est encore monté quelque part
-      queryClient.invalidateQueries({ queryKey: ['validation-detail'] });
+      queryClient.invalidateQueries({ queryKey: ['round-data'] });
+      // Important: la liste Checkpoints est basée sur useCheckpoints
+      queryClient.invalidateQueries({ queryKey: ['checkpoints-with-validations'] });
     },
   });
 
@@ -289,7 +281,7 @@ export function useShift(userId?: string) {
       return data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['round-incidents'] });
+      queryClient.invalidateQueries({ queryKey: ['round-data'] });
     },
   });
 
