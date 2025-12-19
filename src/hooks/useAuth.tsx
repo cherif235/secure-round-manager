@@ -3,7 +3,7 @@
  * Gère la session utilisateur, les rôles et la redirection.
  */
 
-import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, ReactNode, useCallback, useRef } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { storage } from '@/lib/storage';
@@ -33,9 +33,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  
+  // Track if we're currently fetching profile to avoid race conditions
+  const fetchingProfileRef = useRef<string | null>(null);
 
   // Fetch user profile and role - PARALLEL for speed
-  const fetchProfile = useCallback(async (userId: string) => {
+  const fetchProfile = useCallback(async (userId: string): Promise<UserProfile | null> => {
+    // Prevent duplicate fetches for the same user
+    if (fetchingProfileRef.current === userId) {
+      return null;
+    }
+    fetchingProfileRef.current = userId;
+    
     try {
       // Fetch profile AND role in parallel
       const [profileResult, roleResult] = await Promise.all([
@@ -53,6 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (profileResult.error) {
         console.error('Error fetching profile:', profileResult.error);
+        fetchingProfileRef.current = null;
         return null;
       }
 
@@ -60,6 +70,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         console.error('Error fetching role:', roleResult.error);
       }
 
+      fetchingProfileRef.current = null;
+      
       if (profileResult.data) {
         return {
           id: profileResult.data.id,
@@ -70,43 +82,65 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return null;
     } catch (error) {
       console.error('Error in fetchProfile:', error);
+      fetchingProfileRef.current = null;
       return null;
     }
   }, []);
 
   useEffect(() => {
+    let mounted = true;
+    
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
+      async (event, newSession) => {
+        if (!mounted) return;
         
-        // Defer profile fetch with setTimeout to prevent deadlocks
-        if (session?.user) {
-          setTimeout(() => {
-            fetchProfile(session.user.id).then(setProfile);
+        setSession(newSession);
+        setUser(newSession?.user ?? null);
+        
+        if (newSession?.user) {
+          // Keep loading true until profile is fetched
+          // Use setTimeout to prevent Supabase deadlock
+          setTimeout(async () => {
+            if (!mounted) return;
+            const fetchedProfile = await fetchProfile(newSession.user.id);
+            if (mounted && fetchedProfile) {
+              setProfile(fetchedProfile);
+            }
+            if (mounted) {
+              setLoading(false);
+            }
           }, 0);
         } else {
           setProfile(null);
+          setLoading(false);
         }
-        
-        setLoading(false);
       }
     );
 
     // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
+    supabase.auth.getSession().then(async ({ data: { session: existingSession } }) => {
+      if (!mounted) return;
       
-      if (session?.user) {
-        fetchProfile(session.user.id).then(setProfile);
+      setSession(existingSession);
+      setUser(existingSession?.user ?? null);
+      
+      if (existingSession?.user) {
+        const fetchedProfile = await fetchProfile(existingSession.user.id);
+        if (mounted && fetchedProfile) {
+          setProfile(fetchedProfile);
+        }
       }
       
-      setLoading(false);
+      if (mounted) {
+        setLoading(false);
+      }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, [fetchProfile]);
 
   // Synchroniser l'utilisateur "local" (offline/localStorage) avec l'utilisateur authentifié
@@ -128,10 +162,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user, profile]);
 
   const signIn = useCallback(async (email: string, password: string) => {
+    // Set loading to true when sign in starts
+    setLoading(true);
+    
     const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
+    
+    // If there's an error, stop loading
+    if (error) {
+      setLoading(false);
+    }
+    // Otherwise, loading will be set to false after profile is fetched in onAuthStateChange
+    
     return { error: error as Error | null };
   }, []);
 
