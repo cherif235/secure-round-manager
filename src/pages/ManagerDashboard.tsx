@@ -79,7 +79,7 @@ const ManagerDashboard = memo(() => {
     return supabaseControllerReports.map((cr: any) => ({
       id: cr.id,
       controllerId: cr.controller_id,
-      controllerName: 'Contrôleur',
+      controllerName: cr.controller_name || 'Contrôleur',
       siteId: cr.site_id,
       siteName: cr.sites?.name || 'Site inconnu',
       date: cr.date,
