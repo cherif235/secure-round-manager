@@ -1119,7 +1119,12 @@ const ManagerDashboard = memo(() => {
                       <MapPin className="w-4 h-4 text-success" />
                       <p className="text-sm font-medium text-success">Localisation GPS (Anti-fraude)</p>
                     </div>
-                    <p className="font-mono text-sm">
+                    {selectedControllerReport.location.address && (
+                      <p className="font-semibold text-success mb-2">
+                        📍 {selectedControllerReport.location.address}
+                      </p>
+                    )}
+                    <p className="font-mono text-sm text-muted-foreground">
                       Lat: {selectedControllerReport.location.lat.toFixed(6)}, Lng: {selectedControllerReport.location.lng.toFixed(6)}
                     </p>
                   </div>
