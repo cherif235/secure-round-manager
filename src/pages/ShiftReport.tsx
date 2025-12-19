@@ -143,37 +143,12 @@ const ShiftReport = () => {
     };
   }, [shift, shiftId]);
 
-  if (loadingShift) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-6">
-        <div className="animate-pulse text-primary text-lg font-medium">Chargement du rapport...</div>
-      </div>
-    );
-  }
+  const isReady = !!shift;
 
-  if (!shift) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-6">
-        <Card className="max-w-lg w-full">
-          <CardHeader>
-            <CardTitle>Rapport introuvable</CardTitle>
-            <CardDescription>
-              {loadError || "Le rapport n’a pas pu être chargé."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex justify-end">
-            <Button onClick={() => navigate(backPath)} className="gap-2">
-              <ArrowLeft className="w-4 h-4" />
-              Retour
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  const completedCheckpoints = isReady
+    ? shift.checkpoints.filter((cp: any) => cp.status === 'completed').length
+    : 0;
 
-  const completedCheckpoints = shift.checkpoints.filter((cp: any) => cp.status === 'completed').length;
-  
   // Gestion robuste des heures de début/fin pour éviter les "Invalid Date" et NaN
   const parseShiftTime = (date: string, time: string | undefined) => {
     if (!time) return null;
@@ -189,8 +164,8 @@ const ShiftReport = () => {
     return isNaN(parsed.getTime()) ? null : parsed;
   };
 
-  const startTime = parseShiftTime(shift.date, shift.startTime);
-  const endTime = shift.endTime ? parseShiftTime(shift.date, shift.endTime) : null;
+  const startTime = isReady ? parseShiftTime(shift.date, shift.startTime) : null;
+  const endTime = isReady && shift.endTime ? parseShiftTime(shift.date, shift.endTime) : null;
 
   let hours = 0;
   let minutes = 0;
@@ -201,6 +176,7 @@ const ShiftReport = () => {
   }
 
   const handleDownloadPDF = useCallback(() => {
+    if (!shift) return;
     const element = document.getElementById('pdf-content');
     if (!element) return;
 
@@ -233,13 +209,44 @@ const ShiftReport = () => {
   useEffect(() => {
     if (!autoDownload) return;
     if (profile?.role !== 'manager') return;
+    if (!isReady) return;
     if (hasAutoDownloadedRef.current) return;
 
     // Attendre que le DOM soit rendu avant de générer le PDF
     hasAutoDownloadedRef.current = true;
     const t = window.setTimeout(() => handleDownloadPDF(), 250);
     return () => window.clearTimeout(t);
-  }, [autoDownload, profile?.role, handleDownloadPDF]);
+  }, [autoDownload, profile?.role, isReady, handleDownloadPDF]);
+
+  if (loadingShift) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-6">
+        <div className="animate-pulse text-primary text-lg font-medium">Chargement du rapport...</div>
+      </div>
+    );
+  }
+
+  if (!shift) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-6">
+        <Card className="max-w-lg w-full">
+          <CardHeader>
+            <CardTitle>Rapport introuvable</CardTitle>
+            <CardDescription>
+              {loadError || "Le rapport n’a pas pu être chargé."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex justify-end">
+            <Button onClick={() => navigate(backPath)} className="gap-2">
+              <ArrowLeft className="w-4 h-4" />
+              Retour
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-success/10 via-background to-primary/5 p-4 md:p-8 animate-fade-in">
       <div className="max-w-4xl mx-auto space-y-6">
