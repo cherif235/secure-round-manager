@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Camera, CheckCircle2, Circle, AlertCircle, ArrowLeft, Flag, RotateCcw } from 'lucide-react';
+import { MapPin, Camera, CheckCircle2, Circle, AlertCircle, ArrowLeft, Flag, RotateCcw, XCircle } from 'lucide-react';
 import { OfflineBadge } from '@/components/OfflineBadge';
 import { useAuth } from '@/hooks/useAuth';
 import { useShift } from '@/hooks/useShift';
@@ -22,7 +22,7 @@ const Checkpoints = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { data: sites = [] } = useSites();
-  const { activeShift, activeRound, rounds, endRound, isEndingRound } = useShift(user?.id);
+  const { activeShift, activeRound, rounds, endRound, cancelRound, isEndingRound, isCancellingRound } = useShift(user?.id);
   
   // Récupérer le site actuel
   const currentSite = activeShift ? sites.find(s => s.id === activeShift.site_id) : null;
@@ -95,6 +95,20 @@ const Checkpoints = () => {
     }
   };
 
+  // Annuler la ronde
+  const handleCancelRound = async () => {
+    if (!activeRound) return;
+    
+    const confirmed = window.confirm('Êtes-vous sûr de vouloir annuler cette ronde ? Toutes les validations seront perdues.');
+    if (!confirmed) return;
+    
+    const success = await cancelRound(activeRound.id);
+    if (success) {
+      toast.success('Ronde annulée');
+      navigate('/dashboard');
+    }
+  };
+
   // Calculs de progression
   const progressPercentage = totalCount > 0 ? (completedCount / totalCount) * 100 : 0;
   const roundNumber = rounds.length;
@@ -146,6 +160,16 @@ const Checkpoints = () => {
             </div>
 
             <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+              <Button
+                onClick={handleCancelRound}
+                variant="outline"
+                size="lg"
+                className="w-full sm:flex-1 border-destructive/50 text-destructive hover:bg-destructive/10"
+                disabled={isCancellingRound}
+              >
+                <XCircle className="w-5 h-5 mr-2" />
+                {isCancellingRound ? 'Annulation...' : 'Annuler la ronde'}
+              </Button>
               <Button
                 onClick={() => navigate('/report-incident')}
                 variant="destructive"

@@ -208,6 +208,41 @@ export function useShift(userId?: string) {
     },
   });
 
+  // Mutation: Annuler la ronde active
+  const cancelRoundMutation = useMutation({
+    mutationFn: async (roundId: string) => {
+      // Supprimer les validations de checkpoints
+      const { error: validationsError } = await supabase
+        .from('checkpoint_validations')
+        .delete()
+        .eq('round_id', roundId);
+      
+      if (validationsError) throw validationsError;
+
+      // Supprimer les incidents de la ronde
+      const { error: incidentsError } = await supabase
+        .from('incidents')
+        .delete()
+        .eq('round_id', roundId);
+      
+      if (incidentsError) throw incidentsError;
+
+      // Supprimer la ronde
+      const { error: roundError } = await supabase
+        .from('rounds')
+        .delete()
+        .eq('id', roundId);
+      
+      if (roundError) throw roundError;
+
+      return true;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['shift-rounds'] });
+      queryClient.invalidateQueries({ queryKey: ['round-data'] });
+    },
+  });
+
   // Mutation: Valider un checkpoint
   const validateCheckpointMutation = useMutation({
     mutationFn: async ({
@@ -343,6 +378,17 @@ export function useShift(userId?: string) {
     }
   }, [endRoundMutation]);
 
+  const cancelRound = useCallback(async (roundId: string) => {
+    try {
+      await cancelRoundMutation.mutateAsync(roundId);
+      return true;
+    } catch (error) {
+      console.error('Erreur annulation ronde:', error);
+      toast.error('Impossible d\'annuler la ronde');
+      return false;
+    }
+  }, [cancelRoundMutation]);
+
   const validateCheckpoint = useCallback(async (
     validationId: string,
     photo?: string,
@@ -410,6 +456,7 @@ export function useShift(userId?: string) {
     startShift,
     startRound,
     endRound,
+    cancelRound,
     validateCheckpoint,
     reportIncident,
     endShift,
@@ -418,6 +465,7 @@ export function useShift(userId?: string) {
     isCreatingShift: createShiftMutation.isPending,
     isCreatingRound: createRoundMutation.isPending,
     isEndingRound: endRoundMutation.isPending,
+    isCancellingRound: cancelRoundMutation.isPending,
     isValidatingCheckpoint: validateCheckpointMutation.isPending,
     isReportingIncident: reportIncidentMutation.isPending,
     isEndingShift: endShiftMutation.isPending,
