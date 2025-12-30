@@ -15,7 +15,7 @@
  * - Routes Manager : Dashboard manager, Générateur QR
  * - Routes Contrôleur : Dashboard contrôleur
  * 
- * @author Lovable
+ * @author KGS Sécurité
  * @version 1.0.0
  * =============================================================================
  */
@@ -32,13 +32,13 @@ import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 
 /**
  * Sélection automatique du type de routeur.
- * - HashRouter : utilisé dans les contextes embarqués (iframe Lovable)
+ * - HashRouter : utilisé dans les contextes embarqués (iframe)
  * - BrowserRouter : utilisé en production normale
  */
 const Router: React.ComponentType<{ children: React.ReactNode }> = (() => {
   const host = window.location.hostname;
-  const isLovablePreview = host.endsWith('lovableproject.com') || host.endsWith('lovable.app');
-  if (isLovablePreview) return HashRouter;
+  const isPreview = host.endsWith('lovableproject.com') || host.endsWith('lovable.app');
+  if (isPreview) return HashRouter;
 
   let isEmbedded = false;
   try {

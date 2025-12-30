@@ -1,73 +1,69 @@
-# Welcome to your Lovable project
+# KGS Sécurité - Application de Gestion des Rondes
 
-## Project info
+## Description
 
-**URL**: https://lovable.dev/projects/094fa7cc-467b-4a64-9031-f4863e6798bd
+Application web progressive (PWA) de gestion des rondes de sécurité pour KGS Sécurité.
 
-## How can I edit this code?
+### Fonctionnalités principales
 
-There are several ways of editing your application.
+- **Gestion des rondes** : Démarrage, validation des points de contrôle, fin de ronde
+- **Validation GPS/QR** : Double validation par géolocalisation et scan de QR code
+- **Photos obligatoires** : Capture photo pour chaque point de contrôle
+- **Signalement d'incidents** : Avec géolocalisation et photos
+- **Rapports PDF** : Génération automatique de rapports de vacation
+- **Tableau de bord** : Statistiques en temps réel pour managers
+- **Mode hors-ligne** : Fonctionnement sans connexion internet (PWA)
 
-**Use Lovable**
+### Rôles utilisateurs
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/094fa7cc-467b-4a64-9031-f4863e6798bd) and start prompting.
+1. **Agent** : Effectue les rondes et valide les points de contrôle
+2. **Manager** : Supervise les agents, consulte les rapports
+3. **Contrôleur** : Effectue des contrôles inopinés sur le terrain
 
-Changes made via Lovable will be committed automatically to this repo.
+## Technologies utilisées
 
-**Use your preferred IDE**
+- **Frontend** : React 18, TypeScript, Tailwind CSS
+- **Backend** : Supabase (PostgreSQL, Auth, Storage, Edge Functions)
+- **PWA** : Vite PWA Plugin
+- **UI** : Shadcn/ui, Lucide Icons
+- **Graphiques** : Recharts
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+## Installation locale
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+```bash
+# Cloner le repository
+git clone [URL_DU_REPO]
 
-Follow these steps:
+# Installer les dépendances
+npm install
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+# Lancer en développement
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+## Structure du projet
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+```
+src/
+├── components/     # Composants React réutilisables
+├── hooks/          # Hooks personnalisés (useAuth, useShift, etc.)
+├── pages/          # Pages de l'application
+├── lib/            # Utilitaires et fonctions helper
+├── integrations/   # Configuration Supabase
+└── types/          # Types TypeScript
+```
 
-**Use GitHub Codespaces**
+## Déploiement
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+L'application est configurée pour un déploiement automatique.
 
-## What technologies are used for this project?
+## Sécurité
 
-This project is built with:
+- Authentification par email/mot de passe
+- Politiques RLS (Row Level Security) sur toutes les tables
+- Edge Functions sécurisées avec vérification des rôles
+- Protection XSS et validation des entrées
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## Contact
 
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/094fa7cc-467b-4a64-9031-f4863e6798bd) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+KGS Sécurité - Application développée sur mesure.
