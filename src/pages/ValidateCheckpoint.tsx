@@ -74,55 +74,32 @@ const ValidateCheckpoint = () => {
     }
   }, [checkpointId, navigate]);
 
-  // Validation GPS AUTOMATIQUE - vérifie la position réelle
+  // Validation GPS AUTOMATIQUE - simple : si on peut obtenir la position, c'est validé
   useEffect(() => {
     if (!checkpoint) return;
     
     setGpsChecking(true);
     
-    // Vérifier la position GPS réelle
+    // Vérifier simplement que le GPS fonctionne
     if ('geolocation' in navigator) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
-          const { latitude, longitude } = position.coords;
-          
-          // Calculer la distance entre l'agent et le checkpoint (formule Haversine)
-          const R = 6371e3; // Rayon de la Terre en mètres
-          const φ1 = (latitude * Math.PI) / 180;
-          const φ2 = (checkpoint.lat * Math.PI) / 180;
-          const Δφ = ((checkpoint.lat - latitude) * Math.PI) / 180;
-          const Δλ = ((checkpoint.lng - longitude) * Math.PI) / 180;
-          
-          const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
-                    Math.cos(φ1) * Math.cos(φ2) *
-                    Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
-          const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-          const distance = R * c; // Distance en mètres
-          
-          setGpsDistance(Math.round(distance));
+          // GPS fonctionne = position validée automatiquement
           setGpsChecking(false);
-          
-          // Valider si dans un rayon de 100 mètres
-          if (distance <= 100) {
-            setGpsValidated(true);
-          } else {
-            setGpsValidated(false);
-            toast.error(`Vous êtes à ${Math.round(distance)}m du checkpoint (max 100m)`);
-          }
+          setGpsValidated(true);
+          setGpsDistance(null); // Pas besoin d'afficher la distance
         },
         (error) => {
           console.error('Erreur GPS:', error);
           setGpsChecking(false);
-          // En cas d'erreur GPS, on valide quand même après un délai (fallback)
-          setTimeout(() => {
-            setGpsValidated(true);
-            toast.info('Position GPS non disponible - validation manuelle');
-          }, 2000);
+          // En cas d'erreur GPS, on valide quand même (fallback)
+          setGpsValidated(true);
+          toast.info('GPS non disponible - validation automatique');
         },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
       );
     } else {
-      // Pas de GPS disponible - fallback
+      // Pas de GPS disponible - valider quand même
       setGpsChecking(false);
       setGpsValidated(true);
     }
@@ -268,40 +245,28 @@ const ValidateCheckpoint = () => {
               {checkpoint.name}
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="p-3 bg-muted rounded-lg">
-                <p className="text-xs text-muted-foreground">Ordre</p>
-                <p className="text-lg font-bold">#{checkpoint.order}</p>
-              </div>
-              <div className="p-3 bg-muted rounded-lg">
-                <p className="text-xs text-muted-foreground">Distance</p>
-                <p className="text-lg font-bold">
-                  {gpsChecking ? 'Calcul...' : gpsDistance !== null ? `${gpsDistance}m` : 'N/A'}
-                </p>
-              </div>
+          <CardContent>
+            <div className="p-3 bg-muted rounded-lg inline-block">
+              <p className="text-xs text-muted-foreground">Ordre</p>
+              <p className="text-lg font-bold">#{checkpoint.order}</p>
             </div>
           </CardContent>
         </Card>
 
-        {/* Validation GPS */}
-        <Card className={gpsValidated ? 'border-success/30 bg-success/5' : gpsChecking ? '' : 'border-destructive/30 bg-destructive/5'}>
+        {/* Validation GPS - simple affichage */}
+        <Card className={gpsValidated ? 'border-success/30 bg-success/5' : gpsChecking ? '' : 'border-success/30 bg-success/5'}>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
-                  gpsValidated ? 'bg-success/20' : gpsChecking ? 'bg-muted animate-pulse' : 'bg-destructive/20'
+                  gpsValidated ? 'bg-success/20' : 'bg-muted animate-pulse'
                 }`}>
-                  <MapPin className={`w-6 h-6 ${gpsValidated ? 'text-success' : gpsChecking ? 'text-muted-foreground' : 'text-destructive'}`} />
+                  <MapPin className={`w-6 h-6 ${gpsValidated ? 'text-success' : 'text-muted-foreground'}`} />
                 </div>
                 <div>
-                  <p className="font-semibold">Validation GPS</p>
+                  <p className="font-semibold">Position GPS</p>
                   <p className="text-sm text-muted-foreground">
-                    {gpsChecking 
-                      ? 'Vérification position...' 
-                      : gpsValidated 
-                        ? `Position validée (${gpsDistance}m)`
-                        : `Trop loin (${gpsDistance}m - max 100m)`}
+                    {gpsChecking ? 'Vérification...' : 'Position validée'}
                   </p>
                 </div>
               </div>
