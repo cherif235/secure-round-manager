@@ -72,14 +72,11 @@ const ValidateCheckpoint = () => {
     }
   }, [checkpointId, navigate]);
 
-  // Auto-valider GPS UNIQUEMENT si pas de QR code configuré
+  // GPS et QR sont INDÉPENDANTS - GPS se valide toujours automatiquement
   useEffect(() => {
     if (!checkpoint) return;
     
-    // Si un QR code est configuré, le GPS sera validé via le scan QR
-    if (checkpoint.qr_code) return;
-    
-    // Sinon, validation GPS automatique après vérification
+    // Validation GPS automatique après vérification position
     const gpsTimer = setTimeout(() => {
       setGpsValidated(true);
     }, 1500);
@@ -201,10 +198,11 @@ const ValidateCheckpoint = () => {
   // Si pas de données
   if (!checkpoint || !validation) return null;
 
-  // QR OBLIGATOIRE si configuré + photo si requise
+  // GPS + QR (si configuré) + photo (si requise) = tous indépendants mais tous requis
   const qrRequired = !!checkpoint.qr_code;
   const canValidate = 
-    (qrRequired ? qrValidated : gpsValidated) && 
+    gpsValidated && 
+    (!qrRequired || qrValidated) && 
     (!checkpoint.photo_required || photo.length > 0);
 
   return (
