@@ -70,14 +70,22 @@ const ValidateCheckpoint = () => {
       navigate('/checkpoints');
       return;
     }
+  }, [checkpointId, navigate]);
 
-    // Validation GPS silencieuse (sans toast pour éviter confusion)
+  // Auto-valider GPS UNIQUEMENT si pas de QR code configuré
+  useEffect(() => {
+    if (!checkpoint) return;
+    
+    // Si un QR code est configuré, le GPS sera validé via le scan QR
+    if (checkpoint.qr_code) return;
+    
+    // Sinon, validation GPS automatique après vérification
     const gpsTimer = setTimeout(() => {
       setGpsValidated(true);
     }, 1500);
 
     return () => clearTimeout(gpsTimer);
-  }, [checkpointId, navigate]);
+  }, [checkpoint]);
 
   // Redirection si données non trouvées
   useEffect(() => {
@@ -193,7 +201,11 @@ const ValidateCheckpoint = () => {
   // Si pas de données
   if (!checkpoint || !validation) return null;
 
-  const canValidate = gpsValidated && (!checkpoint.photo_required || photo.length > 0);
+  // QR OBLIGATOIRE si configuré + photo si requise
+  const qrRequired = !!checkpoint.qr_code;
+  const canValidate = 
+    (qrRequired ? qrValidated : gpsValidated) && 
+    (!checkpoint.photo_required || photo.length > 0);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-success/5 to-background pb-20">
@@ -252,31 +264,43 @@ const ValidateCheckpoint = () => {
           </CardContent>
         </Card>
 
-        {/* Méthodes alternatives (QR/NFC) */}
+        {/* Scan QR OBLIGATOIRE si configuré */}
         {checkpoint.qr_code && (
-          <Card>
+          <Card className={qrValidated ? 'border-success/30 bg-success/5' : 'border-warning/50 bg-warning/5'}>
             <CardContent className="pt-6">
-              <p className="text-sm font-medium mb-3">Méthodes alternatives</p>
-              <div className="flex gap-2">
-                <Button 
-                  variant={qrValidated ? "default" : "outline"} 
-                  className={`flex-1 ${qrValidated ? 'bg-success hover:bg-success/90' : ''}`}
-                  onClick={() => !qrValidated && setShowQRScanner(true)}
-                  disabled={qrValidated}
-                >
-                  {qrValidated ? (
-                    <>
-                      <Check className="w-4 h-4 mr-2" />
-                      QR Validé
-                    </>
-                  ) : (
-                    <>
-                      <QrCode className="w-4 h-4 mr-2" />
-                      Scanner QR
-                    </>
-                  )}
-                </Button>
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-sm font-semibold flex items-center gap-2">
+                  <QrCode className="w-4 h-4" />
+                  Scan QR Code
+                  <span className="text-danger text-xs">* Obligatoire</span>
+                </p>
+                {qrValidated && <Check className="w-5 h-5 text-success" />}
               </div>
+              
+              {!qrValidated && (
+                <p className="text-xs text-muted-foreground mb-3">
+                  Vous devez scanner le QR code du checkpoint pour valider votre passage
+                </p>
+              )}
+              
+              <Button 
+                variant={qrValidated ? "default" : "default"} 
+                className={`w-full ${qrValidated ? 'bg-success hover:bg-success/90' : 'bg-primary'}`}
+                onClick={() => !qrValidated && setShowQRScanner(true)}
+                disabled={qrValidated}
+              >
+                {qrValidated ? (
+                  <>
+                    <Check className="w-4 h-4 mr-2" />
+                    QR Code Validé
+                  </>
+                ) : (
+                  <>
+                    <QrCode className="w-4 h-4 mr-2" />
+                    Scanner le QR Code
+                  </>
+                )}
+              </Button>
             </CardContent>
           </Card>
         )}
