@@ -1,6 +1,35 @@
 /**
- * Hook pour gérer les shifts avec persistance Supabase.
- * Supporte le mode offline avec synchronisation localStorage.
+ * =============================================================================
+ * HOOK DE GESTION DES SHIFTS (VACATIONS) - useShift
+ * =============================================================================
+ * 
+ * Ce hook gère tout le cycle de vie d'un shift (vacation) de sécurité :
+ * - Démarrage/fin de shift
+ * - Création/fin de rondes
+ * - Validation des checkpoints
+ * - Signalement des incidents
+ * 
+ * ARCHITECTURE :
+ * - Utilise React Query pour le cache et la synchronisation
+ * - Toutes les données sont persistées dans Supabase
+ * - Support du mode hors-ligne via localStorage
+ * 
+ * UTILISATION :
+ * ```tsx
+ * const {
+ *   activeShift,        // Shift en cours
+ *   activeRound,        // Ronde en cours
+ *   startShift,         // Démarrer un shift
+ *   startRound,         // Démarrer une ronde
+ *   validateCheckpoint, // Valider un checkpoint
+ *   reportIncident,     // Signaler un incident
+ *   endShift,           // Terminer le shift
+ * } = useShift(userId);
+ * ```
+ * 
+ * @author Lovable
+ * @version 1.0.0
+ * =============================================================================
  */
 
 import { useState, useCallback } from 'react';
@@ -10,53 +39,86 @@ import { storage } from '@/lib/storage';
 import { toast } from 'sonner';
 import type { Site } from '@/types/security';
 
+// =============================================================================
+// TYPES ET INTERFACES
+// =============================================================================
+
+/**
+ * Données d'un shift (vacation de sécurité).
+ */
 export interface ShiftData {
-  id: string;
-  agent_id: string;
-  site_id: string;
-  date: string;
-  start_time: string;
-  end_time: string | null;
-  status: string;
-  signature: string | null;
+  id: string;              // Identifiant unique
+  agent_id: string;        // ID de l'agent
+  site_id: string;         // ID du site
+  date: string;            // Date du shift (YYYY-MM-DD)
+  start_time: string;      // Heure de début (ISO 8601)
+  end_time: string | null; // Heure de fin (null si en cours)
+  status: string;          // Statut : 'in-progress' | 'completed'
+  signature: string | null;// Signature de fin (base64)
 }
 
+/**
+ * Données d'une ronde de surveillance.
+ */
 export interface RoundData {
-  id: string;
-  shift_id: string;
-  start_time: string;
-  end_time: string | null;
-  status: string;
+  id: string;              // Identifiant unique
+  shift_id: string;        // ID du shift parent
+  start_time: string;      // Heure de début
+  end_time: string | null; // Heure de fin (null si en cours)
+  status: string;          // Statut : 'in-progress' | 'completed'
 }
 
+/**
+ * Données de validation d'un checkpoint.
+ */
 export interface CheckpointValidationData {
-  id: string;
-  round_id: string;
-  checkpoint_id: string;
-  status: string;
-  notes: string | null;
-  photo: string | null;
-  validated_at: string | null;
-  distance: number | null;
+  id: string;                  // Identifiant unique
+  round_id: string;            // ID de la ronde
+  checkpoint_id: string;       // ID du checkpoint
+  status: string;              // Statut : 'pending' | 'completed' | 'skipped'
+  notes: string | null;        // Notes de l'agent
+  photo: string | null;        // Photo (base64)
+  validated_at: string | null; // Date/heure de validation
+  distance: number | null;     // Distance GPS au checkpoint
 }
 
+/**
+ * Données d'un incident signalé.
+ */
 export interface IncidentData {
-  id: string;
-  round_id: string;
-  description: string;
-  severity: string;
-  actions: string | null;
-  photos: string[] | null;
-  timestamp: string;
-  location_lat: number | null;
-  location_lng: number | null;
+  id: string;                  // Identifiant unique
+  round_id: string;            // ID de la ronde
+  description: string;         // Description de l'incident
+  severity: string;            // Gravité : 'low' | 'medium' | 'high' | 'critical'
+  actions: string | null;      // Actions correctives prises
+  photos: string[] | null;     // Photos de l'incident
+  timestamp: string;           // Date/heure de l'incident
+  location_lat: number | null; // Latitude GPS
+  location_lng: number | null; // Longitude GPS
 }
 
+// =============================================================================
+// HOOK PRINCIPAL
+// =============================================================================
+
+/**
+ * Hook de gestion des shifts.
+ * 
+ * @param userId - ID de l'utilisateur connecté
+ * @returns Toutes les données et fonctions de gestion du shift
+ */
 export function useShift(userId?: string) {
   const queryClient = useQueryClient();
   const [isOnline] = useState(() => navigator.onLine);
 
-  // Récupérer le shift actif de l'utilisateur
+  // ===========================================================================
+  // REQUÊTES DE LECTURE (QUERIES)
+  // ===========================================================================
+
+  /**
+   * Récupère le shift actif de l'utilisateur.
+   * Un seul shift peut être actif à la fois par agent.
+   */
   const { data: activeShift, isLoading: shiftLoading } = useQuery({
     queryKey: ['active-shift', userId],
     queryFn: async () => {
@@ -75,7 +137,9 @@ export function useShift(userId?: string) {
     enabled: !!userId && isOnline,
   });
 
-  // Récupérer les rondes du shift actif
+  /**
+   * Récupère toutes les rondes du shift actif.
+   */
   const { data: rounds = [], isLoading: roundsLoading } = useQuery({
     queryKey: ['shift-rounds', activeShift?.id],
     queryFn: async () => {
@@ -93,15 +157,19 @@ export function useShift(userId?: string) {
     enabled: !!activeShift?.id,
   });
 
-  // Récupérer la ronde active
+  // Trouver la ronde active (status = 'in-progress')
   const activeRound = rounds.find(r => r.status === 'in-progress') || null;
 
-  // Récupérer les validations ET incidents en PARALLEL pour la ronde active
+  /**
+   * Récupère les validations de checkpoints ET les incidents de la ronde active.
+   * Les deux requêtes sont exécutées en parallèle pour optimiser les performances.
+   */
   const { data: roundData } = useQuery({
     queryKey: ['round-data', activeRound?.id],
     queryFn: async () => {
       if (!activeRound?.id) return { validations: [], incidents: [] };
       
+      // Requêtes parallèles
       const [validationsResult, incidentsResult] = await Promise.all([
         supabase
           .from('checkpoint_validations')
@@ -122,13 +190,19 @@ export function useShift(userId?: string) {
       };
     },
     enabled: !!activeRound?.id,
-    staleTime: 15 * 1000, // 15 seconds
+    staleTime: 15 * 1000, // Cache valide 15 secondes
   });
 
   const checkpointValidations = roundData?.validations || [];
   const incidents = roundData?.incidents || [];
 
-  // Mutation: Créer un nouveau shift
+  // ===========================================================================
+  // MUTATIONS (ÉCRITURE)
+  // ===========================================================================
+
+  /**
+   * Mutation : Créer un nouveau shift.
+   */
   const createShiftMutation = useMutation({
     mutationFn: async ({ agentId, siteId }: { agentId: string; siteId: string }) => {
       const { data, error } = await supabase
@@ -145,14 +219,18 @@ export function useShift(userId?: string) {
       return data;
     },
     onSuccess: () => {
+      // Invalider le cache pour forcer un rechargement
       queryClient.invalidateQueries({ queryKey: ['active-shift'] });
     },
   });
 
-  // Mutation: Créer une nouvelle ronde
+  /**
+   * Mutation : Créer une nouvelle ronde.
+   * Crée automatiquement les validations de checkpoints en statut 'pending'.
+   */
   const createRoundMutation = useMutation({
     mutationFn: async ({ shiftId, checkpoints }: { shiftId: string; checkpoints: { id: string }[] }) => {
-      // Créer la ronde
+      // 1. Créer la ronde
       const { data: round, error: roundError } = await supabase
         .from('rounds')
         .insert({
@@ -164,9 +242,10 @@ export function useShift(userId?: string) {
       
       if (roundError) throw roundError;
 
-      // Si la liste de checkpoints est vide (cache/permissions), la récupérer directement depuis la base
+      // 2. Récupérer les checkpoints si la liste est vide
       let checkpointIds = checkpoints.map(c => c.id).filter(Boolean);
       if (checkpointIds.length === 0) {
+        // Fallback : récupérer les checkpoints du site depuis la BDD
         const { data: shiftRow, error: shiftError } = await supabase
           .from('shifts')
           .select('site_id')
@@ -187,7 +266,7 @@ export function useShift(userId?: string) {
         }
       }
 
-      // Créer les validations de checkpoints (status pending)
+      // 3. Créer les validations de checkpoints (toutes en 'pending')
       const validations = checkpointIds.map((checkpointId) => ({
         round_id: round.id,
         checkpoint_id: checkpointId,
@@ -205,22 +284,24 @@ export function useShift(userId?: string) {
       return round;
     },
     onSuccess: (round) => {
-      // Optimistic cache: rendre la ronde active immédiatement (évite le “2e clic” / redirection)
+      // Mise à jour optimiste du cache (évite le "double clic")
       queryClient.setQueryData(['shift-rounds', round.shift_id], (old: any) => {
         const arr = Array.isArray(old) ? old : [];
         if (arr.some((r: any) => r?.id === round.id)) return arr;
         return [...arr, round];
       });
 
+      // Invalider les caches concernés
       queryClient.invalidateQueries({ queryKey: ['shift-rounds', round.shift_id] });
       queryClient.invalidateQueries({ queryKey: ['round-validations'] });
-      // Important: la page Checkpoints utilise le hook useCheckpoints (queryKey: ['checkpoint-validations', roundId])
       queryClient.invalidateQueries({ queryKey: ['checkpoint-validations', round.id] });
       queryClient.invalidateQueries({ queryKey: ['checkpoints-with-validations'] });
     },
   });
 
-  // Mutation: Terminer la ronde active
+  /**
+   * Mutation : Terminer la ronde active.
+   */
   const endRoundMutation = useMutation({
     mutationFn: async (roundId: string) => {
       const { data, error } = await supabase
@@ -241,7 +322,11 @@ export function useShift(userId?: string) {
     },
   });
 
-  // Mutation: Annuler la ronde active et optionnellement le shift (pour changer de site)
+  /**
+   * Mutation : Annuler la ronde active.
+   * Supprime toutes les validations et incidents associés.
+   * Peut aussi annuler le shift complet si demandé.
+   */
   const cancelRoundMutation = useMutation({
     mutationFn: async ({ roundId, cancelShift, shiftId }: { roundId: string; cancelShift?: boolean; shiftId?: string }) => {
       // Supprimer les validations de checkpoints
@@ -268,7 +353,7 @@ export function useShift(userId?: string) {
       
       if (roundError) throw roundError;
 
-      // Si on veut aussi annuler le shift (pour changer de site), supprimer toutes les autres rondes et le shift
+      // Si on veut annuler le shift (pour changer de site)
       if (cancelShift && shiftId) {
         // Supprimer toutes les autres rondes du shift
         const { data: otherRounds } = await supabase
@@ -305,7 +390,9 @@ export function useShift(userId?: string) {
     },
   });
 
-  // Mutation: Valider un checkpoint
+  /**
+   * Mutation : Valider un checkpoint.
+   */
   const validateCheckpointMutation = useMutation({
     mutationFn: async ({
       validationId,
@@ -336,12 +423,13 @@ export function useShift(userId?: string) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['round-data'] });
-      // Important: la liste Checkpoints est basée sur useCheckpoints
       queryClient.invalidateQueries({ queryKey: ['checkpoints-with-validations'] });
     },
   });
 
-  // Mutation: Signaler un incident
+  /**
+   * Mutation : Signaler un incident.
+   */
   const reportIncidentMutation = useMutation({
     mutationFn: async ({
       roundId,
@@ -382,7 +470,9 @@ export function useShift(userId?: string) {
     },
   });
 
-  // Mutation: Terminer le shift
+  /**
+   * Mutation : Terminer le shift.
+   */
   const endShiftMutation = useMutation({
     mutationFn: async ({ shiftId, signature }: { shiftId: string; signature?: string }) => {
       const { data, error } = await supabase
@@ -401,12 +491,17 @@ export function useShift(userId?: string) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['active-shift'] });
-      // Nettoyer le localStorage
       storage.setCurrentShift(null);
     },
   });
 
-  // Fonctions de haut niveau
+  // ===========================================================================
+  // FONCTIONS DE HAUT NIVEAU (AVEC GESTION D'ERREURS)
+  // ===========================================================================
+
+  /**
+   * Démarre un nouveau shift pour l'agent sur le site sélectionné.
+   */
   const startShift = useCallback(async (agentId: string, siteId: string) => {
     try {
       const shift = await createShiftMutation.mutateAsync({ agentId, siteId });
@@ -418,6 +513,9 @@ export function useShift(userId?: string) {
     }
   }, [createShiftMutation]);
 
+  /**
+   * Démarre une nouvelle ronde dans le shift actif.
+   */
   const startRound = useCallback(async (shiftId: string, checkpoints: { id: string }[]) => {
     try {
       const round = await createRoundMutation.mutateAsync({ shiftId, checkpoints });
@@ -429,6 +527,9 @@ export function useShift(userId?: string) {
     }
   }, [createRoundMutation]);
 
+  /**
+   * Termine la ronde active.
+   */
   const endRound = useCallback(async (roundId: string) => {
     try {
       await endRoundMutation.mutateAsync(roundId);
@@ -440,6 +541,9 @@ export function useShift(userId?: string) {
     }
   }, [endRoundMutation]);
 
+  /**
+   * Annule la ronde active et optionnellement le shift.
+   */
   const cancelRound = useCallback(async (roundId: string, cancelShift?: boolean, shiftId?: string) => {
     try {
       await cancelRoundMutation.mutateAsync({ roundId, cancelShift, shiftId });
@@ -451,6 +555,9 @@ export function useShift(userId?: string) {
     }
   }, [cancelRoundMutation]);
 
+  /**
+   * Valide un checkpoint avec photo et notes optionnelles.
+   */
   const validateCheckpoint = useCallback(async (
     validationId: string,
     photo?: string,
@@ -467,6 +574,9 @@ export function useShift(userId?: string) {
     }
   }, [validateCheckpointMutation]);
 
+  /**
+   * Signale un incident pendant la ronde.
+   */
   const reportIncident = useCallback(async (
     roundId: string,
     description: string,
@@ -494,6 +604,9 @@ export function useShift(userId?: string) {
     }
   }, [reportIncidentMutation]);
 
+  /**
+   * Termine le shift avec signature optionnelle.
+   */
   const endShift = useCallback(async (shiftId: string, signature?: string) => {
     try {
       await endShiftMutation.mutateAsync({ shiftId, signature });
@@ -505,31 +618,35 @@ export function useShift(userId?: string) {
     }
   }, [endShiftMutation]);
 
+  // ===========================================================================
+  // RETOUR DU HOOK
+  // ===========================================================================
+
   return {
-    // État
-    activeShift,
-    activeRound,
-    rounds,
-    checkpointValidations,
-    incidents,
-    isLoading: shiftLoading || roundsLoading,
+    // Données
+    activeShift,                                    // Shift en cours
+    activeRound,                                    // Ronde en cours
+    rounds,                                         // Toutes les rondes du shift
+    checkpointValidations,                          // Validations de la ronde active
+    incidents,                                      // Incidents de la ronde active
     
-    // Actions
-    startShift,
-    startRound,
-    endRound,
-    cancelRound,
-    validateCheckpoint,
-    reportIncident,
-    endShift,
+    // États de chargement
+    isLoading: shiftLoading || roundsLoading,       // Chargement général
+    isCreatingShift: createShiftMutation.isPending, // Création de shift en cours
+    isCreatingRound: createRoundMutation.isPending, // Création de ronde en cours
+    isEndingRound: endRoundMutation.isPending,      // Fin de ronde en cours
+    isCancellingRound: cancelRoundMutation.isPending, // Annulation en cours
+    isValidatingCheckpoint: validateCheckpointMutation.isPending, // Validation en cours
+    isEndingShift: endShiftMutation.isPending,      // Fin de shift en cours
+    isReportingIncident: reportIncidentMutation.isPending, // Signalement en cours
     
-    // État des mutations
-    isCreatingShift: createShiftMutation.isPending,
-    isCreatingRound: createRoundMutation.isPending,
-    isEndingRound: endRoundMutation.isPending,
-    isCancellingRound: cancelRoundMutation.isPending,
-    isValidatingCheckpoint: validateCheckpointMutation.isPending,
-    isReportingIncident: reportIncidentMutation.isPending,
-    isEndingShift: endShiftMutation.isPending,
+    // Fonctions
+    startShift,           // Démarrer un shift
+    startRound,           // Démarrer une ronde
+    endRound,             // Terminer une ronde
+    cancelRound,          // Annuler une ronde
+    validateCheckpoint,   // Valider un checkpoint
+    reportIncident,       // Signaler un incident
+    endShift,             // Terminer le shift
   };
 }

@@ -1,38 +1,93 @@
 /**
- * Hook pour récupérer les checkpoints avec leur statut de validation.
+ * =============================================================================
+ * HOOK DE GESTION DES CHECKPOINTS - useCheckpoints
+ * =============================================================================
+ * 
+ * Ce hook récupère les checkpoints d'un site avec leur statut de validation.
+ * Il fusionne automatiquement les données de checkpoints et de validations.
+ * 
+ * FONCTIONNALITÉS :
+ * - Récupération des checkpoints du site
+ * - Fusion avec les validations de la ronde en cours
+ * - Auto-réparation des validations manquantes
+ * - Comptage des checkpoints validés/totaux
+ * 
+ * UTILISATION :
+ * ```tsx
+ * const { 
+ *   checkpoints,     // Liste des checkpoints avec leur statut
+ *   completedCount,  // Nombre de checkpoints validés
+ *   totalCount,      // Nombre total de checkpoints
+ *   allCompleted,    // true si tous les checkpoints sont validés
+ *   isLoading 
+ * } = useCheckpoints(roundId, siteId);
+ * ```
+ * 
+ * @author Lovable
+ * @version 1.0.0
+ * =============================================================================
  */
 
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 
+// =============================================================================
+// TYPES
+// =============================================================================
+
+/**
+ * Checkpoint enrichi avec ses données de validation.
+ */
 export interface CheckpointWithValidation {
-  id: string;
-  checkpoint_id: string;
-  name: string;
-  order: number;
-  lat: number;
-  lng: number;
-  qr_code: string | null;
-  photo_required: boolean;
-  status: 'pending' | 'completed' | 'skipped';
-  validated_at: string | null;
-  notes: string | null;
-  photo: string | null;
-  distance: number | null;
-  validation_id: string;
+  id: string;                                   // ID du checkpoint
+  checkpoint_id: string;                        // ID du checkpoint (doublon pour compatibilité)
+  name: string;                                 // Nom du checkpoint
+  order: number;                                // Ordre d'affichage
+  lat: number;                                  // Latitude GPS
+  lng: number;                                  // Longitude GPS
+  qr_code: string | null;                       // Code QR attendu (null si pas de QR)
+  photo_required: boolean;                      // Photo obligatoire pour validation
+  status: 'pending' | 'completed' | 'skipped';  // Statut de validation
+  validated_at: string | null;                  // Date/heure de validation
+  notes: string | null;                         // Notes de l'agent
+  photo: string | null;                         // Photo prise (base64)
+  distance: number | null;                      // Distance GPS lors de la validation
+  validation_id: string;                        // ID de la validation dans la BDD
 }
 
+// =============================================================================
+// HOOK
+// =============================================================================
+
+/**
+ * Hook pour récupérer les checkpoints avec leur statut de validation.
+ * 
+ * @param roundId - ID de la ronde en cours
+ * @param siteId - ID du site
+ * @returns Liste des checkpoints avec statuts et compteurs
+ */
 export function useCheckpoints(roundId?: string, siteId?: string) {
-  // Fetch checkpoints AND validations, and auto-repair missing validations
+  /**
+   * Requête principale : récupère checkpoints ET validations.
+   * Crée automatiquement les validations manquantes.
+   */
   const { data, isLoading } = useQuery({
     queryKey: ['checkpoints-with-validations', siteId, roundId],
     queryFn: async () => {
       if (!siteId || !roundId) return { checkpoints: [], validations: [] };
 
+      // Requêtes parallèles pour optimiser
       const [checkpointsResult, validationsResult] = await Promise.all([
-        supabase.from('checkpoints').select('*').eq('site_id', siteId).order('order', { ascending: true }),
-        supabase.from('checkpoint_validations').select('*').eq('round_id', roundId),
+        supabase
+          .from('checkpoints')
+          .select('*')
+          .eq('site_id', siteId)
+          .order('order', { ascending: true }),
+        supabase
+          .from('checkpoint_validations')
+          .select('*')
+          .eq('round_id', roundId),
       ]);
 
       if (checkpointsResult.error) throw checkpointsResult.error;
@@ -41,13 +96,18 @@ export function useCheckpoints(roundId?: string, siteId?: string) {
       const checkpoints = checkpointsResult.data || [];
       let validations = validationsResult.data || [];
 
-      // Auto-fix: si validations manquantes, les créer (1 seul appel réseau, sans re-fetch)
+      // Auto-réparation : créer les validations manquantes
       if (checkpoints.length > 0) {
         const existing = new Set(validations.map((v) => v.checkpoint_id));
         const missing = checkpoints
           .filter((cp) => !existing.has(cp.id))
-          .map((cp) => ({ round_id: roundId, checkpoint_id: cp.id, status: 'pending' as const }));
+          .map((cp) => ({ 
+            round_id: roundId, 
+            checkpoint_id: cp.id, 
+            status: 'pending' as const 
+          }));
 
+        // Insérer les validations manquantes
         if (missing.length > 0) {
           const { data: inserted, error: insertError } = await supabase
             .from('checkpoint_validations')
@@ -62,21 +122,26 @@ export function useCheckpoints(roundId?: string, siteId?: string) {
       return { checkpoints, validations };
     },
     enabled: !!siteId && !!roundId,
-    staleTime: 10 * 1000,
-    retry: 1,
-    refetchOnWindowFocus: false,
+    staleTime: 10 * 1000,        // Cache valide 10 secondes
+    retry: 1,                     // Une seule tentative en cas d'erreur
+    refetchOnWindowFocus: false,  // Pas de rechargement au focus
   });
 
   const checkpoints = data?.checkpoints || [];
   const validations = data?.validations || [];
 
-  // Fusionner checkpoints et validations (si une validation manque, on affiche quand même le checkpoint en pending)
+  /**
+   * Fusion des checkpoints et validations.
+   * Crée une liste enrichie avec toutes les infos nécessaires à l'affichage.
+   */
   const checkpointsWithValidation = useMemo<CheckpointWithValidation[]>(() => {
     if (!checkpoints.length) return [];
 
+    // Indexer les validations par checkpoint_id
     const validationsByCheckpoint = new Map<string, any>();
     validations.forEach(v => validationsByCheckpoint.set(v.checkpoint_id, v));
 
+    // Fusionner les données
     return checkpoints.map(cp => {
       const validation = validationsByCheckpoint.get(cp.id);
       return {
@@ -98,15 +163,16 @@ export function useCheckpoints(roundId?: string, siteId?: string) {
     });
   }, [checkpoints, validations]);
 
+  // Calculs de progression
   const completedCount = checkpointsWithValidation.filter(c => c.status === 'completed').length;
   const totalCount = checkpointsWithValidation.length;
   const allCompleted = completedCount === totalCount && totalCount > 0;
 
   return {
-    checkpoints: checkpointsWithValidation,
-    isLoading,
-    completedCount,
-    totalCount,
-    allCompleted,
+    checkpoints: checkpointsWithValidation,  // Liste enrichie des checkpoints
+    isLoading,                                // Indicateur de chargement
+    completedCount,                           // Nombre de checkpoints validés
+    totalCount,                               // Nombre total de checkpoints
+    allCompleted,                             // Tous les checkpoints sont validés
   };
 }
