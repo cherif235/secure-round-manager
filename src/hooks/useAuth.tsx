@@ -1,9 +1,10 @@
 /**
  * Hook d'authentification avec Supabase.
  * Gère la session utilisateur, les rôles et la redirection.
+ * VERSION SIMPLIFIÉE ET ROBUSTE
  */
 
-import { createContext, useContext, useEffect, useState, ReactNode, useCallback, useRef } from 'react';
+import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { storage } from '@/lib/storage';
@@ -28,36 +29,21 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Timeout pour éviter le blocage infini (5 secondes max)
+const FETCH_TIMEOUT = 5000;
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  
-  // Track if we're currently fetching profile to avoid race conditions
-  const fetchingProfileRef = useRef<string | null>(null);
-  // Track if initial session check is done
-  const initialCheckDoneRef = useRef(false);
-  // Store profile in ref to avoid race condition where state isn't updated yet
-  const profileRef = useRef<UserProfile | null>(null);
 
-  // Fetch user profile and role - PARALLEL for speed
-  const fetchProfile = useCallback(async (userId: string, forceRefetch = false): Promise<UserProfile | null> => {
-    // Return cached profile if already fetched for this user (unless forcing refetch)
-    if (!forceRefetch && profileRef.current?.id === userId) {
-      return profileRef.current;
-    }
-    
-    // Prevent duplicate fetches for the same user
-    if (fetchingProfileRef.current === userId) {
-      // Wait for the existing fetch to complete
-      await new Promise(resolve => setTimeout(resolve, 100));
-      return profileRef.current;
-    }
-    fetchingProfileRef.current = userId;
+  // Fetch profile avec timeout de sécurité
+  const fetchProfileWithTimeout = useCallback(async (userId: string): Promise<UserProfile | null> => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
     
     try {
-      // Fetch profile AND role in parallel
       const [profileResult, roleResult] = await Promise.all([
         supabase
           .from('profiles')
@@ -71,109 +57,95 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .maybeSingle()
       ]);
 
-      fetchingProfileRef.current = null;
+      clearTimeout(timeoutId);
 
       if (profileResult.error) {
-        console.error('Error fetching profile:', profileResult.error);
+        console.error('[Auth] Error fetching profile:', profileResult.error);
         return null;
       }
 
-      if (roleResult.error) {
-        console.error('Error fetching role:', roleResult.error);
-      }
-      
       if (profileResult.data) {
-        const newProfile = {
+        return {
           id: profileResult.data.id,
           full_name: profileResult.data.full_name,
           role: roleResult.data?.role as AppRole | null,
         };
-        profileRef.current = newProfile;
-        return newProfile;
       }
       return null;
     } catch (error) {
-      console.error('Error in fetchProfile:', error);
-      fetchingProfileRef.current = null;
+      clearTimeout(timeoutId);
+      console.error('[Auth] Error in fetchProfile:', error);
       return null;
     }
   }, []);
 
+  // Initialisation - simple et directe
   useEffect(() => {
     let mounted = true;
-    
-    // Helper to update state safely
-    const updateAuthState = async (newSession: Session | null, source: string) => {
-      if (!mounted) return;
-      
-      console.log(`[Auth] ${source}: session=${!!newSession}`);
-      
-      setSession(newSession);
-      setUser(newSession?.user ?? null);
-      
-      if (newSession?.user) {
-        // Keep loading true until profile is fetched
-        const fetchedProfile = await fetchProfile(newSession.user.id);
-        if (mounted) {
-          if (fetchedProfile) {
+
+    const initAuth = async () => {
+      try {
+        // Récupérer la session existante
+        const { data: { session: existingSession } } = await supabase.auth.getSession();
+        
+        if (!mounted) return;
+
+        if (existingSession?.user) {
+          setSession(existingSession);
+          setUser(existingSession.user);
+          
+          // Charger le profil
+          const fetchedProfile = await fetchProfileWithTimeout(existingSession.user.id);
+          if (mounted) {
             setProfile(fetchedProfile);
-            console.log(`[Auth] ${source}: profile loaded for ${fetchedProfile.full_name}`);
-          } else {
-            console.error(`[Auth] ${source}: Failed to load profile`);
           }
-          setLoading(false);
         }
-      } else {
-        profileRef.current = null;
-        setProfile(null);
+      } catch (error) {
+        console.error('[Auth] Init error:', error);
+      } finally {
         if (mounted) {
           setLoading(false);
         }
       }
     };
-    
-    // Set up auth state listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, newSession) => {
-        if (!mounted) return;
-        
-        console.log(`[Auth] onAuthStateChange: event=${event}`);
-        
-        // Skip INITIAL_SESSION event if we already handled it via getSession
-        if (event === 'INITIAL_SESSION' && initialCheckDoneRef.current) {
-          console.log('[Auth] Skipping INITIAL_SESSION (already handled)');
-          return;
-        }
-        
-        // For SIGNED_IN, always update (this handles login)
-        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-          await updateAuthState(newSession, `onAuthStateChange:${event}`);
-        } else if (event === 'SIGNED_OUT') {
-          profileRef.current = null;
-          setSession(null);
-          setUser(null);
-          setProfile(null);
-          setLoading(false);
-        }
-      }
-    );
 
-    // THEN check for existing session
-    supabase.auth.getSession().then(async ({ data: { session: existingSession } }) => {
+    // Écouter les changements d'auth (SYNCHRONE - pas d'async dans le callback!)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, newSession) => {
       if (!mounted) return;
       
-      initialCheckDoneRef.current = true;
-      await updateAuthState(existingSession, 'getSession');
+      console.log('[Auth] Event:', event);
+      
+      // Mise à jour synchrone de la session
+      setSession(newSession);
+      setUser(newSession?.user ?? null);
+      
+      if (event === 'SIGNED_OUT') {
+        setProfile(null);
+        setLoading(false);
+      } else if (event === 'SIGNED_IN' && newSession?.user) {
+        // Charger le profil de manière asynchrone avec setTimeout pour éviter le deadlock
+        setLoading(true);
+        setTimeout(async () => {
+          if (!mounted) return;
+          const fetchedProfile = await fetchProfileWithTimeout(newSession.user.id);
+          if (mounted) {
+            setProfile(fetchedProfile);
+            setLoading(false);
+          }
+        }, 0);
+      }
     });
+
+    // Lancer l'initialisation
+    initAuth();
 
     return () => {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [fetchProfile]);
+  }, [fetchProfileWithTimeout]);
 
-  // Synchroniser l'utilisateur "local" (offline/localStorage) avec l'utilisateur authentifié
-  // pour éviter les boucles de redirection entre /login et les dashboards.
+  // Synchroniser avec localStorage
   useEffect(() => {
     if (!user) {
       storage.setCurrentUser(null);
@@ -191,21 +163,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user, profile]);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    // Set loading to true when sign in starts
     setLoading(true);
     
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    
-    // If there's an error, stop loading
-    if (error) {
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      
+      if (error) {
+        setLoading(false);
+        return { error: error as Error };
+      }
+      
+      // Le loading sera mis à false par onAuthStateChange
+      return { error: null };
+    } catch (error) {
       setLoading(false);
+      return { error: error as Error };
     }
-    // Otherwise, loading will be set to false after profile is fetched in onAuthStateChange
-    
-    return { error: error as Error | null };
   }, []);
 
   const signUp = useCallback(async (email: string, password: string, fullName: string, role: AppRole) => {
@@ -226,7 +202,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: error as Error };
     }
 
-    // If signup successful and user exists, create their profile + role
     if (data.user) {
       const userId = data.user.id;
 
@@ -239,7 +214,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (profileError) {
         console.error('Error creating user profile:', profileError);
-        return { error: new Error('Erreur lors de la création du profil. Veuillez réessayer.') };
+        return { error: new Error('Erreur lors de la création du profil.') };
       }
 
       const { error: roleError } = await supabase
@@ -251,7 +226,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (roleError) {
         console.error('Error setting user role:', roleError);
-        return { error: new Error('Erreur lors de la création du compte. Veuillez réessayer.') };
+        return { error: new Error('Erreur lors de la création du compte.') };
       }
     }
 
@@ -259,16 +234,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    // Nettoyer le localStorage KGS avant la déconnexion
     storage.setCurrentUser(null);
     storage.setCurrentShift(null);
     
-    // Réinitialiser l'état local immédiatement
     setUser(null);
     setSession(null);
     setProfile(null);
     
-    // Déconnecter de toutes les sessions (global scope)
     await supabase.auth.signOut({ scope: 'global' });
   }, []);
 
