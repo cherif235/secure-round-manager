@@ -24,13 +24,12 @@ export interface CheckpointWithValidation {
 }
 
 export function useCheckpoints(roundId?: string, siteId?: string) {
-  // Fetch checkpoints AND validations in a SINGLE parallel query for speed
+  // Fetch checkpoints AND validations, and auto-repair missing validations
   const { data, isLoading } = useQuery({
     queryKey: ['checkpoints-with-validations', siteId, roundId],
     queryFn: async () => {
       if (!siteId || !roundId) return { checkpoints: [], validations: [] };
-      
-      // Parallel fetch for speed
+
       const [checkpointsResult, validationsResult] = await Promise.all([
         supabase
           .from('checkpoints')
@@ -40,30 +39,58 @@ export function useCheckpoints(roundId?: string, siteId?: string) {
         supabase
           .from('checkpoint_validations')
           .select('*')
-          .eq('round_id', roundId)
+          .eq('round_id', roundId),
       ]);
-      
+
       if (checkpointsResult.error) throw checkpointsResult.error;
       if (validationsResult.error) throw validationsResult.error;
-      
-      return {
-        checkpoints: checkpointsResult.data || [],
-        validations: validationsResult.data || []
-      };
+
+      const checkpoints = checkpointsResult.data || [];
+      let validations = validationsResult.data || [];
+
+      // Auto-fix: si validations manquantes, les créer (ex: cache ancien, création de ronde avec liste vide)
+      if (checkpoints.length > 0) {
+        const existing = new Set(validations.map(v => v.checkpoint_id));
+        const missing = checkpoints
+          .filter(cp => !existing.has(cp.id))
+          .map(cp => ({ round_id: roundId, checkpoint_id: cp.id, status: 'pending' as const }));
+
+        if (missing.length > 0) {
+          const { error: insertError } = await supabase
+            .from('checkpoint_validations')
+            .insert(missing);
+
+          if (insertError) throw insertError;
+
+          // Re-fetch validations to get IDs
+          const { data: freshValidations, error: freshError } = await supabase
+            .from('checkpoint_validations')
+            .select('*')
+            .eq('round_id', roundId);
+
+          if (freshError) throw freshError;
+          validations = freshValidations || [];
+        }
+      }
+
+      return { checkpoints, validations };
     },
     enabled: !!siteId && !!roundId,
-    staleTime: 30 * 1000, // 30 seconds
+    staleTime: 10 * 1000,
   });
 
   const checkpoints = data?.checkpoints || [];
   const validations = data?.validations || [];
 
-  // Fusionner checkpoints et validations
+  // Fusionner checkpoints et validations (si une validation manque, on affiche quand même le checkpoint en pending)
   const checkpointsWithValidation = useMemo<CheckpointWithValidation[]>(() => {
-    if (!checkpoints.length || !validations.length) return [];
+    if (!checkpoints.length) return [];
+
+    const validationsByCheckpoint = new Map<string, any>();
+    validations.forEach(v => validationsByCheckpoint.set(v.checkpoint_id, v));
 
     return checkpoints.map(cp => {
-      const validation = validations.find(v => v.checkpoint_id === cp.id);
+      const validation = validationsByCheckpoint.get(cp.id);
       return {
         id: cp.id,
         checkpoint_id: cp.id,

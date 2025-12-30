@@ -3,7 +3,7 @@
  * Affiche la liste des points de contrôle à valider.
  */
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -39,10 +39,13 @@ const Checkpoints = () => {
   const [isOffline] = useState(storage.isOfflineMode());
 
   // Redirection si pas de ronde active
-  if (!activeShift || !activeRound) {
-    if (!isLoading) {
-      navigate('/dashboard');
+  useEffect(() => {
+    if (!activeShift || !activeRound) {
+      if (!isLoading) navigate('/dashboard');
     }
+  }, [activeShift, activeRound, isLoading, navigate]);
+
+  if (!activeShift || !activeRound) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="animate-pulse text-primary text-lg font-medium">Chargement...</div>
