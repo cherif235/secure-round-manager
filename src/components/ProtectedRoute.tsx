@@ -1,21 +1,24 @@
 /**
  * Composant de protection des routes.
  * Redirige vers /login si l'utilisateur n'est pas authentifié.
- * Attend que le profil soit chargé avant d'afficher le contenu.
+ * Affiche un écran de récupération si le profil ne charge pas (au lieu d'un écran blanc).
  */
 
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import logoKgs from '@/assets/logo-kgs.jpg';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { supabase } from '@/integrations/supabase/client';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
   allowedRoles?: ('agent' | 'manager' | 'controller')[];
 }
 
-// Loading component with KGS branding
-function LoadingScreen() {
+// Écran de chargement avec branding KGS
+function LoadingScreen({ label = 'Chargement...' }: { label?: string }) {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-primary via-primary-dark to-secondary">
       <div className="flex flex-col items-center gap-6 animate-fade-in">
@@ -23,10 +26,12 @@ function LoadingScreen() {
           <img src={logoKgs} alt="KGS" className="w-full h-full object-contain" />
         </div>
         <div className="flex flex-col items-center gap-2">
-          <div className="text-white text-lg font-medium">Chargement...</div>
+          <div className="text-white text-lg font-medium">{label}</div>
           <div className="w-32 h-1 bg-white/20 rounded-full overflow-hidden">
-            <div className="h-full bg-white/80 rounded-full animate-[loading_1s_ease-in-out_infinite]" 
-                 style={{ width: '50%', animation: 'loading 1s ease-in-out infinite' }} />
+            <div
+              className="h-full bg-white/80 rounded-full"
+              style={{ width: '50%', animation: 'loading 1s ease-in-out infinite' }}
+            />
           </div>
         </div>
       </div>
@@ -41,57 +46,119 @@ function LoadingScreen() {
   );
 }
 
+// Écran de récupération quand le profil ne charge pas
+function RecoveryScreen() {
+  const [retrying, setRetrying] = useState(false);
+
+  const handleRetry = () => {
+    setRetrying(true);
+    window.location.reload();
+  };
+
+  const handleLogout = async () => {
+    try {
+      await supabase.auth.signOut({ scope: 'global' });
+    } catch (e) {
+      console.error('Logout error:', e);
+    } finally {
+      window.location.href = '#/login';
+      window.location.reload();
+    }
+  };
+
+  return (
+    <main className="min-h-screen flex items-center justify-center bg-background p-4">
+      <Card className="max-w-md w-full shadow-xl">
+        <CardHeader className="text-center">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-xl overflow-hidden">
+            <img src={logoKgs} alt="KGS" className="w-full h-full object-contain" />
+          </div>
+          <CardTitle>Chargement bloqué</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground text-center">
+            La session est active mais le profil n'a pas pu être chargé. 
+            Cela peut arriver sur téléphone avec une connexion lente.
+          </p>
+          <div className="grid gap-3">
+            <Button onClick={handleRetry} disabled={retrying} className="w-full">
+              {retrying ? 'Rechargement...' : 'Réessayer'}
+            </Button>
+            <Button variant="outline" onClick={handleLogout} className="w-full">
+              Se déconnecter
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </main>
+  );
+}
+
 export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
   const { user, profile, loading } = useAuth();
   const location = useLocation();
-  const [waitingTooLong, setWaitingTooLong] = useState(false);
+  const [showRecovery, setShowRecovery] = useState(false);
 
-  // Timeout de sécurité : si on attend trop longtemps le profil, forcer le reload
+  // Timeout: si on a un user mais pas de profil après 5 secondes, afficher l'écran de récupération
   useEffect(() => {
-    let timeoutId: NodeJS.Timeout | null = null;
-    
-    // Si on a un user mais pas de profil et qu'on n'est plus en loading,
-    // c'est qu'il y a eu un problème - attendre un peu puis forcer reload
-    if (user && !profile && !loading) {
-      timeoutId = setTimeout(() => {
-        console.warn('[ProtectedRoute] Profile not loaded after timeout, reloading...');
-        setWaitingTooLong(true);
-        // Forcer un rechargement de la page pour récupérer le profil
-        window.location.reload();
-      }, 3000);
+    if (!user) {
+      setShowRecovery(false);
+      return;
     }
-    
-    return () => {
-      if (timeoutId) clearTimeout(timeoutId);
-    };
+
+    // Si on charge encore, pas de timeout
+    if (loading) {
+      setShowRecovery(false);
+      return;
+    }
+
+    // Si on a un profil valide, pas besoin de récupération
+    if (profile?.role) {
+      setShowRecovery(false);
+      return;
+    }
+
+    // User existe mais pas de profil/role => attendre puis montrer récupération
+    const timeoutId = window.setTimeout(() => {
+      setShowRecovery(true);
+    }, 5000);
+
+    return () => window.clearTimeout(timeoutId);
   }, [user, profile, loading]);
 
-  // Show loading while auth state is being determined
+  // Calcul de la redirection par rôle
+  const roleRedirectPath = useMemo(() => {
+    if (!profile?.role) return '/dashboard';
+    return profile.role === 'manager'
+      ? '/manager'
+      : profile.role === 'controller'
+        ? '/controller'
+        : '/dashboard';
+  }, [profile?.role]);
+
+  // Afficher loading pendant le chargement initial
   if (loading) {
     return <LoadingScreen />;
   }
 
-  // Redirect to login if not authenticated
+  // Pas d'utilisateur => redirection login
   if (!user) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // Wait for profile to be loaded before showing content
-  // This prevents the blank screen issue
+  // Utilisateur mais pas de profil
   if (!profile || !profile.role) {
-    // Si on attend trop longtemps, le useEffect ci-dessus forcera un reload
-    return <LoadingScreen />;
+    // Si on attend depuis trop longtemps, montrer l'écran de récupération
+    if (showRecovery) {
+      return <RecoveryScreen />;
+    }
+    // Sinon, continuer à afficher le chargement
+    return <LoadingScreen label="Initialisation..." />;
   }
 
-  // Check role if specified
+  // Vérification des rôles autorisés
   if (allowedRoles && !allowedRoles.includes(profile.role)) {
-    // Redirect to appropriate dashboard based on role
-    const redirectPath = profile.role === 'manager' 
-      ? '/manager' 
-      : profile.role === 'controller' 
-        ? '/controller' 
-        : '/dashboard';
-    return <Navigate to={redirectPath} replace />;
+    return <Navigate to={roleRedirectPath} replace />;
   }
 
   return <>{children}</>;
