@@ -17,8 +17,8 @@ export default defineConfig(({ mode }) => ({
       registerType: "autoUpdate",
       includeAssets: ["favicon.ico", "robots.txt"],
       manifest: {
-        name: "SecureRounds - KGS",
-        short_name: "SecureRounds",
+        name: "KGS SecureRounds",
+        short_name: "KGS",
         description: "Application de gestion des rondes de sécurité pour KGS",
         theme_color: "#1e3a5f",
         background_color: "#0f172a",
