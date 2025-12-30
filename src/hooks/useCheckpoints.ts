@@ -23,7 +23,7 @@
  * } = useCheckpoints(roundId, siteId);
  * ```
  * 
- * @author Lovable
+ * @author KGS Sécurité
  * @version 1.0.0
  * =============================================================================
  */
