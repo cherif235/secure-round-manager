@@ -22,30 +22,37 @@ const Checkpoints = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { data: sites = [] } = useSites();
-  const { activeShift, activeRound, rounds, endRound, cancelRound, isEndingRound, isCancellingRound } = useShift(user?.id);
-  
+  const {
+    activeShift,
+    activeRound,
+    rounds,
+    endRound,
+    cancelRound,
+    isEndingRound,
+    isCancellingRound,
+    isLoading: shiftLoading,
+  } = useShift(user?.id);
+
   // Récupérer le site actuel
-  const currentSite = activeShift ? sites.find(s => s.id === activeShift.site_id) : null;
-  
+  const currentSite = activeShift ? sites.find((s) => s.id === activeShift.site_id) : null;
+
   // Récupérer les checkpoints avec validation
-  const { 
-    checkpoints, 
-    isLoading, 
-    completedCount, 
-    totalCount, 
-    allCompleted 
-  } = useCheckpoints(activeRound?.id, activeShift?.site_id);
+  const { checkpoints, isLoading, completedCount, totalCount, allCompleted } = useCheckpoints(
+    activeRound?.id,
+    activeShift?.site_id
+  );
 
   const [isOffline] = useState(storage.isOfflineMode());
 
-  // Redirection si pas de ronde active
+  // Redirection si pas de ronde active (attendre la fin du chargement du shift/round)
   useEffect(() => {
+    if (shiftLoading) return;
     if (!activeShift || !activeRound) {
-      if (!isLoading) navigate('/dashboard');
+      navigate('/dashboard', { replace: true });
     }
-  }, [activeShift, activeRound, isLoading, navigate]);
+  }, [activeShift, activeRound, shiftLoading, navigate]);
 
-  if (!activeShift || !activeRound) {
+  if (shiftLoading || !activeShift || !activeRound) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="animate-pulse text-primary text-lg font-medium">Chargement...</div>
