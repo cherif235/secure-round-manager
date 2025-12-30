@@ -208,9 +208,9 @@ export function useShift(userId?: string) {
     },
   });
 
-  // Mutation: Annuler la ronde active
+  // Mutation: Annuler la ronde active et optionnellement le shift (pour changer de site)
   const cancelRoundMutation = useMutation({
-    mutationFn: async (roundId: string) => {
+    mutationFn: async ({ roundId, cancelShift, shiftId }: { roundId: string; cancelShift?: boolean; shiftId?: string }) => {
       // Supprimer les validations de checkpoints
       const { error: validationsError } = await supabase
         .from('checkpoint_validations')
@@ -235,11 +235,40 @@ export function useShift(userId?: string) {
       
       if (roundError) throw roundError;
 
-      return true;
+      // Si on veut aussi annuler le shift (pour changer de site), supprimer toutes les autres rondes et le shift
+      if (cancelShift && shiftId) {
+        // Supprimer toutes les autres rondes du shift
+        const { data: otherRounds } = await supabase
+          .from('rounds')
+          .select('id')
+          .eq('shift_id', shiftId);
+        
+        if (otherRounds && otherRounds.length > 0) {
+          for (const r of otherRounds) {
+            await supabase.from('checkpoint_validations').delete().eq('round_id', r.id);
+            await supabase.from('incidents').delete().eq('round_id', r.id);
+            await supabase.from('rounds').delete().eq('id', r.id);
+          }
+        }
+
+        // Supprimer le shift
+        const { error: shiftError } = await supabase
+          .from('shifts')
+          .delete()
+          .eq('id', shiftId);
+        
+        if (shiftError) throw shiftError;
+      }
+
+      return { cancelledShift: cancelShift };
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['shift-rounds'] });
       queryClient.invalidateQueries({ queryKey: ['round-data'] });
+      if (result?.cancelledShift) {
+        queryClient.invalidateQueries({ queryKey: ['active-shift'] });
+        storage.setCurrentShift(null);
+      }
     },
   });
 
@@ -378,9 +407,9 @@ export function useShift(userId?: string) {
     }
   }, [endRoundMutation]);
 
-  const cancelRound = useCallback(async (roundId: string) => {
+  const cancelRound = useCallback(async (roundId: string, cancelShift?: boolean, shiftId?: string) => {
     try {
-      await cancelRoundMutation.mutateAsync(roundId);
+      await cancelRoundMutation.mutateAsync({ roundId, cancelShift, shiftId });
       return true;
     } catch (error) {
       console.error('Erreur annulation ronde:', error);

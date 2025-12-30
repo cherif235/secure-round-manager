@@ -95,16 +95,19 @@ const Checkpoints = () => {
     }
   };
 
-  // Annuler la ronde
+  // Annuler la ronde (et changer de site)
   const handleCancelRound = async () => {
-    if (!activeRound) return;
+    if (!activeRound || !activeShift) return;
     
-    const confirmed = window.confirm('Êtes-vous sûr de vouloir annuler cette ronde ? Toutes les validations seront perdues.');
+    const confirmed = window.confirm(
+      'Êtes-vous sûr de vouloir annuler cette ronde ?\n\nToutes les validations seront perdues et vous pourrez choisir un nouveau site.'
+    );
     if (!confirmed) return;
     
-    const success = await cancelRound(activeRound.id);
+    // Annuler la ronde ET le shift pour pouvoir changer de site
+    const success = await cancelRound(activeRound.id, true, activeShift.id);
     if (success) {
-      toast.success('Ronde annulée');
+      toast.success('Ronde annulée - Vous pouvez maintenant choisir un nouveau site');
       navigate('/dashboard');
     }
   };
