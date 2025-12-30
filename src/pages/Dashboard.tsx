@@ -102,19 +102,29 @@ const Dashboard = memo(() => {
     }
   }, [currentUser, selectedSite, navigate, startShift]);
 
-  // Démarrer une nouvelle ronde
+  // Démarrer une nouvelle ronde - protection contre les clics multiples
+  const [isStartingRound, setIsStartingRound] = useState(false);
+  
   const handleStartRound = useCallback(async () => {
+    // Protection contre les clics multiples
+    if (isStartingRound || isCreatingRound) return;
+    
     if (!activeShift || !currentSite) {
       toast.error('Aucun shift actif');
       return;
     }
 
-    const round = await startRound(activeShift.id, currentSite.checkpoints);
-    if (round) {
-      toast.success('Ronde démarrée!');
-      navigate('/checkpoints');
+    setIsStartingRound(true);
+    try {
+      const round = await startRound(activeShift.id, currentSite.checkpoints);
+      if (round) {
+        toast.success('Ronde démarrée!');
+        navigate('/checkpoints');
+      }
+    } finally {
+      setIsStartingRound(false);
     }
-  }, [activeShift, currentSite, startRound, navigate]);
+  }, [activeShift, currentSite, startRound, navigate, isStartingRound, isCreatingRound]);
 
   // Continuer la ronde en cours
   const handleContinueRound = useCallback(() => {
@@ -266,10 +276,10 @@ const Dashboard = memo(() => {
                     onClick={handleStartRound}
                     className="w-full bg-gradient-to-r from-primary via-accent to-primary bg-[length:200%_100%] hover:bg-right transition-all duration-500"
                     size="lg"
-                    disabled={isCreatingRound}
+                    disabled={isCreatingRound || isStartingRound}
                   >
                     <Play className="w-5 h-5 mr-2" />
-                    Démarrer la ronde #{rounds.length + 1}
+                    {isStartingRound || isCreatingRound ? 'Démarrage...' : `Démarrer la ronde #${rounds.length + 1}`}
                   </Button>
                 </CardContent>
               </Card>
