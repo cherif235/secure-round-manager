@@ -205,7 +205,14 @@ export function useShift(userId?: string) {
       return round;
     },
     onSuccess: (round) => {
-      queryClient.invalidateQueries({ queryKey: ['shift-rounds'] });
+      // Optimistic cache: rendre la ronde active immédiatement (évite le “2e clic” / redirection)
+      queryClient.setQueryData(['shift-rounds', round.shift_id], (old: any) => {
+        const arr = Array.isArray(old) ? old : [];
+        if (arr.some((r: any) => r?.id === round.id)) return arr;
+        return [...arr, round];
+      });
+
+      queryClient.invalidateQueries({ queryKey: ['shift-rounds', round.shift_id] });
       queryClient.invalidateQueries({ queryKey: ['round-validations'] });
       // Important: la page Checkpoints utilise le hook useCheckpoints (queryKey: ['checkpoint-validations', roundId])
       queryClient.invalidateQueries({ queryKey: ['checkpoint-validations', round.id] });
