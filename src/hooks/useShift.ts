@@ -164,18 +164,43 @@ export function useShift(userId?: string) {
       
       if (roundError) throw roundError;
 
+      // Si la liste de checkpoints est vide (cache/permissions), la récupérer directement depuis la base
+      let checkpointIds = checkpoints.map(c => c.id).filter(Boolean);
+      if (checkpointIds.length === 0) {
+        const { data: shiftRow, error: shiftError } = await supabase
+          .from('shifts')
+          .select('site_id')
+          .eq('id', shiftId)
+          .maybeSingle();
+
+        if (shiftError) throw shiftError;
+
+        if (shiftRow?.site_id) {
+          const { data: cps, error: cpsError } = await supabase
+            .from('checkpoints')
+            .select('id')
+            .eq('site_id', shiftRow.site_id)
+            .order('order', { ascending: true });
+
+          if (cpsError) throw cpsError;
+          checkpointIds = (cps || []).map(c => c.id);
+        }
+      }
+
       // Créer les validations de checkpoints (status pending)
-      const validations = checkpoints.map(cp => ({
+      const validations = checkpointIds.map((checkpointId) => ({
         round_id: round.id,
-        checkpoint_id: cp.id,
+        checkpoint_id: checkpointId,
         status: 'pending',
       }));
 
-      const { error: validationsError } = await supabase
-        .from('checkpoint_validations')
-        .insert(validations);
-      
-      if (validationsError) throw validationsError;
+      if (validations.length > 0) {
+        const { error: validationsError } = await supabase
+          .from('checkpoint_validations')
+          .insert(validations);
+        
+        if (validationsError) throw validationsError;
+      }
 
       return round;
     },
@@ -184,6 +209,7 @@ export function useShift(userId?: string) {
       queryClient.invalidateQueries({ queryKey: ['round-validations'] });
       // Important: la page Checkpoints utilise le hook useCheckpoints (queryKey: ['checkpoint-validations', roundId])
       queryClient.invalidateQueries({ queryKey: ['checkpoint-validations', round.id] });
+      queryClient.invalidateQueries({ queryKey: ['checkpoints-with-validations'] });
     },
   });
 
