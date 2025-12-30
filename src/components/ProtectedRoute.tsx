@@ -6,6 +6,7 @@
 
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { useEffect, useState } from 'react';
 import logoKgs from '@/assets/logo-kgs.jpg';
 
 interface ProtectedRouteProps {
@@ -43,6 +44,27 @@ function LoadingScreen() {
 export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
   const { user, profile, loading } = useAuth();
   const location = useLocation();
+  const [waitingTooLong, setWaitingTooLong] = useState(false);
+
+  // Timeout de sécurité : si on attend trop longtemps le profil, forcer le reload
+  useEffect(() => {
+    let timeoutId: NodeJS.Timeout | null = null;
+    
+    // Si on a un user mais pas de profil et qu'on n'est plus en loading,
+    // c'est qu'il y a eu un problème - attendre un peu puis forcer reload
+    if (user && !profile && !loading) {
+      timeoutId = setTimeout(() => {
+        console.warn('[ProtectedRoute] Profile not loaded after timeout, reloading...');
+        setWaitingTooLong(true);
+        // Forcer un rechargement de la page pour récupérer le profil
+        window.location.reload();
+      }, 3000);
+    }
+    
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [user, profile, loading]);
 
   // Show loading while auth state is being determined
   if (loading) {
@@ -57,6 +79,7 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
   // Wait for profile to be loaded before showing content
   // This prevents the blank screen issue
   if (!profile || !profile.role) {
+    // Si on attend trop longtemps, le useEffect ci-dessus forcera un reload
     return <LoadingScreen />;
   }
 

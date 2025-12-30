@@ -36,12 +36,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   
   // Track if we're currently fetching profile to avoid race conditions
   const fetchingProfileRef = useRef<string | null>(null);
+  // Track if initial session check is done
+  const initialCheckDoneRef = useRef(false);
+  // Store profile in ref to avoid race condition where state isn't updated yet
+  const profileRef = useRef<UserProfile | null>(null);
 
   // Fetch user profile and role - PARALLEL for speed
-  const fetchProfile = useCallback(async (userId: string): Promise<UserProfile | null> => {
+  const fetchProfile = useCallback(async (userId: string, forceRefetch = false): Promise<UserProfile | null> => {
+    // Return cached profile if already fetched for this user (unless forcing refetch)
+    if (!forceRefetch && profileRef.current?.id === userId) {
+      return profileRef.current;
+    }
+    
     // Prevent duplicate fetches for the same user
     if (fetchingProfileRef.current === userId) {
-      return null;
+      // Wait for the existing fetch to complete
+      await new Promise(resolve => setTimeout(resolve, 100));
+      return profileRef.current;
     }
     fetchingProfileRef.current = userId;
     
@@ -60,24 +71,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .maybeSingle()
       ]);
 
+      fetchingProfileRef.current = null;
+
       if (profileResult.error) {
         console.error('Error fetching profile:', profileResult.error);
-        fetchingProfileRef.current = null;
         return null;
       }
 
       if (roleResult.error) {
         console.error('Error fetching role:', roleResult.error);
       }
-
-      fetchingProfileRef.current = null;
       
       if (profileResult.data) {
-        return {
+        const newProfile = {
           id: profileResult.data.id,
           full_name: profileResult.data.full_name,
           role: roleResult.data?.role as AppRole | null,
         };
+        profileRef.current = newProfile;
+        return newProfile;
       }
       return null;
     } catch (error) {
@@ -90,28 +102,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true;
     
+    // Helper to update state safely
+    const updateAuthState = async (newSession: Session | null, source: string) => {
+      if (!mounted) return;
+      
+      console.log(`[Auth] ${source}: session=${!!newSession}`);
+      
+      setSession(newSession);
+      setUser(newSession?.user ?? null);
+      
+      if (newSession?.user) {
+        // Keep loading true until profile is fetched
+        const fetchedProfile = await fetchProfile(newSession.user.id);
+        if (mounted) {
+          if (fetchedProfile) {
+            setProfile(fetchedProfile);
+            console.log(`[Auth] ${source}: profile loaded for ${fetchedProfile.full_name}`);
+          } else {
+            console.error(`[Auth] ${source}: Failed to load profile`);
+          }
+          setLoading(false);
+        }
+      } else {
+        profileRef.current = null;
+        setProfile(null);
+        if (mounted) {
+          setLoading(false);
+        }
+      }
+    };
+    
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, newSession) => {
         if (!mounted) return;
         
-        setSession(newSession);
-        setUser(newSession?.user ?? null);
+        console.log(`[Auth] onAuthStateChange: event=${event}`);
         
-        if (newSession?.user) {
-          // Keep loading true until profile is fetched
-          // Use setTimeout to prevent Supabase deadlock
-          setTimeout(async () => {
-            if (!mounted) return;
-            const fetchedProfile = await fetchProfile(newSession.user.id);
-            if (mounted && fetchedProfile) {
-              setProfile(fetchedProfile);
-            }
-            if (mounted) {
-              setLoading(false);
-            }
-          }, 0);
-        } else {
+        // Skip INITIAL_SESSION event if we already handled it via getSession
+        if (event === 'INITIAL_SESSION' && initialCheckDoneRef.current) {
+          console.log('[Auth] Skipping INITIAL_SESSION (already handled)');
+          return;
+        }
+        
+        // For SIGNED_IN, always update (this handles login)
+        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+          await updateAuthState(newSession, `onAuthStateChange:${event}`);
+        } else if (event === 'SIGNED_OUT') {
+          profileRef.current = null;
+          setSession(null);
+          setUser(null);
           setProfile(null);
           setLoading(false);
         }
@@ -122,19 +162,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(async ({ data: { session: existingSession } }) => {
       if (!mounted) return;
       
-      setSession(existingSession);
-      setUser(existingSession?.user ?? null);
-      
-      if (existingSession?.user) {
-        const fetchedProfile = await fetchProfile(existingSession.user.id);
-        if (mounted && fetchedProfile) {
-          setProfile(fetchedProfile);
-        }
-      }
-      
-      if (mounted) {
-        setLoading(false);
-      }
+      initialCheckDoneRef.current = true;
+      await updateAuthState(existingSession, 'getSession');
     });
 
     return () => {
