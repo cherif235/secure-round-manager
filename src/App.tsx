@@ -6,6 +6,7 @@ import { BrowserRouter, HashRouter, Routes, Route } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 
 // Use HashRouter in preview/embedded contexts (Lovable iframe) where History API can throw SecurityError.
 const Router: React.ComponentType<{ children: React.ReactNode }> = (() => {
@@ -65,72 +66,104 @@ const App = () => (
         <Toaster />
         <Sonner />
         <Router>
-          <Suspense fallback={<PageLoader />}>
-            <Routes>
-              {/* Public routes */}
-              <Route path="/" element={<Home />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/documentation" element={<DocumentationPDF />} />
-              
-              {/* Agent routes */}
-              <Route path="/dashboard" element={
-                <ProtectedRoute allowedRoles={['agent']}>
-                  <Dashboard />
-                </ProtectedRoute>
-              } />
-              <Route path="/checkpoints" element={
-                <ProtectedRoute allowedRoles={['agent']}>
-                  <Checkpoints />
-                </ProtectedRoute>
-              } />
-              <Route path="/validate-checkpoint/:checkpointId" element={
-                <ProtectedRoute allowedRoles={['agent']}>
-                  <ValidateCheckpoint />
-                </ProtectedRoute>
-              } />
-              <Route path="/report-incident" element={
-                <ProtectedRoute allowedRoles={['agent']}>
-                  <ReportIncident />
-                </ProtectedRoute>
-              } />
-              <Route path="/end-shift" element={
-                <ProtectedRoute allowedRoles={['agent']}>
-                  <EndShift />
-                </ProtectedRoute>
-              } />
-              <Route path="/shift-report" element={
-                <ProtectedRoute allowedRoles={['agent', 'manager']}>
-                  <ShiftReport />
-                </ProtectedRoute>
-              } />
-              <Route path="/shift-report/:shiftId" element={
-                <ProtectedRoute allowedRoles={['agent', 'manager']}>
-                  <ShiftReport />
-                </ProtectedRoute>
-              } />
-              
-              {/* Manager routes */}
-              <Route path="/manager" element={
-                <ProtectedRoute allowedRoles={['manager']}>
-                  <ManagerDashboard />
-                </ProtectedRoute>
-              } />
-              <Route path="/qr-generator" element={
-                <ProtectedRoute allowedRoles={['manager']}>
-                  <QRCodeGenerator />
-                </ProtectedRoute>
-              } />
-              
-              {/* Controller routes */}
-              <Route path="/controller" element={
-                <ProtectedRoute allowedRoles={['controller']}>
-                  <ControllerDashboard />
-                </ProtectedRoute>
-              } />
-              
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </Suspense>
+          <AppErrorBoundary>
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
+                {/* Public routes */}
+                <Route path="/" element={<Home />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/documentation" element={<DocumentationPDF />} />
+
+                {/* Agent routes */}
+                <Route
+                  path="/dashboard"
+                  element={
+                    <ProtectedRoute allowedRoles={['agent']}>
+                      <Dashboard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/checkpoints"
+                  element={
+                    <ProtectedRoute allowedRoles={['agent']}>
+                      <Checkpoints />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/validate-checkpoint/:checkpointId"
+                  element={
+                    <ProtectedRoute allowedRoles={['agent']}>
+                      <ValidateCheckpoint />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/report-incident"
+                  element={
+                    <ProtectedRoute allowedRoles={['agent']}>
+                      <ReportIncident />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/end-shift"
+                  element={
+                    <ProtectedRoute allowedRoles={['agent']}>
+                      <EndShift />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/shift-report"
+                  element={
+                    <ProtectedRoute allowedRoles={['agent', 'manager']}>
+                      <ShiftReport />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/shift-report/:shiftId"
+                  element={
+                    <ProtectedRoute allowedRoles={['agent', 'manager']}>
+                      <ShiftReport />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Manager routes */}
+                <Route
+                  path="/manager"
+                  element={
+                    <ProtectedRoute allowedRoles={['manager']}>
+                      <ManagerDashboard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/qr-generator"
+                  element={
+                    <ProtectedRoute allowedRoles={['manager']}>
+                      <QRCodeGenerator />
+                    </ProtectedRoute>
+                  }
+                />
+
+                {/* Controller routes */}
+                <Route
+                  path="/controller"
+                  element={
+                    <ProtectedRoute allowedRoles={['controller']}>
+                      <ControllerDashboard />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </AppErrorBoundary>
         </Router>
       </TooltipProvider>
     </AuthProvider>
