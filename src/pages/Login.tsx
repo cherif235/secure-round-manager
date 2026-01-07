@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Lock, FileText, ArrowLeft, Mail, KeyRound } from 'lucide-react';
+import { Lock, ArrowLeft, Mail, KeyRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { isValidEmail, isValidPassword, sanitizeString } from '@/lib/validation';
 import { useAuth } from '@/hooks/useAuth';
@@ -228,19 +228,6 @@ const Login = memo(() => {
               Contactez votre manager pour obtenir vos identifiants
             </p>
           </form>
-
-          {/* Documentation Link */}
-          <div className="mt-8 pt-6 border-t border-white/10">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => navigate('/documentation')}
-              className="w-full h-11 text-white/50 hover:text-white hover:bg-white/5 transition-all duration-300 gap-2"
-            >
-              <FileText className="w-4 h-4" />
-              Consulter la documentation
-            </Button>
-          </div>
         </div>
       </main>
 
