@@ -10,7 +10,7 @@
  * - Les providers globaux (cache, tooltips, notifications)
  * 
  * STRUCTURE DES ROUTES :
- * - Routes publiques : Accueil, Connexion, Documentation
+ * - Routes publiques : Accueil, Connexion
  * - Routes Agent : Dashboard, Checkpoints, Validation, Incidents, Fin de shift
  * - Routes Manager : Dashboard manager, Générateur QR
  * - Routes Contrôleur : Dashboard contrôleur
@@ -69,7 +69,6 @@ const ManagerDashboard = lazy(() => import("./pages/ManagerDashboard"));
 const ControllerDashboard = lazy(() => import("./pages/ControllerDashboard"));
 const QRCodeGenerator = lazy(() => import("./pages/QRCodeGenerator"));
 const NotFound = lazy(() => import("./pages/NotFound"));
-const DocumentationPDF = lazy(() => import("./pages/DocumentationPDF"));
 
 /**
  * Configuration du client de requêtes (React Query).
@@ -123,7 +122,6 @@ const App = () => (
                 ========================================================= */}
                 <Route path="/" element={<Home />} />
                 <Route path="/login" element={<Login />} />
-                <Route path="/documentation" element={<DocumentationPDF />} />
 
                 {/* =========================================================
                     ROUTES AGENT
