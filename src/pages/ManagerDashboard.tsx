@@ -83,13 +83,20 @@ const ManagerDashboard = memo(() => {
   }, [shiftReports]);
 
   // Convertir les rapports contrôleurs Supabase
+  // Mapping des secteurs pour affichage
+  const sectorNames: Record<string, string> = {
+    'secteur-1': 'Secteur 1',
+    'secteur-2': 'Secteur 2',
+    'secteur-3': 'Secteur 3',
+  };
+  
   const controllerReports: ControllerReport[] = useMemo(() => {
     return supabaseControllerReports.map((cr: any) => ({
       id: cr.id,
       controllerId: cr.controller_id,
       controllerName: cr.controller_name || 'Contrôleur',
-      siteId: cr.site_id,
-      siteName: cr.sites?.name || 'Site inconnu',
+      siteId: cr.site_id || cr.sector,
+      siteName: cr.sector ? (sectorNames[cr.sector] || cr.sector) : (cr.sites?.name || 'Site inconnu'),
       date: cr.date,
       timestamp: cr.timestamp,
       location: { lat: cr.location_lat, lng: cr.location_lng, address: cr.location_address },

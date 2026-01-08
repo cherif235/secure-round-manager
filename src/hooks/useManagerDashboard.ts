@@ -76,7 +76,7 @@ export function useManagerDashboard() {
           .select('id, full_name'),
         supabase
           .from('controller_reports')
-          .select(`*, sites (name)`)
+          .select(`*, sites (name), sector`)
           .order('timestamp', { ascending: false })
           .limit(50)
       ]);
