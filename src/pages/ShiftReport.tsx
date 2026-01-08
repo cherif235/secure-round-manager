@@ -172,118 +172,200 @@ const ShiftReport = () => {
       sessionStorage.removeItem(cacheKey);
     }
 
-    // 2) PHASE 1: Charger SANS photos pour affichage instantané (~1 sec)
+    const chunk = <T,>(arr: T[], size: number) => {
+      const out: T[][] = [];
+      for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+      return out;
+    };
+
+    // 2) PHASE 1: Charger SANS photos pour affichage instantané
     setLoadingShift(true);
     setLoadError(null);
+    setPhotosLoaded(false);
 
     (async () => {
-      // Requête LÉGÈRE sans photos ni signature (très rapide)
+      // A) shift (léger)
       const shiftRes = await supabase
         .from('shifts')
-        .select(`
-          id,
-          agent_id,
-          site_id,
-          start_time,
-          end_time,
-          date,
-          status,
-          sites(id, name),
-          rounds (
-            id,
-            start_time,
-            end_time,
-            status,
-            checkpoint_validations (
-              id,
-              status,
-              notes,
-              validated_at,
-              distance,
-              checkpoints (id, name, qr_code, order)
-            ),
-            incidents (
-              id,
-              description,
-              severity,
-              actions,
-              timestamp
-            )
-          )
-        `)
+        .select(
+          `id, agent_id, site_id, start_time, end_time, date, status, sites(id, name)`
+        )
         .eq('id', shiftId)
         .maybeSingle();
 
       if (cancelled) return;
 
       if (shiftRes.error || !shiftRes.data) {
-        setLoadError('Rapport introuvable');
+        console.error('ShiftReport: shiftRes.error', shiftRes.error);
+        setLoadError(shiftRes.error?.message || 'Rapport introuvable');
         setLoadingShift(false);
         return;
       }
 
-      // Afficher immédiatement SANS photos
-      setShift(normalizeShiftData(shiftRes.data, 'Agent'));
+      // B) rounds (léger)
+      const roundsRes = await supabase
+        .from('rounds')
+        .select('id, start_time, end_time, status')
+        .eq('shift_id', shiftId)
+        .order('start_time', { ascending: true });
+
+      if (cancelled) return;
+
+      if (roundsRes.error) {
+        console.error('ShiftReport: roundsRes.error', roundsRes.error);
+        setLoadError(roundsRes.error.message || 'Impossible de charger les rondes');
+        setLoadingShift(false);
+        return;
+      }
+
+      const roundIds = (roundsRes.data || []).map(r => r.id);
+
+      // C) validations + incidents (sans photos)
+      const [cvRes, incRes] = await Promise.all([
+        roundIds.length
+          ? supabase
+              .from('checkpoint_validations')
+              .select(
+                'id, round_id, status, notes, validated_at, distance, checkpoints (id, name, qr_code, order)'
+              )
+              .in('round_id', roundIds)
+          : Promise.resolve({ data: [] as any[], error: null }),
+        roundIds.length
+          ? supabase
+              .from('incidents')
+              .select('id, round_id, description, severity, actions, timestamp')
+              .in('round_id', roundIds)
+          : Promise.resolve({ data: [] as any[], error: null }),
+      ]);
+
+      if (cancelled) return;
+
+      if (cvRes.error || incRes.error) {
+        console.error('ShiftReport: cvRes.error', cvRes.error);
+        console.error('ShiftReport: incRes.error', incRes.error);
+        setLoadError((cvRes.error || incRes.error)?.message || 'Impossible de charger le rapport');
+        setLoadingShift(false);
+        return;
+      }
+
+      const cvByRound = new Map<string, any[]>();
+      for (const cv of cvRes.data || []) {
+        const list = cvByRound.get(cv.round_id) || [];
+        list.push(cv);
+        cvByRound.set(cv.round_id, list);
+      }
+
+      const incByRound = new Map<string, any[]>();
+      for (const inc of incRes.data || []) {
+        const list = incByRound.get(inc.round_id) || [];
+        list.push(inc);
+        incByRound.set(inc.round_id, list);
+      }
+
+      // Construire une structure "shiftData" compatible avec normalizeShiftData
+      const composedShiftData = {
+        ...shiftRes.data,
+        rounds: (roundsRes.data || []).map(r => ({
+          ...r,
+          checkpoint_validations: (cvByRound.get(r.id) || []).sort(
+            (a, b) => (a.checkpoints?.order ?? 0) - (b.checkpoints?.order ?? 0)
+          ),
+          incidents: (incByRound.get(r.id) || []).sort(
+            (a, b) => String(a.timestamp).localeCompare(String(b.timestamp))
+          ),
+        })),
+      };
+
+      setShift(normalizeShiftData(composedShiftData, 'Agent'));
       setLoadingShift(false);
 
-      // PHASE 2: Charger photos + signature + nom agent EN ARRIÈRE-PLAN
-      const checkpointIds = (shiftRes.data.rounds || []).flatMap((r: any) => 
-        (r.checkpoint_validations || []).map((cv: any) => cv.id)
-      );
-      const incidentIds = (shiftRes.data.rounds || []).flatMap((r: any) => 
-        (r.incidents || []).map((i: any) => i.id)
-      );
+      // 3) PHASE 2: médias + signature + nom agent en arrière-plan (chunking pour éviter les gros payloads)
+      const checkpointValidationIds = (cvRes.data || []).map((cv: any) => cv.id);
+      const incidentIds = (incRes.data || []).map((i: any) => i.id);
 
-      // Toutes les requêtes en parallèle
-      const [profileRes, photosRes, incPhotosRes, sigRes] = await Promise.all([
+      // Nom agent + signature (rapide)
+      const [profileRes, sigRes] = await Promise.all([
         supabase.from('profiles').select('full_name').eq('id', shiftRes.data.agent_id).maybeSingle(),
-        checkpointIds.length > 0 
-          ? supabase.from('checkpoint_validations').select('id, photo').in('id', checkpointIds)
-          : Promise.resolve({ data: [] as any[], error: null }),
-        incidentIds.length > 0
-          ? supabase.from('incidents').select('id, photos').in('id', incidentIds)
-          : Promise.resolve({ data: [] as any[], error: null }),
         supabase.from('shifts').select('signature').eq('id', shiftId).maybeSingle(),
       ]);
 
       if (cancelled) return;
 
-      // Mapper les photos par ID
-      const photoMap = new Map((photosRes.data || []).map((p: any) => [p.id, p.photo]));
-      const incPhotoMap = new Map((incPhotosRes.data || []).map((p: any) => [p.id, p.photos || []]));
-
-      // Mettre à jour le shift avec toutes les données
       setShift(prev => {
         if (!prev) return prev;
         return {
           ...prev,
           agentName: profileRes.data?.full_name || prev.agentName,
           signature: sigRes.data?.signature || null,
-          rounds: prev.rounds.map(r => ({
-            ...r,
-            checkpoints: r.checkpoints.map(cp => ({
-              ...cp,
-              photo: photoMap.get(cp.id) || cp.photo,
-            })),
-            incidents: r.incidents.map(inc => ({
-              ...inc,
-              photos: incPhotoMap.get(inc.id) || inc.photos,
-            })),
-          })),
         };
       });
+
+      // Photos checkpoints (chunk)
+      const cpPhotoMap = new Map<string, string | null>();
+      for (const ids of chunk(checkpointValidationIds, 30)) {
+        const res = await supabase
+          .from('checkpoint_validations')
+          .select('id, photo')
+          .in('id', ids);
+
+        if (cancelled) return;
+        if (res.error) {
+          console.error('ShiftReport: checkpoint photos error', res.error);
+          break;
+        }
+        for (const row of res.data || []) cpPhotoMap.set(row.id, row.photo ?? null);
+
+        setShift(prev => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            rounds: prev.rounds.map(r => ({
+              ...r,
+              checkpoints: r.checkpoints.map(cp => ({
+                ...cp,
+                photo: cpPhotoMap.has(cp.id) ? (cpPhotoMap.get(cp.id) ?? null) : cp.photo,
+              })),
+            })),
+          };
+        });
+      }
+
+      // Photos incidents (chunk)
+      const incPhotoMap = new Map<string, string[]>();
+      for (const ids of chunk(incidentIds, 20)) {
+        const res = await supabase.from('incidents').select('id, photos').in('id', ids);
+
+        if (cancelled) return;
+        if (res.error) {
+          console.error('ShiftReport: incident photos error', res.error);
+          break;
+        }
+        for (const row of res.data || []) incPhotoMap.set(row.id, row.photos || []);
+
+        setShift(prev => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            rounds: prev.rounds.map(r => ({
+              ...r,
+              incidents: r.incidents.map(inc => ({
+                ...inc,
+                photos: incPhotoMap.has(inc.id) ? incPhotoMap.get(inc.id)! : inc.photos,
+              })),
+            })),
+          };
+        });
+      }
+
       setPhotosLoaded(true);
     })().catch(err => {
       if (!cancelled) {
         console.error('ShiftReport load error:', err);
-        setLoadError("Impossible de charger le rapport");
+        setLoadError(err?.message || 'Impossible de charger le rapport');
         setLoadingShift(false);
       }
     });
 
-    return () => {
-      cancelled = true;
-    };
   }, [shiftFromState, shiftId, normalizeShiftData]);
 
   const isReady = !!shift;
@@ -320,21 +402,10 @@ const ShiftReport = () => {
     const element = document.getElementById('pdf-content');
     if (!element) return;
 
-    // Si les photos ne sont pas encore chargées, attendre
+    // Si les photos ne sont pas encore chargées, ne pas lancer le PDF (évite un PDF incomplet)
     if (!photosLoaded) {
-      toast.info('Chargement des photos en cours...');
-      // Attendre que photosLoaded devienne true (max 10 sec)
-      await new Promise<void>((resolve) => {
-        const checkInterval = setInterval(() => {
-          // On vérifie via un timeout car photosLoaded est dans le closure
-          resolve();
-          clearInterval(checkInterval);
-        }, 500);
-        setTimeout(() => {
-          clearInterval(checkInterval);
-          resolve();
-        }, 10000);
-      });
+      toast.info('Les photos/signature se chargent encore… Réessayez dans quelques secondes.');
+      return;
     }
 
     setDownloading(true);
