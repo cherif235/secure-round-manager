@@ -18,33 +18,36 @@ interface ProtectedRouteProps {
   allowedRoles?: ('agent' | 'manager' | 'controller')[];
 }
 
-// Écran de chargement avec branding KGS - mémorisé pour éviter les re-renders
+// Écran de chargement professionnel avec branding KGS
 const LoadingScreen = memo(({ label = 'Chargement...' }: { label?: string }) => (
-  <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-primary via-primary-dark to-secondary">
-    <div className="flex flex-col items-center gap-6 animate-fade-in">
-      <div className="w-20 h-20 rounded-2xl overflow-hidden shadow-xl ring-4 ring-white/20 bg-white/10 backdrop-blur-sm p-2 animate-pulse">
-        <img src={logoKgs} alt="KGS" className="w-full h-full object-contain" />
+  <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+    {/* Effet de fond subtil */}
+    <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-primary/10 rounded-full blur-3xl" />
+      <div className="absolute bottom-1/4 right-1/4 w-48 h-48 bg-accent/10 rounded-full blur-3xl" />
+    </div>
+    
+    <div className="relative flex flex-col items-center gap-5 animate-fade-in">
+      {/* Logo compact et élégant */}
+      <div className="relative">
+        <div className="absolute inset-0 bg-primary/30 rounded-xl blur-xl scale-110" />
+        <div className="relative w-14 h-14 rounded-xl overflow-hidden shadow-lg ring-2 ring-white/10 bg-white/5 backdrop-blur-sm p-1.5">
+          <img src={logoKgs} alt="KGS" className="w-full h-full object-contain" />
+        </div>
       </div>
-      <div className="flex flex-col items-center gap-2">
-        <div className="text-white text-lg font-medium">{label}</div>
-        <div className="w-32 h-1 bg-white/20 rounded-full overflow-hidden">
-          <div
-            className="h-full bg-white/80 rounded-full animate-loading-bar"
-          />
+      
+      {/* Texte et indicateur de chargement */}
+      <div className="flex flex-col items-center gap-3">
+        <p className="text-white/90 text-sm font-medium tracking-wide">{label}</p>
+        
+        {/* Barre de progression animée */}
+        <div className="flex items-center gap-1">
+          <div className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0ms' }} />
+          <div className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '150ms' }} />
+          <div className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '300ms' }} />
         </div>
       </div>
     </div>
-    <style>{`
-      @keyframes loading-bar {
-        0% { transform: translateX(-100%); }
-        50% { transform: translateX(100%); }
-        100% { transform: translateX(-100%); }
-      }
-      .animate-loading-bar {
-        width: 50%;
-        animation: loading-bar 1s ease-in-out infinite;
-      }
-    `}</style>
   </div>
 ));
 LoadingScreen.displayName = 'LoadingScreen';
@@ -122,24 +125,11 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
   const queryClient = useQueryClient();
   const [showRecovery, setShowRecovery] = useState(false);
 
-  // Précharger les données dès qu'on a un user valide (avant même le rendu)
+  // Précharger les données spécifiques au rôle (sans toucher au cache des sites)
   useEffect(() => {
     if (!user || !profile?.role) return;
 
-    // Précharger les sites (utilisés partout)
-    queryClient.prefetchQuery({
-      queryKey: ['sites'],
-      queryFn: async () => {
-        const [sitesResult, checkpointsResult] = await Promise.all([
-          supabase.from('sites').select('id, name, address'),
-          supabase.from('checkpoints').select('id, site_id, name, "order", lat, lng, qr_code, photo_required').order('order', { ascending: true })
-        ]);
-        return { sites: sitesResult.data || [], checkpoints: checkpointsResult.data || [] };
-      },
-      staleTime: 5 * 60 * 1000,
-    });
-
-    // Précharger les données spécifiques au rôle
+    // Précharger les données spécifiques au rôle uniquement
     if (profile.role === 'manager') {
       queryClient.prefetchQuery({
         queryKey: ['manager-dashboard-data'],
