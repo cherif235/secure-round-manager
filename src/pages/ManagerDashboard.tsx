@@ -219,99 +219,13 @@ const ManagerDashboard = memo(() => {
     });
   }, []);
 
-  const handleViewReport = useCallback(async (
+  const handleViewReport = useCallback((
     report: Report,
     options?: { autoDownload?: boolean }
   ) => {
-    try {
-      // Exécuter toutes les requêtes en parallèle pour la rapidité
-      const [shiftResult, roundsResult, profileResult] = await Promise.all([
-        // Requête 1: Données de base du shift + site
-        supabase
-          .from('shifts')
-          .select('*, sites (id, name, address)')
-          .eq('id', report.shiftId)
-          .maybeSingle(),
-        // Requête 2: Rounds avec validations et incidents
-        supabase
-          .from('rounds')
-          .select(`
-            id, start_time, end_time, status,
-            checkpoint_validations (id, status, notes, photo, validated_at, distance, checkpoints (id, name, qr_code, order)),
-            incidents (id, description, severity, actions, photos, timestamp)
-          `)
-          .eq('shift_id', report.shiftId),
-        // Requête 3: Profil agent
-        supabase
-          .from('profiles')
-          .select('full_name')
-          .eq('id', report.agentId)
-          .maybeSingle()
-      ]);
-
-      if (shiftResult.error || !shiftResult.data) {
-        console.error('Erreur shift:', shiftResult.error);
-        toast.error('Rapport introuvable');
-        return;
-      }
-
-      const shiftData = shiftResult.data;
-      const rounds = roundsResult.data || [];
-
-      // Transformer les données rapidement
-      const allCheckpoints: any[] = [];
-      const allIncidents: any[] = [];
-
-      rounds.forEach((round: any) => {
-        (round.checkpoint_validations || []).forEach((cv: any) => {
-          allCheckpoints.push({
-            id: cv.checkpoints?.id || cv.id,
-            name: cv.checkpoints?.name || 'Checkpoint',
-            qrCode: cv.checkpoints?.qr_code,
-            status: cv.status === 'completed' ? 'completed' : 'pending',
-            validatedAt: cv.validated_at,
-            photo: cv.photo,
-            notes: cv.notes,
-            distance: cv.distance,
-          });
-        });
-
-        (round.incidents || []).forEach((incident: any) => {
-          allIncidents.push({
-            id: incident.id,
-            description: incident.description,
-            severity: incident.severity,
-            actions: incident.actions,
-            photos: incident.photos || [],
-            timestamp: incident.timestamp,
-          });
-        });
-      });
-
-      const shift = {
-        id: shiftData.id,
-        agentId: shiftData.agent_id,
-        agentName: profileResult.data?.full_name || report.agentName,
-        siteId: shiftData.site_id,
-        siteName: shiftData.sites?.name || report.siteName,
-        startTime: shiftData.start_time,
-        endTime: shiftData.end_time,
-        date: shiftData.date,
-        checkpoints: allCheckpoints,
-        incidents: allIncidents,
-        rounds: rounds,
-        status: shiftData.status,
-        signature: shiftData.signature,
-      };
-
-      const suffix = options?.autoDownload ? '?autoDownload=1' : '';
-      navigate(`/shift-report/${report.shiftId}${suffix}`, {
-        state: { shift },
-      });
-    } catch (error) {
-      console.error('Erreur lors du chargement du rapport:', error);
-      toast.error('Erreur lors du chargement du rapport');
-    }
+    // Navigation directe - ShiftReport charge ses propres données
+    const suffix = options?.autoDownload ? '?autoDownload=1' : '';
+    navigate(`/shift-report/${report.shiftId}${suffix}`);
   }, [navigate]);
 
   const filteredReports = useMemo(() => reports.filter(report => {
