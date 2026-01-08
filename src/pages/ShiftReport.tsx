@@ -48,12 +48,6 @@ interface ShiftData {
   signature: string | null;
 }
 
-type MediaMap = {
-  checkpointPhotoById: Record<string, string | null | undefined>;
-  incidentPhotosById: Record<string, string[] | null | undefined>;
-  signature?: string | null;
-};
-
 const ShiftReport = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -63,7 +57,6 @@ const ShiftReport = () => {
   const shiftFromState = location.state?.shift;
   const { profile } = useAuth();
   const hasAutoDownloadedRef = useRef(false);
-  const mediaPromiseRef = useRef<Promise<void> | null>(null);
 
   const [shift, setShift] = useState<ShiftData | null>(null);
   const [loadingShift, setLoadingShift] = useState(false);
@@ -121,96 +114,7 @@ const ShiftReport = () => {
     };
   }, []);
 
-  const stripMediaForCache = useCallback((shiftData: any) => {
-    // IMPORTANT: ne jamais mettre les photos/base64 en cache -> ça rend JSON.parse très lent.
-    const rounds = (shiftData.rounds || []).map((r: any) => ({
-      ...r,
-      checkpoint_validations: (r.checkpoint_validations || []).map((cv: any) => ({
-        ...cv,
-        photo: null,
-      })),
-      incidents: (r.incidents || []).map((i: any) => ({
-        ...i,
-        photos: [],
-      })),
-    }));
-
-    return {
-      ...shiftData,
-      signature: null,
-      rounds,
-    };
-  }, []);
-
-  const applyMediaToShift = useCallback((current: ShiftData, media: MediaMap): ShiftData => {
-    return {
-      ...current,
-      signature: media.signature ?? current.signature,
-      rounds: current.rounds.map(r => ({
-        ...r,
-        checkpoints: r.checkpoints.map(cp => ({
-          ...cp,
-          photo: media.checkpointPhotoById[cp.id] ?? cp.photo,
-        })),
-        incidents: r.incidents.map(inc => ({
-          ...inc,
-          photos: (media.incidentPhotosById[inc.id] ?? inc.photos ?? []) as string[],
-        })),
-      })),
-    };
-  }, []);
-
-  const fetchAndApplyMedia = useCallback(async (currentShift: ShiftData) => {
-    // Déduplication: ne pas lancer plusieurs fois le chargement media
-    if (mediaPromiseRef.current) return mediaPromiseRef.current;
-
-    const checkpointIds = currentShift.rounds.flatMap(r => r.checkpoints.map(cp => cp.id));
-    const incidentIds = currentShift.rounds.flatMap(r => r.incidents.map(i => i.id));
-
-    // Rien à charger
-    if (checkpointIds.length === 0 && incidentIds.length === 0 && !shiftId) return;
-
-    mediaPromiseRef.current = (async () => {
-      const [cvRes, incRes, sigRes] = await Promise.all([
-        checkpointIds.length
-          ? supabase
-              .from('checkpoint_validations')
-              .select('id, photo')
-              .in('id', checkpointIds)
-          : Promise.resolve({ data: [], error: null } as any),
-        incidentIds.length
-          ? supabase
-              .from('incidents')
-              .select('id, photos')
-              .in('id', incidentIds)
-          : Promise.resolve({ data: [], error: null } as any),
-        shiftId
-          ? supabase
-              .from('shifts')
-              .select('signature')
-              .eq('id', shiftId)
-              .maybeSingle()
-          : Promise.resolve({ data: null, error: null } as any),
-      ]);
-
-      if (cvRes?.error) throw cvRes.error;
-      if (incRes?.error) throw incRes.error;
-      if (sigRes?.error) throw sigRes.error;
-
-      const media: MediaMap = {
-        checkpointPhotoById: Object.fromEntries((cvRes.data || []).map((r: any) => [r.id, r.photo])),
-        incidentPhotosById: Object.fromEntries((incRes.data || []).map((r: any) => [r.id, r.photos])),
-        signature: sigRes.data?.signature ?? null,
-      };
-
-      setShift(prev => (prev ? applyMediaToShift(prev, media) : prev));
-    })().finally(() => {
-      // Permet un rechargement si on change de shift
-      mediaPromiseRef.current = null;
-    });
-
-    return mediaPromiseRef.current;
-  }, [applyMediaToShift, shiftId]);
+  // Plus de fetchAndApplyMedia séparé - tout est chargé d'un coup maintenant!
 
   const waitForImagesInElement = useCallback(async (root: HTMLElement) => {
     const imgs = Array.from(root.querySelectorAll('img')) as HTMLImageElement[];
@@ -267,14 +171,12 @@ const ShiftReport = () => {
       sessionStorage.removeItem(cacheKey);
     }
 
-    // 2) Charger le "core" (SANS photos) — très rapide
-    const shouldBlockUI = !hasPrefill;
-    if (shouldBlockUI) {
-      setLoadingShift(true);
-      setLoadError(null);
-    }
+    // 2) Charger TOUT d'un coup (photos + signature inclus) - UNE SEULE requête
+    setLoadingShift(true);
+    setLoadError(null);
 
     (async () => {
+      // Requête COMPLÈTE avec TOUTES les données y compris photos et signature
       const shiftRes = await supabase
         .from('shifts')
         .select(`
@@ -285,6 +187,7 @@ const ShiftReport = () => {
           end_time,
           date,
           status,
+          signature,
           sites(id, name),
           rounds (
             id,
@@ -297,6 +200,7 @@ const ShiftReport = () => {
               notes,
               validated_at,
               distance,
+              photo,
               checkpoints (id, name, qr_code, order)
             ),
             incidents (
@@ -304,7 +208,8 @@ const ShiftReport = () => {
               description,
               severity,
               actions,
-              timestamp
+              timestamp,
+              photos
             )
           )
         `)
@@ -314,45 +219,28 @@ const ShiftReport = () => {
       if (cancelled) return;
 
       if (shiftRes.error || !shiftRes.data) {
-        if (shouldBlockUI) {
-          setLoadError('Rapport introuvable');
-          setLoadingShift(false);
-        }
+        setLoadError('Rapport introuvable');
+        setLoadingShift(false);
         return;
       }
 
-      const { data: profileData } = await supabase
+      // Charger le nom de l'agent en parallèle (non-bloquant)
+      supabase
         .from('profiles')
         .select('full_name')
         .eq('id', shiftRes.data.agent_id)
-        .maybeSingle();
+        .maybeSingle()
+        .then(({ data: profileData }) => {
+          if (profileData?.full_name) {
+            setShift(prev => prev ? { ...prev, agentName: profileData.full_name } : prev);
+          }
+        });
 
-      const agentName = profileData?.full_name || 'Agent';
-
-      // cache "light" uniquement
-      try {
-        sessionStorage.setItem(
-          cacheKey,
-          JSON.stringify({
-            cachedAt: Date.now(),
-            shiftData: stripMediaForCache(shiftRes.data),
-            agentName,
-          })
-        );
-      } catch {
-        // ignore
-      }
-
-      setShift(normalizeShiftData(shiftRes.data, agentName));
-      if (shouldBlockUI) setLoadingShift(false);
-
-      // 3) Charger les médias en arrière-plan (photos + signature)
-      // => n'impacte plus l'ouverture initiale
-      fetchAndApplyMedia(normalizeShiftData(shiftRes.data, agentName)).catch(() => {
-        // silencieux : on garde le rapport sans médias si besoin
-      });
+      // Afficher immédiatement avec "Agent" comme nom par défaut
+      setShift(normalizeShiftData(shiftRes.data, 'Agent'));
+      setLoadingShift(false);
     })().catch(err => {
-      if (!cancelled && shouldBlockUI) {
+      if (!cancelled) {
         console.error('ShiftReport load error:', err);
         setLoadError("Impossible de charger le rapport");
         setLoadingShift(false);
@@ -362,8 +250,7 @@ const ShiftReport = () => {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shiftFromState, shiftId, normalizeShiftData, fetchAndApplyMedia, stripMediaForCache]);
+  }, [shiftFromState, shiftId, normalizeShiftData]);
 
   const isReady = !!shift;
 
@@ -403,9 +290,7 @@ const ShiftReport = () => {
     toast.info('Génération du PDF...');
 
     try {
-      // Assurer que les médias sont chargés AVANT la génération (sinon PDF sans photos)
-      await fetchAndApplyMedia(shift);
-      // Laisser React peindre les images puis attendre leur chargement réel
+      // Les médias sont déjà chargés - juste attendre que les images soient rendues
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
       await waitForImagesInElement(element);
 
@@ -444,7 +329,7 @@ const ShiftReport = () => {
     } finally {
       setDownloading(false);
     }
-  }, [shift, fetchAndApplyMedia, waitForImagesInElement]);
+  }, [shift, waitForImagesInElement]);
 
   useEffect(() => {
     if (!autoDownload) return;
