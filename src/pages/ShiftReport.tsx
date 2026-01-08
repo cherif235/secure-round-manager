@@ -123,89 +123,124 @@ const ShiftReport = () => {
 
   // Charger depuis DB seulement si pas de state (accès direct URL)
   useEffect(() => {
-    if (shift || shiftFromState) return;
+    if (shiftFromState) return;
     if (!shiftId) return;
 
     let cancelled = false;
-    setLoadingShift(true);
-    setLoadError(null);
 
-    // Requêtes en parallèle pour plus de rapidité
+    // 1) Afficher immédiatement depuis cache (si dispo) pour ouverture "instantanée"
+    const cacheKey = `shift-report:${shiftId}`;
+    let hasPrefill = !!shift;
+
+    try {
+      const cachedRaw = sessionStorage.getItem(cacheKey);
+      if (cachedRaw && !hasPrefill) {
+        const cached = JSON.parse(cachedRaw) as {
+          cachedAt: number;
+          shiftData: any;
+          agentName: string;
+        };
+
+        // TTL 5 minutes (évite d'afficher des données trop anciennes)
+        if (Date.now() - cached.cachedAt < 5 * 60 * 1000) {
+          hasPrefill = true;
+          setShift(normalizeShiftData(cached.shiftData, cached.agentName || 'Agent'));
+        } else {
+          sessionStorage.removeItem(cacheKey);
+        }
+      }
+    } catch {
+      // cache corrompu -> ignorer
+      sessionStorage.removeItem(cacheKey);
+    }
+
+    // 2) Charger / rafraîchir depuis DB (en arrière-plan si déjà pré-rempli)
+    const shouldBlockUI = !hasPrefill;
+    if (shouldBlockUI) {
+      setLoadingShift(true);
+      setLoadError(null);
+    }
+
     Promise.all([
       supabase
         .from('shifts')
-        .select('*, sites(id, name)')
+        .select(`
+          *,
+          sites(id, name),
+          rounds (
+            id,
+            start_time,
+            end_time,
+            status,
+            checkpoint_validations (
+              id,
+              status,
+              notes,
+              photo,
+              validated_at,
+              distance,
+              checkpoints (id, name, qr_code, order)
+            ),
+            incidents (
+              id,
+              description,
+              severity,
+              actions,
+              photos,
+              timestamp,
+              location_lat,
+              location_lng
+            )
+          )
+        `)
         .eq('id', shiftId)
         .maybeSingle(),
-      supabase
-        .from('rounds')
-        .select('id, start_time, end_time, status')
-        .eq('shift_id', shiftId)
-        .order('start_time'),
-    ]).then(async ([shiftRes, roundsRes]) => {
+    ]).then(async ([shiftRes]) => {
       if (cancelled) return;
-      
+
       if (shiftRes.error || !shiftRes.data) {
-        setLoadError('Rapport introuvable');
-        setLoadingShift(false);
+        if (shouldBlockUI) {
+          setLoadError('Rapport introuvable');
+          setLoadingShift(false);
+        }
         return;
       }
 
-      const shiftData = shiftRes.data;
-      const rounds = roundsRes.data || [];
-      
-      // Récupérer checkpoints et incidents en parallèle
-      const roundIds = rounds.map(r => r.id);
-      
-      const [validationsRes, incidentsRes, profileRes] = await Promise.all([
-        roundIds.length > 0 
-          ? supabase
-              .from('checkpoint_validations')
-              .select('*, checkpoints(id, name, qr_code)')
-              .in('round_id', roundIds)
-          : Promise.resolve({ data: [] }),
-        roundIds.length > 0
-          ? supabase
-              .from('incidents')
-              .select('*')
-              .in('round_id', roundIds)
-          : Promise.resolve({ data: [] }),
-        supabase
-          .from('profiles')
-          .select('full_name')
-          .eq('id', shiftData.agent_id)
-          .maybeSingle(),
-      ]);
+      // Profil agent (requête légère)
+      const { data: profileData } = await supabase
+        .from('profiles')
+        .select('full_name')
+        .eq('id', shiftRes.data.agent_id)
+        .maybeSingle();
 
-      if (cancelled) return;
+      const agentName = profileData?.full_name || 'Agent';
 
-      const validations = validationsRes.data || [];
-      const incidents = incidentsRes.data || [];
+      // Mettre en cache pour les prochaines ouvertures
+      try {
+        sessionStorage.setItem(
+          cacheKey,
+          JSON.stringify({ cachedAt: Date.now(), shiftData: shiftRes.data, agentName })
+        );
+      } catch {
+        // ignore quota / private mode
+      }
 
-      // Assembler les données par ronde
-      const roundsWithData = rounds.map(round => ({
-        ...round,
-        checkpoint_validations: validations.filter(v => v.round_id === round.id),
-        incidents: incidents.filter(i => i.round_id === round.id),
-      }));
-
-      const fullShiftData = {
-        ...shiftData,
-        rounds: roundsWithData,
-      };
-
-      setShift(normalizeShiftData(fullShiftData, profileRes.data?.full_name || 'Agent'));
-      setLoadingShift(false);
+      setShift(normalizeShiftData(shiftRes.data, agentName));
+      if (shouldBlockUI) setLoadingShift(false);
     }).catch(err => {
-      if (!cancelled) {
+      if (!cancelled && shouldBlockUI) {
         console.error('ShiftReport load error:', err);
         setLoadError("Impossible de charger le rapport");
         setLoadingShift(false);
       }
     });
 
-    return () => { cancelled = true; };
-  }, [shift, shiftFromState, shiftId, normalizeShiftData]);
+    return () => {
+      cancelled = true;
+    };
+    // NOTE: on ne met PAS `shift` dans les deps pour éviter de relancer en boucle
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shiftFromState, shiftId, normalizeShiftData]);
 
   const isReady = !!shift;
 
