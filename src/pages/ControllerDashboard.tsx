@@ -51,7 +51,7 @@ const ControllerDashboard = memo(() => {
   const [showCamera, setShowCamera] = useState(false);
   const [myReports, setMyReports] = useState<Array<{
     id: string;
-    site_id: string;
+    sector?: string;
     sectorName?: string;
     agent_name: string;
     timestamp: string;
@@ -66,7 +66,7 @@ const ControllerDashboard = memo(() => {
     const loadReports = async () => {
       const { data } = await supabase
         .from('controller_reports')
-        .select('id, site_id, agent_name, timestamp, agent_present, agent_working_properly')
+        .select('id, sector, agent_name, timestamp, agent_present, agent_working_properly')
         .eq('controller_id', currentUser.id)
         .order('timestamp', { ascending: false })
         .limit(3);
@@ -74,7 +74,7 @@ const ControllerDashboard = memo(() => {
       if (data) {
         setMyReports(data.map(r => ({
           ...r,
-          sectorName: sectors.find(s => s.id === r.site_id)?.name || r.site_id
+          sectorName: sectors.find(s => s.id === r.sector)?.name || r.sector || ''
         })));
       }
     };
@@ -198,7 +198,7 @@ const ControllerDashboard = memo(() => {
         .from('controller_reports')
         .insert({
           controller_id: currentUser!.id,
-          site_id: selectedSite,
+          sector: selectedSite, // Maintenant on stocke le secteur au lieu du site_id
           agent_name: agentName.trim(),
           report: report.trim(),
           photos: photos,
@@ -208,7 +208,7 @@ const ControllerDashboard = memo(() => {
           agent_present: agentPresent,
           agent_working_properly: agentWorkingProperly,
         })
-        .select('id, site_id, agent_name, timestamp, agent_present, agent_working_properly')
+        .select('id, sector, agent_name, timestamp, agent_present, agent_working_properly')
         .single();
 
       if (error) {

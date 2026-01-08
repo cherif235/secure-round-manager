@@ -126,7 +126,8 @@ export type Database = {
           location_lng: number
           photos: string[] | null
           report: string
-          site_id: string
+          sector: string | null
+          site_id: string | null
           timestamp: string
         }
         Insert: {
@@ -142,7 +143,8 @@ export type Database = {
           location_lng: number
           photos?: string[] | null
           report: string
-          site_id: string
+          sector?: string | null
+          site_id?: string | null
           timestamp?: string
         }
         Update: {
@@ -158,7 +160,8 @@ export type Database = {
           location_lng?: number
           photos?: string[] | null
           report?: string
-          site_id?: string
+          sector?: string | null
+          site_id?: string | null
           timestamp?: string
         }
         Relationships: [
