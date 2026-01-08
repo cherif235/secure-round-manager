@@ -48,6 +48,12 @@ interface ShiftData {
   signature: string | null;
 }
 
+type MediaMap = {
+  checkpointPhotoById: Record<string, string | null | undefined>;
+  incidentPhotosById: Record<string, string[] | null | undefined>;
+  signature?: string | null;
+};
+
 const ShiftReport = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -57,6 +63,7 @@ const ShiftReport = () => {
   const shiftFromState = location.state?.shift;
   const { profile } = useAuth();
   const hasAutoDownloadedRef = useRef(false);
+  const mediaPromiseRef = useRef<Promise<void> | null>(null);
 
   const [shift, setShift] = useState<ShiftData | null>(null);
   const [loadingShift, setLoadingShift] = useState(false);
@@ -71,7 +78,6 @@ const ShiftReport = () => {
 
   const autoDownload = Boolean(location.state?.autoDownload) || searchParams.get('autoDownload') === '1';
 
-  // Normaliser les données du shift (que ce soit depuis state ou depuis DB)
   const normalizeShiftData = useCallback((shiftData: any, agentName: string): ShiftData => {
     const rounds: RoundData[] = (shiftData.rounds || []).map((round: any) => ({
       id: round.id,
@@ -79,12 +85,14 @@ const ShiftReport = () => {
       end_time: round.end_time,
       status: round.status,
       checkpoints: (round.checkpoint_validations || []).map((cv: any) => ({
-        id: cv.checkpoints?.id || cv.id,
+        // IMPORTANT: on garde l'ID de la validation (pas l'ID du checkpoint)
+        // car les photos sont stockées sur checkpoint_validations
+        id: cv.id,
         name: cv.checkpoints?.name || 'Checkpoint',
         qrCode: cv.checkpoints?.qr_code,
         status: cv.status === 'completed' ? 'completed' : 'pending',
         validatedAt: cv.validated_at,
-        photo: cv.photo,
+        photo: cv.photo ?? null,
         notes: cv.notes,
         distance: cv.distance,
       })),
@@ -101,7 +109,7 @@ const ShiftReport = () => {
     return {
       id: shiftData.id,
       agentId: shiftData.agent_id || shiftData.agentId,
-      agentName: agentName,
+      agentName,
       siteId: shiftData.site_id || shiftData.siteId,
       siteName: shiftData.sites?.name || shiftData.siteName || 'Site',
       startTime: shiftData.start_time || shiftData.startTime,
@@ -109,8 +117,115 @@ const ShiftReport = () => {
       date: shiftData.date,
       rounds,
       status: shiftData.status,
-      signature: shiftData.signature,
+      signature: shiftData.signature ?? null,
     };
+  }, []);
+
+  const stripMediaForCache = useCallback((shiftData: any) => {
+    // IMPORTANT: ne jamais mettre les photos/base64 en cache -> ça rend JSON.parse très lent.
+    const rounds = (shiftData.rounds || []).map((r: any) => ({
+      ...r,
+      checkpoint_validations: (r.checkpoint_validations || []).map((cv: any) => ({
+        ...cv,
+        photo: null,
+      })),
+      incidents: (r.incidents || []).map((i: any) => ({
+        ...i,
+        photos: [],
+      })),
+    }));
+
+    return {
+      ...shiftData,
+      signature: null,
+      rounds,
+    };
+  }, []);
+
+  const applyMediaToShift = useCallback((current: ShiftData, media: MediaMap): ShiftData => {
+    return {
+      ...current,
+      signature: media.signature ?? current.signature,
+      rounds: current.rounds.map(r => ({
+        ...r,
+        checkpoints: r.checkpoints.map(cp => ({
+          ...cp,
+          photo: media.checkpointPhotoById[cp.id] ?? cp.photo,
+        })),
+        incidents: r.incidents.map(inc => ({
+          ...inc,
+          photos: (media.incidentPhotosById[inc.id] ?? inc.photos ?? []) as string[],
+        })),
+      })),
+    };
+  }, []);
+
+  const fetchAndApplyMedia = useCallback(async (currentShift: ShiftData) => {
+    // Déduplication: ne pas lancer plusieurs fois le chargement media
+    if (mediaPromiseRef.current) return mediaPromiseRef.current;
+
+    const checkpointIds = currentShift.rounds.flatMap(r => r.checkpoints.map(cp => cp.id));
+    const incidentIds = currentShift.rounds.flatMap(r => r.incidents.map(i => i.id));
+
+    // Rien à charger
+    if (checkpointIds.length === 0 && incidentIds.length === 0 && !shiftId) return;
+
+    mediaPromiseRef.current = (async () => {
+      const [cvRes, incRes, sigRes] = await Promise.all([
+        checkpointIds.length
+          ? supabase
+              .from('checkpoint_validations')
+              .select('id, photo')
+              .in('id', checkpointIds)
+          : Promise.resolve({ data: [], error: null } as any),
+        incidentIds.length
+          ? supabase
+              .from('incidents')
+              .select('id, photos')
+              .in('id', incidentIds)
+          : Promise.resolve({ data: [], error: null } as any),
+        shiftId
+          ? supabase
+              .from('shifts')
+              .select('signature')
+              .eq('id', shiftId)
+              .maybeSingle()
+          : Promise.resolve({ data: null, error: null } as any),
+      ]);
+
+      if (cvRes?.error) throw cvRes.error;
+      if (incRes?.error) throw incRes.error;
+      if (sigRes?.error) throw sigRes.error;
+
+      const media: MediaMap = {
+        checkpointPhotoById: Object.fromEntries((cvRes.data || []).map((r: any) => [r.id, r.photo])),
+        incidentPhotosById: Object.fromEntries((incRes.data || []).map((r: any) => [r.id, r.photos])),
+        signature: sigRes.data?.signature ?? null,
+      };
+
+      setShift(prev => (prev ? applyMediaToShift(prev, media) : prev));
+    })().finally(() => {
+      // Permet un rechargement si on change de shift
+      mediaPromiseRef.current = null;
+    });
+
+    return mediaPromiseRef.current;
+  }, [applyMediaToShift, shiftId]);
+
+  const waitForImagesInElement = useCallback(async (root: HTMLElement) => {
+    const imgs = Array.from(root.querySelectorAll('img')) as HTMLImageElement[];
+    if (imgs.length === 0) return;
+
+    await Promise.all(
+      imgs.map(img =>
+        new Promise<void>(resolve => {
+          if (img.complete) return resolve();
+          const done = () => resolve();
+          img.addEventListener('load', done, { once: true });
+          img.addEventListener('error', done, { once: true });
+        })
+      )
+    );
   }, []);
 
   // Charger immédiatement depuis state si disponible
@@ -128,7 +243,7 @@ const ShiftReport = () => {
 
     let cancelled = false;
 
-    // 1) Afficher immédiatement depuis cache (si dispo) pour ouverture "instantanée"
+    // 1) Prefill depuis cache (sans médias) pour ouverture instantanée
     const cacheKey = `shift-report:${shiftId}`;
     let hasPrefill = !!shift;
 
@@ -141,7 +256,6 @@ const ShiftReport = () => {
           agentName: string;
         };
 
-        // TTL 5 minutes (évite d'afficher des données trop anciennes)
         if (Date.now() - cached.cachedAt < 5 * 60 * 1000) {
           hasPrefill = true;
           setShift(normalizeShiftData(cached.shiftData, cached.agentName || 'Agent'));
@@ -150,22 +264,27 @@ const ShiftReport = () => {
         }
       }
     } catch {
-      // cache corrompu -> ignorer
       sessionStorage.removeItem(cacheKey);
     }
 
-    // 2) Charger / rafraîchir depuis DB (en arrière-plan si déjà pré-rempli)
+    // 2) Charger le "core" (SANS photos) — très rapide
     const shouldBlockUI = !hasPrefill;
     if (shouldBlockUI) {
       setLoadingShift(true);
       setLoadError(null);
     }
 
-    Promise.all([
-      supabase
+    (async () => {
+      const shiftRes = await supabase
         .from('shifts')
         .select(`
-          *,
+          id,
+          agent_id,
+          site_id,
+          start_time,
+          end_time,
+          date,
+          status,
           sites(id, name),
           rounds (
             id,
@@ -176,7 +295,6 @@ const ShiftReport = () => {
               id,
               status,
               notes,
-              photo,
               validated_at,
               distance,
               checkpoints (id, name, qr_code, order)
@@ -186,16 +304,13 @@ const ShiftReport = () => {
               description,
               severity,
               actions,
-              photos,
-              timestamp,
-              location_lat,
-              location_lng
+              timestamp
             )
           )
         `)
         .eq('id', shiftId)
-        .maybeSingle(),
-    ]).then(async ([shiftRes]) => {
+        .maybeSingle();
+
       if (cancelled) return;
 
       if (shiftRes.error || !shiftRes.data) {
@@ -206,7 +321,6 @@ const ShiftReport = () => {
         return;
       }
 
-      // Profil agent (requête légère)
       const { data: profileData } = await supabase
         .from('profiles')
         .select('full_name')
@@ -215,19 +329,29 @@ const ShiftReport = () => {
 
       const agentName = profileData?.full_name || 'Agent';
 
-      // Mettre en cache pour les prochaines ouvertures
+      // cache "light" uniquement
       try {
         sessionStorage.setItem(
           cacheKey,
-          JSON.stringify({ cachedAt: Date.now(), shiftData: shiftRes.data, agentName })
+          JSON.stringify({
+            cachedAt: Date.now(),
+            shiftData: stripMediaForCache(shiftRes.data),
+            agentName,
+          })
         );
       } catch {
-        // ignore quota / private mode
+        // ignore
       }
 
       setShift(normalizeShiftData(shiftRes.data, agentName));
       if (shouldBlockUI) setLoadingShift(false);
-    }).catch(err => {
+
+      // 3) Charger les médias en arrière-plan (photos + signature)
+      // => n'impacte plus l'ouverture initiale
+      fetchAndApplyMedia(normalizeShiftData(shiftRes.data, agentName)).catch(() => {
+        // silencieux : on garde le rapport sans médias si besoin
+      });
+    })().catch(err => {
       if (!cancelled && shouldBlockUI) {
         console.error('ShiftReport load error:', err);
         setLoadError("Impossible de charger le rapport");
@@ -238,9 +362,8 @@ const ShiftReport = () => {
     return () => {
       cancelled = true;
     };
-    // NOTE: on ne met PAS `shift` dans les deps pour éviter de relancer en boucle
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shiftFromState, shiftId, normalizeShiftData]);
+  }, [shiftFromState, shiftId, normalizeShiftData, fetchAndApplyMedia, stripMediaForCache]);
 
   const isReady = !!shift;
 
@@ -279,33 +402,40 @@ const ShiftReport = () => {
     setDownloading(true);
     toast.info('Génération du PDF...');
 
-    // Optimisations maximales pour rapidité
-    const opt = {
-      margin: [5, 5, 5, 5] as [number, number, number, number],
-      filename: `Rapport-Shift-${shift.siteName}-${new Date(shift.date || shift.startTime).toLocaleDateString('fr-FR').replace(/\//g, '-')}.pdf`,
-      image: { type: 'jpeg' as const, quality: 0.6 },
-      html2canvas: {
-        scale: 1,
-        useCORS: true,
-        logging: false,
-        backgroundColor: '#ffffff',
-        windowWidth: 800,
-        imageTimeout: 0,
-        allowTaint: true,
-      },
-      jsPDF: {
-        unit: 'mm' as const,
-        format: 'a4' as const,
-        orientation: 'portrait' as const,
-        compress: true,
-      },
-      pagebreak: {
-        mode: ['css'] as any,
-        avoid: '.avoid-break',
-      },
-    };
-
     try {
+      // Assurer que les médias sont chargés AVANT la génération (sinon PDF sans photos)
+      await fetchAndApplyMedia(shift);
+      // Laisser React peindre les images puis attendre leur chargement réel
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      await waitForImagesInElement(element);
+
+      const opt = {
+        margin: [5, 5, 5, 5] as [number, number, number, number],
+        filename: `Rapport-Shift-${shift.siteName}-${new Date(shift.date || shift.startTime)
+          .toLocaleDateString('fr-FR')
+          .replace(/\//g, '-')}.pdf`,
+        image: { type: 'jpeg' as const, quality: 0.6 },
+        html2canvas: {
+          scale: 1,
+          useCORS: true,
+          logging: false,
+          backgroundColor: '#ffffff',
+          windowWidth: 800,
+          imageTimeout: 0,
+          allowTaint: true,
+        },
+        jsPDF: {
+          unit: 'mm' as const,
+          format: 'a4' as const,
+          orientation: 'portrait' as const,
+          compress: true,
+        },
+        pagebreak: {
+          mode: ['css'] as any,
+          avoid: '.avoid-break',
+        },
+      };
+
       await html2pdf().set(opt).from(element).save();
       toast.success('PDF téléchargé !');
     } catch (err) {
@@ -314,7 +444,7 @@ const ShiftReport = () => {
     } finally {
       setDownloading(false);
     }
-  }, [shift]);
+  }, [shift, fetchAndApplyMedia, waitForImagesInElement]);
 
   useEffect(() => {
     if (!autoDownload) return;
@@ -543,7 +673,8 @@ const ShiftReport = () => {
                                           src={checkpoint.photo}
                                           alt={`Photo ${checkpoint.name}`}
                                           className="w-20 h-20 object-cover rounded border border-gray-300"
-                                          loading="eager"
+                                          loading="lazy"
+                                          decoding="async"
                                         />
                                       </div>
                                     )}
@@ -597,19 +728,20 @@ const ShiftReport = () => {
                                       Actions: {incident.actions}
                                     </p>
                                   )}
-                                  {incident.photos.length > 0 && (
-                                    <div className="flex gap-2 mt-2 flex-wrap">
-                                      {incident.photos.map((photo, pIndex) => (
-                                        <img
-                                          key={pIndex}
-                                          src={photo}
-                                          alt={`Photo incident ${pIndex + 1}`}
-                                          className="w-16 h-16 object-cover rounded border border-gray-300"
-                                          loading="eager"
-                                        />
-                                      ))}
-                                    </div>
-                                  )}
+                                   {incident.photos.length > 0 && (
+                                     <div className="flex gap-2 mt-2 flex-wrap">
+                                       {incident.photos.map((photo, pIndex) => (
+                                         <img
+                                           key={pIndex}
+                                           src={photo}
+                                           alt={`Photo incident ${pIndex + 1}`}
+                                           className="w-16 h-16 object-cover rounded border border-gray-300"
+                                           loading="lazy"
+                                           decoding="async"
+                                         />
+                                       ))}
+                                     </div>
+                                   )}
                                 </div>
                               </div>
                             </div>
