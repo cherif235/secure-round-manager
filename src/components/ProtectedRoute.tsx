@@ -49,6 +49,25 @@ function LoadingScreen({ label = 'Chargement...' }: { label?: string }) {
 // Écran de récupération quand le profil ne charge pas
 function RecoveryScreen() {
   const [retrying, setRetrying] = useState(false);
+  const [autoRetryCount, setAutoRetryCount] = useState(0);
+
+  // Tentative automatique de rechargement du profil
+  useEffect(() => {
+    if (autoRetryCount >= 2) return; // Max 2 tentatives auto
+
+    const timer = setTimeout(async () => {
+      setAutoRetryCount(prev => prev + 1);
+      // Forcer un refresh de la session
+      try {
+        await supabase.auth.refreshSession();
+        window.location.reload();
+      } catch {
+        // Ignore
+      }
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, [autoRetryCount]);
 
   const handleRetry = () => {
     setRetrying(true);
@@ -78,7 +97,7 @@ function RecoveryScreen() {
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground text-center">
             La session est active mais le profil n'a pas pu être chargé. 
-            Cela peut arriver sur téléphone avec une connexion lente.
+            {autoRetryCount < 2 && " Nouvelle tentative en cours..."}
           </p>
           <div className="grid gap-3">
             <Button onClick={handleRetry} disabled={retrying} className="w-full">
