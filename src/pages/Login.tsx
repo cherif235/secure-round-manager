@@ -164,8 +164,8 @@ const Login = memo(() => {
         {/* Logo & Title */}
         <div className="flex flex-col items-center mb-10 animate-fade-in">
           <div className="relative mb-7">
-            <div className="absolute inset-0 bg-gradient-to-br from-primary/50 to-accent/40 rounded-[1.75rem] blur-xl opacity-40 scale-110" />
-            <div className="relative w-22 h-22 sm:w-26 sm:h-26 rounded-[1.75rem] overflow-hidden ring-1 ring-white/10 bg-gradient-to-br from-[#0f1a2d] to-[#0a1220] p-3 shadow-2xl">
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/50 to-accent/40 rounded-2xl blur-xl opacity-40 scale-110" />
+            <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden ring-1 ring-white/10 bg-gradient-to-br from-[#0f1a2d] to-[#0a1220] p-2 shadow-2xl">
               <img 
                 src={logoKgs} 
                 alt="KGS Logo" 
