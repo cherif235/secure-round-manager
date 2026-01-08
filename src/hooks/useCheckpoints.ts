@@ -122,7 +122,8 @@ export function useCheckpoints(roundId?: string, siteId?: string) {
       return { checkpoints, validations };
     },
     enabled: !!siteId && !!roundId,
-    staleTime: 10 * 1000,        // Cache valide 10 secondes
+    staleTime: 30 * 1000,        // Cache valide 30 secondes
+    gcTime: 5 * 60 * 1000,       // 5 minutes en mémoire
     retry: 1,                     // Une seule tentative en cas d'erreur
     refetchOnWindowFocus: false,  // Pas de rechargement au focus
   });

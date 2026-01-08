@@ -135,6 +135,8 @@ export function useShift(userId?: string) {
       return data;
     },
     enabled: !!userId && isOnline,
+    staleTime: 2 * 60 * 1000, // 2 minutes
+    gcTime: 10 * 60 * 1000, // 10 minutes
   });
 
   /**
@@ -155,6 +157,7 @@ export function useShift(userId?: string) {
       return data;
     },
     enabled: !!activeShift?.id,
+    staleTime: 30 * 1000, // 30 secondes
   });
 
   // Trouver la ronde active (status = 'in-progress')
