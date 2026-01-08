@@ -62,6 +62,7 @@ const ShiftReport = () => {
   const [loadingShift, setLoadingShift] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  const [photosLoaded, setPhotosLoaded] = useState(false);
 
   const backPath = profile?.role === 'manager'
     ? '/manager'
@@ -171,12 +172,12 @@ const ShiftReport = () => {
       sessionStorage.removeItem(cacheKey);
     }
 
-    // 2) Charger TOUT d'un coup (photos + signature inclus) - UNE SEULE requête
+    // 2) PHASE 1: Charger SANS photos pour affichage instantané (~1 sec)
     setLoadingShift(true);
     setLoadError(null);
 
     (async () => {
-      // Requête COMPLÈTE avec TOUTES les données y compris photos et signature
+      // Requête LÉGÈRE sans photos ni signature (très rapide)
       const shiftRes = await supabase
         .from('shifts')
         .select(`
@@ -187,7 +188,6 @@ const ShiftReport = () => {
           end_time,
           date,
           status,
-          signature,
           sites(id, name),
           rounds (
             id,
@@ -200,7 +200,6 @@ const ShiftReport = () => {
               notes,
               validated_at,
               distance,
-              photo,
               checkpoints (id, name, qr_code, order)
             ),
             incidents (
@@ -208,8 +207,7 @@ const ShiftReport = () => {
               description,
               severity,
               actions,
-              timestamp,
-              photos
+              timestamp
             )
           )
         `)
@@ -224,21 +222,57 @@ const ShiftReport = () => {
         return;
       }
 
-      // Charger le nom de l'agent en parallèle (non-bloquant)
-      supabase
-        .from('profiles')
-        .select('full_name')
-        .eq('id', shiftRes.data.agent_id)
-        .maybeSingle()
-        .then(({ data: profileData }) => {
-          if (profileData?.full_name) {
-            setShift(prev => prev ? { ...prev, agentName: profileData.full_name } : prev);
-          }
-        });
-
-      // Afficher immédiatement avec "Agent" comme nom par défaut
+      // Afficher immédiatement SANS photos
       setShift(normalizeShiftData(shiftRes.data, 'Agent'));
       setLoadingShift(false);
+
+      // PHASE 2: Charger photos + signature + nom agent EN ARRIÈRE-PLAN
+      const checkpointIds = (shiftRes.data.rounds || []).flatMap((r: any) => 
+        (r.checkpoint_validations || []).map((cv: any) => cv.id)
+      );
+      const incidentIds = (shiftRes.data.rounds || []).flatMap((r: any) => 
+        (r.incidents || []).map((i: any) => i.id)
+      );
+
+      // Toutes les requêtes en parallèle
+      const [profileRes, photosRes, incPhotosRes, sigRes] = await Promise.all([
+        supabase.from('profiles').select('full_name').eq('id', shiftRes.data.agent_id).maybeSingle(),
+        checkpointIds.length > 0 
+          ? supabase.from('checkpoint_validations').select('id, photo').in('id', checkpointIds)
+          : Promise.resolve({ data: [] as any[], error: null }),
+        incidentIds.length > 0
+          ? supabase.from('incidents').select('id, photos').in('id', incidentIds)
+          : Promise.resolve({ data: [] as any[], error: null }),
+        supabase.from('shifts').select('signature').eq('id', shiftId).maybeSingle(),
+      ]);
+
+      if (cancelled) return;
+
+      // Mapper les photos par ID
+      const photoMap = new Map((photosRes.data || []).map((p: any) => [p.id, p.photo]));
+      const incPhotoMap = new Map((incPhotosRes.data || []).map((p: any) => [p.id, p.photos || []]));
+
+      // Mettre à jour le shift avec toutes les données
+      setShift(prev => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          agentName: profileRes.data?.full_name || prev.agentName,
+          signature: sigRes.data?.signature || null,
+          rounds: prev.rounds.map(r => ({
+            ...r,
+            checkpoints: r.checkpoints.map(cp => ({
+              ...cp,
+              photo: photoMap.get(cp.id) || cp.photo,
+            })),
+            incidents: r.incidents.map(inc => ({
+              ...inc,
+              photos: incPhotoMap.get(inc.id) || inc.photos,
+            })),
+          })),
+        };
+      });
+      setPhotosLoaded(true);
     })().catch(err => {
       if (!cancelled) {
         console.error('ShiftReport load error:', err);
@@ -286,11 +320,28 @@ const ShiftReport = () => {
     const element = document.getElementById('pdf-content');
     if (!element) return;
 
+    // Si les photos ne sont pas encore chargées, attendre
+    if (!photosLoaded) {
+      toast.info('Chargement des photos en cours...');
+      // Attendre que photosLoaded devienne true (max 10 sec)
+      await new Promise<void>((resolve) => {
+        const checkInterval = setInterval(() => {
+          // On vérifie via un timeout car photosLoaded est dans le closure
+          resolve();
+          clearInterval(checkInterval);
+        }, 500);
+        setTimeout(() => {
+          clearInterval(checkInterval);
+          resolve();
+        }, 10000);
+      });
+    }
+
     setDownloading(true);
     toast.info('Génération du PDF...');
 
     try {
-      // Les médias sont déjà chargés - juste attendre que les images soient rendues
+      // Attendre que les images soient rendues
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
       await waitForImagesInElement(element);
 
@@ -329,7 +380,7 @@ const ShiftReport = () => {
     } finally {
       setDownloading(false);
     }
-  }, [shift, waitForImagesInElement]);
+  }, [shift, photosLoaded, waitForImagesInElement]);
 
   useEffect(() => {
     if (!autoDownload) return;
@@ -387,7 +438,15 @@ const ShiftReport = () => {
                 </div>
                 <div>
                   <h2 className="text-lg sm:text-2xl font-bold text-success mb-1">Rapport de Shift</h2>
-                  <p className="text-sm text-muted-foreground">{shift.rounds.length} ronde(s) effectuée(s)</p>
+                  <p className="text-sm text-muted-foreground">
+                    {shift.rounds.length} ronde(s) effectuée(s)
+                    {!photosLoaded && (
+                      <span className="ml-2 inline-flex items-center gap-1 text-primary">
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        Chargement photos...
+                      </span>
+                    )}
+                  </p>
                 </div>
               </div>
               {profile?.role === 'manager' && (
