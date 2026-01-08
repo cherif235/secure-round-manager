@@ -224,57 +224,45 @@ const ManagerDashboard = memo(() => {
     options?: { autoDownload?: boolean }
   ) => {
     try {
-      toast.info('Chargement du rapport...');
+      // Exécuter toutes les requêtes en parallèle pour la rapidité
+      const [shiftResult, roundsResult, profileResult] = await Promise.all([
+        // Requête 1: Données de base du shift + site
+        supabase
+          .from('shifts')
+          .select('*, sites (id, name, address)')
+          .eq('id', report.shiftId)
+          .maybeSingle(),
+        // Requête 2: Rounds avec validations et incidents
+        supabase
+          .from('rounds')
+          .select(`
+            id, start_time, end_time, status,
+            checkpoint_validations (id, status, notes, photo, validated_at, distance, checkpoints (id, name, qr_code, order)),
+            incidents (id, description, severity, actions, photos, timestamp)
+          `)
+          .eq('shift_id', report.shiftId),
+        // Requête 3: Profil agent
+        supabase
+          .from('profiles')
+          .select('full_name')
+          .eq('id', report.agentId)
+          .maybeSingle()
+      ]);
 
-      // Récupérer les données complètes du shift depuis Supabase
-      const { data: shiftData, error: shiftError } = await supabase
-        .from('shifts')
-        .select(`
-          *,
-          sites (id, name, address),
-          rounds (
-            id,
-            start_time,
-            end_time,
-            status,
-            checkpoint_validations (
-              id,
-              status,
-              notes,
-              photo,
-              validated_at,
-              distance,
-              checkpoints (id, name, qr_code, lat, lng, order, photo_required)
-            ),
-            incidents (id, description, severity, actions, photos, timestamp, location_lat, location_lng)
-          )
-        `)
-        .eq('id', report.shiftId)
-        .maybeSingle();
-
-      if (shiftError) {
-        console.error('Erreur shift:', shiftError);
-        toast.error('Impossible de charger le rapport');
-        return;
-      }
-
-      if (!shiftData) {
+      if (shiftResult.error || !shiftResult.data) {
+        console.error('Erreur shift:', shiftResult.error);
         toast.error('Rapport introuvable');
         return;
       }
 
-      // Récupérer le profil de l'agent
-      const { data: agentProfile } = await supabase
-        .from('profiles')
-        .select('full_name')
-        .eq('id', shiftData.agent_id)
-        .maybeSingle();
+      const shiftData = shiftResult.data;
+      const rounds = roundsResult.data || [];
 
-      // Transformer les données au format attendu par ShiftReport
+      // Transformer les données rapidement
       const allCheckpoints: any[] = [];
       const allIncidents: any[] = [];
 
-      (shiftData.rounds || []).forEach((round: any) => {
+      rounds.forEach((round: any) => {
         (round.checkpoint_validations || []).forEach((cv: any) => {
           allCheckpoints.push({
             id: cv.checkpoints?.id || cv.id,
@@ -303,7 +291,7 @@ const ManagerDashboard = memo(() => {
       const shift = {
         id: shiftData.id,
         agentId: shiftData.agent_id,
-        agentName: agentProfile?.full_name || report.agentName,
+        agentName: profileResult.data?.full_name || report.agentName,
         siteId: shiftData.site_id,
         siteName: shiftData.sites?.name || report.siteName,
         startTime: shiftData.start_time,
@@ -311,7 +299,7 @@ const ManagerDashboard = memo(() => {
         date: shiftData.date,
         checkpoints: allCheckpoints,
         incidents: allIncidents,
-        rounds: shiftData.rounds || [],
+        rounds: rounds,
         status: shiftData.status,
         signature: shiftData.signature,
       };
