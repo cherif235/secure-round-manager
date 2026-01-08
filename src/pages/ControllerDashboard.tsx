@@ -13,7 +13,7 @@ import {
   Clock, Building2, User, AlertTriangle, Loader2, Shield,
   FileText, History
 } from 'lucide-react';
-import { useSites } from '@/hooks/useSites';
+
 import { toast } from 'sonner';
 import CameraCapture from '@/components/CameraCapture';
 import { useAuth } from '@/hooks/useAuth';
@@ -22,7 +22,12 @@ import { supabase } from '@/integrations/supabase/client';
 const ControllerDashboard = memo(() => {
   const navigate = useNavigate();
   const { user, profile, loading: authLoading, signOut } = useAuth();
-  const { data: sites = [] } = useSites();
+  // Secteurs statiques au lieu des sites
+  const sectors = useMemo(() => [
+    { id: 'secteur-1', name: 'Secteur 1' },
+    { id: 'secteur-2', name: 'Secteur 2' },
+    { id: 'secteur-3', name: 'Secteur 3' },
+  ], []);
 
   const currentUser = useMemo(() => {
     if (!user || !profile?.role) return null;
@@ -47,7 +52,7 @@ const ControllerDashboard = memo(() => {
   const [myReports, setMyReports] = useState<Array<{
     id: string;
     site_id: string;
-    siteName?: string;
+    sectorName?: string;
     agent_name: string;
     timestamp: string;
     agent_present: boolean;
@@ -61,7 +66,7 @@ const ControllerDashboard = memo(() => {
     const loadReports = async () => {
       const { data } = await supabase
         .from('controller_reports')
-        .select('id, site_id, agent_name, timestamp, agent_present, agent_working_properly, sites(name)')
+        .select('id, site_id, agent_name, timestamp, agent_present, agent_working_properly')
         .eq('controller_id', currentUser.id)
         .order('timestamp', { ascending: false })
         .limit(3);
@@ -69,7 +74,7 @@ const ControllerDashboard = memo(() => {
       if (data) {
         setMyReports(data.map(r => ({
           ...r,
-          siteName: (r.sites as { name: string } | null)?.name || ''
+          sectorName: sectors.find(s => s.id === r.site_id)?.name || r.site_id
         })));
       }
     };
@@ -167,7 +172,7 @@ const ControllerDashboard = memo(() => {
     e.preventDefault();
     
     if (!selectedSite) {
-      toast.error('Veuillez sélectionner un site');
+      toast.error('Veuillez sélectionner un secteur');
       return;
     }
     
@@ -215,7 +220,7 @@ const ControllerDashboard = memo(() => {
 
        toast.success('Rapport envoyé au manager!');
 
-       const site = sites.find(s => s.id === selectedSite);
+       const sector = sectors.find(s => s.id === selectedSite);
 
        // Reset form
        setSelectedSite('');
@@ -228,7 +233,7 @@ const ControllerDashboard = memo(() => {
        // Add to local list
        setMyReports(prev => [{
          ...data,
-         siteName: site?.name || ''
+         sectorName: sector?.name || ''
        }, ...prev]);
     } catch (err) {
       console.error('Error:', err);
@@ -236,7 +241,7 @@ const ControllerDashboard = memo(() => {
     } finally {
       setSubmitting(false);
     }
-  }, [selectedSite, agentName, report, photos, location, agentPresent, agentWorkingProperly, currentUser, sites]);
+  }, [selectedSite, agentName, report, photos, location, agentPresent, agentWorkingProperly, currentUser, sectors]);
 
   if (authLoading || (user && !profile?.role)) {
     return (
@@ -339,20 +344,20 @@ const ControllerDashboard = memo(() => {
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Site Selection */}
+              {/* Sector Selection */}
               <div className="space-y-2">
                 <Label className="flex items-center gap-2">
                   <Building2 className="w-4 h-4" />
-                  Site contrôlé *
+                  Secteur *
                 </Label>
                 <Select value={selectedSite} onValueChange={setSelectedSite}>
                   <SelectTrigger className="h-12 border-2">
-                    <SelectValue placeholder="Sélectionner le site" />
+                    <SelectValue placeholder="Sélectionner le secteur" />
                   </SelectTrigger>
                   <SelectContent>
-                    {sites.map(site => (
-                      <SelectItem key={site.id} value={site.id}>
-                        {site.name}
+                    {sectors.map(sector => (
+                      <SelectItem key={sector.id} value={sector.id}>
+                        {sector.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -521,7 +526,7 @@ const ControllerDashboard = memo(() => {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Badge variant="outline" className="text-xs">
-                        {r.siteName}
+                        {r.sectorName}
                       </Badge>
                       <span className="text-xs text-muted-foreground">
                         {new Date(r.timestamp).toLocaleDateString('fr-FR')}
