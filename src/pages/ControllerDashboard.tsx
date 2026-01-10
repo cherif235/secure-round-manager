@@ -254,67 +254,75 @@ const ControllerDashboard = memo(() => {
   if (!currentUser) return null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-primary-light/20 to-accent-light/20 pb-20 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-purple-50/50 to-violet-100/40 pb-20 relative overflow-hidden">
       {/* Background decorative elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-20 left-10 w-64 h-64 bg-primary/5 rounded-full blur-3xl animate-float"></div>
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-accent/5 rounded-full blur-3xl animate-float" style={{ animationDelay: '1s' }}></div>
+        <div className="absolute top-10 right-20 w-80 h-80 bg-gradient-to-br from-indigo-400/10 to-purple-500/10 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-20 left-10 w-96 h-96 bg-gradient-to-tr from-violet-400/10 to-indigo-500/10 rounded-full blur-3xl"></div>
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-radial from-purple-300/5 to-transparent rounded-full"></div>
       </div>
 
-      <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6 animate-fade-in relative z-10">
-        {/* Header */}
-        <div className="flex items-center justify-between flex-wrap gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <div className="p-2 bg-gradient-to-br from-warning-light to-warning-light/50 rounded-lg">
-                <Shield className="w-5 h-5 text-warning" />
+      {/* Header Bar */}
+      <header className="bg-gradient-to-r from-indigo-600 via-purple-600 to-violet-600 text-white shadow-lg relative">
+        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMiIvPjwvZz48L2c+PC9zdmc+')] opacity-50"></div>
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4 relative">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="p-2.5 bg-white/15 backdrop-blur-sm rounded-xl border border-white/20">
+                <Shield className="w-6 h-6" />
               </div>
-              <Badge variant="warning" className="text-xs">Contrôleur</Badge>
+              <div>
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+                  Espace Contrôleur
+                </h1>
+                <p className="text-white/80 text-sm">
+                  Bienvenue, <span className="font-semibold text-white">{currentUser.name}</span>
+                </p>
+              </div>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-display font-bold gradient-text">
-              Espace Contrôleur
-            </h1>
-            <p className="text-muted-foreground">Bonjour, <span className="font-semibold text-foreground">{currentUser.name}</span></p>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={handleLogout}
+              className="text-white hover:bg-white/15 hover:text-white border border-white/20"
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              <span className="hidden sm:inline">Déconnexion</span>
+            </Button>
           </div>
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={handleLogout}
-            className="hover-lift hover:border-danger/50 hover:bg-danger/5 hover:text-danger transition-all"
-          >
-            <LogOut className="w-4 h-4 mr-2" />
-            Déconnexion
-          </Button>
         </div>
+      </header>
+
+      <div className="max-w-4xl mx-auto p-4 sm:p-6 space-y-6 animate-fade-in relative z-10">
 
         {/* GPS Status Card */}
-        <Card className={`glass-effect border-2 ${location ? 'border-success/30' : 'border-warning/30'}`}>
+        <Card className={`border-2 shadow-md ${location ? 'bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200' : 'bg-gradient-to-r from-amber-50 to-orange-50 border-amber-200'}`}>
           <CardContent className="py-4">
             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
               <div className="flex items-center gap-3 flex-1 min-w-0">
-                <div className={`p-2 rounded-lg flex-shrink-0 ${location ? 'bg-success-light' : 'bg-warning-light'}`}>
-                  <MapPin className={`w-5 h-5 ${location ? 'text-success' : 'text-warning'}`} />
+                <div className={`p-2.5 rounded-xl ${location ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'}`}>
+                  <MapPin className="w-5 h-5" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm">Position GPS</p>
+                  <p className="font-semibold text-sm text-gray-800">Position GPS</p>
                   {locationLoading ? (
-                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <p className="text-xs text-gray-500 flex items-center gap-1">
                       <Loader2 className="w-3 h-3 animate-spin" />
                       Acquisition en cours...
                     </p>
                   ) : location ? (
                     <div className="space-y-0.5">
                       {location.address && (
-                        <p className="text-xs text-success font-medium break-words">
+                        <p className="text-xs text-emerald-700 font-medium break-words">
                           {location.address}
                         </p>
                       )}
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-gray-500">
                         {location.lat.toFixed(6)}, {location.lng.toFixed(6)}
                       </p>
                     </div>
                   ) : (
-                    <p className="text-xs text-warning">{locationError || 'En attente...'}</p>
+                    <p className="text-xs text-amber-700">{locationError || 'En attente...'}</p>
                   )}
                 </div>
               </div>
@@ -323,7 +331,7 @@ const ControllerDashboard = memo(() => {
                 size="sm" 
                 onClick={getLocation}
                 disabled={locationLoading}
-                className="w-full sm:w-auto flex-shrink-0"
+                className="w-full sm:w-auto flex-shrink-0 border-gray-300 hover:bg-white"
               >
                 {locationLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Actualiser'}
               </Button>
@@ -332,13 +340,13 @@ const ControllerDashboard = memo(() => {
         </Card>
 
         {/* Control Form */}
-        <Card className="glass-effect-strong border-2 border-primary/30 shadow-xl">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="w-5 h-5 text-primary" />
+        <Card className="bg-white/90 backdrop-blur-sm border-2 border-indigo-100 shadow-xl">
+          <CardHeader className="bg-gradient-to-r from-indigo-500 via-purple-500 to-violet-500 text-white rounded-t-xl -m-px">
+            <CardTitle className="flex items-center gap-2 text-white">
+              <FileText className="w-5 h-5" />
               Nouveau rapport de contrôle
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-indigo-100">
               Remplissez ce formulaire après avoir contrôlé l'agent sur site
             </CardDescription>
           </CardHeader>
@@ -346,12 +354,12 @@ const ControllerDashboard = memo(() => {
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Sector Selection */}
               <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                  <Building2 className="w-4 h-4" />
+                <Label className="flex items-center gap-2 text-gray-700 font-medium">
+                  <Building2 className="w-4 h-4 text-indigo-500" />
                   Secteur *
                 </Label>
                 <Select value={selectedSite} onValueChange={setSelectedSite}>
-                  <SelectTrigger className="h-12 border-2">
+                  <SelectTrigger className="h-12 border-2 border-indigo-100 focus:border-indigo-400 bg-white">
                     <SelectValue placeholder="Sélectionner le secteur" />
                   </SelectTrigger>
                   <SelectContent>
@@ -366,73 +374,73 @@ const ControllerDashboard = memo(() => {
 
               {/* Agent Name */}
               <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                  <User className="w-4 h-4" />
+                <Label className="flex items-center gap-2 text-gray-700 font-medium">
+                  <User className="w-4 h-4 text-indigo-500" />
                   Nom de l'agent contrôlé *
                 </Label>
                 <Input
                   value={agentName}
                   onChange={(e) => setAgentName(e.target.value)}
                   placeholder="Ex: Abdoulaye YOUSSOUF"
-                  className="h-12 border-2"
+                  className="h-12 border-2 border-indigo-100 focus:border-indigo-400 bg-white"
                 />
               </div>
 
               {/* Agent Status Checkboxes */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="flex items-start space-x-3 p-3 sm:p-4 rounded-lg border-2 border-border hover:border-primary/50 transition-colors">
+                <div className="flex items-start space-x-3 p-4 rounded-xl border-2 border-indigo-100 hover:border-indigo-300 transition-colors bg-gradient-to-br from-white to-indigo-50/50">
                   <Checkbox
                     id="agentPresent"
                     checked={agentPresent}
                     onCheckedChange={(checked) => setAgentPresent(checked as boolean)}
-                    className="mt-0.5"
+                    className="mt-0.5 border-indigo-300 data-[state=checked]:bg-indigo-600 data-[state=checked]:border-indigo-600"
                   />
                   <Label htmlFor="agentPresent" className="flex items-center gap-2 cursor-pointer text-sm leading-tight">
                     {agentPresent ? (
-                      <CheckCircle2 className="w-4 h-4 text-success flex-shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                     ) : (
-                      <XCircle className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                      <XCircle className="w-4 h-4 text-gray-400 flex-shrink-0" />
                     )}
-                    <span>Agent présent sur site</span>
+                    <span className="font-medium text-gray-700">Agent présent sur site</span>
                   </Label>
                 </div>
                 
-                <div className="flex items-start space-x-3 p-3 sm:p-4 rounded-lg border-2 border-border hover:border-primary/50 transition-colors">
+                <div className="flex items-start space-x-3 p-4 rounded-xl border-2 border-indigo-100 hover:border-indigo-300 transition-colors bg-gradient-to-br from-white to-purple-50/50">
                   <Checkbox
                     id="agentWorking"
                     checked={agentWorkingProperly}
                     onCheckedChange={(checked) => setAgentWorkingProperly(checked as boolean)}
-                    className="mt-0.5"
+                    className="mt-0.5 border-purple-300 data-[state=checked]:bg-purple-600 data-[state=checked]:border-purple-600"
                   />
                   <Label htmlFor="agentWorking" className="flex items-center gap-2 cursor-pointer text-sm leading-tight">
                     {agentWorkingProperly ? (
-                      <CheckCircle2 className="w-4 h-4 text-success flex-shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                     ) : (
-                      <XCircle className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                      <XCircle className="w-4 h-4 text-gray-400 flex-shrink-0" />
                     )}
-                    <span>Travail conforme</span>
+                    <span className="font-medium text-gray-700">Travail conforme</span>
                   </Label>
                 </div>
               </div>
 
               {/* Report Text */}
               <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                  <FileText className="w-4 h-4" />
+                <Label className="flex items-center gap-2 text-gray-700 font-medium">
+                  <FileText className="w-4 h-4 text-indigo-500" />
                   Rapport de contrôle *
                 </Label>
                 <Textarea
                   value={report}
                   onChange={(e) => setReport(e.target.value)}
                   placeholder="Décrivez vos observations : état de l'agent, comportement, équipements, anomalies constatées..."
-                  className="min-h-[120px] border-2"
+                  className="min-h-[120px] border-2 border-indigo-100 focus:border-indigo-400 bg-white"
                 />
               </div>
 
               {/* Photos Section */}
               <div className="space-y-3">
-                <Label className="flex items-center gap-2">
-                  <Camera className="w-4 h-4" />
+                <Label className="flex items-center gap-2 text-gray-700 font-medium">
+                  <Camera className="w-4 h-4 text-indigo-500" />
                   Photos (optionnel)
                 </Label>
                 
@@ -446,9 +454,9 @@ const ControllerDashboard = memo(() => {
                     type="button"
                     variant="outline"
                     onClick={() => setShowCamera(true)}
-                    className="w-full h-12 border-dashed border-2"
+                    className="w-full h-12 border-dashed border-2 border-indigo-200 hover:border-indigo-400 hover:bg-indigo-50/50"
                   >
-                    <Camera className="w-4 h-4 mr-2" />
+                    <Camera className="w-4 h-4 mr-2 text-indigo-500" />
                     Prendre une photo
                   </Button>
                 )}
@@ -480,7 +488,7 @@ const ControllerDashboard = memo(() => {
               <Button
                 type="submit"
                 disabled={submitting || !location}
-                className="w-full h-12 btn-premium"
+                className="w-full h-12 bg-gradient-to-r from-indigo-600 via-purple-600 to-violet-600 hover:from-indigo-700 hover:via-purple-700 hover:to-violet-700 text-white shadow-lg shadow-indigo-500/30 font-semibold"
               >
                 {submitting ? (
                   <>
@@ -496,7 +504,7 @@ const ControllerDashboard = memo(() => {
               </Button>
 
               {!location && (
-                <p className="text-xs text-center text-warning flex items-center justify-center gap-1">
+                <p className="text-xs text-center text-amber-600 flex items-center justify-center gap-1">
                   <AlertTriangle className="w-3 h-3" />
                   Position GPS requise pour valider le contrôle
                 </p>
@@ -507,13 +515,13 @@ const ControllerDashboard = memo(() => {
 
         {/* Recent Reports */}
         {myReports.length > 0 && (
-          <Card className="glass-effect border-2 border-border">
+          <Card className="bg-white/80 backdrop-blur-sm border-2 border-violet-100 shadow-lg">
             <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <History className="w-5 h-5 text-primary" />
+              <CardTitle className="flex items-center gap-2 text-lg text-gray-800">
+                <History className="w-5 h-5 text-violet-600" />
                 Mes 3 derniers rapports
               </CardTitle>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-gray-500">
                 L'historique complet est conservé pour le manager
               </p>
             </CardHeader>
@@ -521,26 +529,26 @@ const ControllerDashboard = memo(() => {
               {myReports.map((r) => (
                 <div
                   key={r.id}
-                  className="p-3 rounded-lg border border-border bg-background/50 space-y-2"
+                  className="p-3 rounded-xl border border-violet-100 bg-gradient-to-br from-white to-violet-50/50 space-y-2"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-xs">
+                      <Badge className="text-xs bg-indigo-100 text-indigo-700 hover:bg-indigo-100">
                         {r.sectorName}
                       </Badge>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-xs text-gray-500">
                         {new Date(r.timestamp).toLocaleDateString('fr-FR')}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
                       {r.agent_present ? (
-                        <Badge variant="success" className="text-xs">Présent</Badge>
+                        <Badge className="text-xs bg-emerald-100 text-emerald-700">Présent</Badge>
                       ) : (
-                        <Badge variant="destructive" className="text-xs">Absent</Badge>
+                        <Badge className="text-xs bg-red-100 text-red-700">Absent</Badge>
                       )}
                     </div>
                   </div>
-                  <p className="text-sm text-muted-foreground">Agent: {r.agent_name}</p>
+                  <p className="text-sm text-gray-600">Agent: <span className="font-medium text-gray-800">{r.agent_name}</span></p>
                 </div>
               ))}
             </CardContent>
