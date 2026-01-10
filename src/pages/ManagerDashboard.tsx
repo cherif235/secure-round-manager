@@ -108,13 +108,13 @@ const ManagerDashboard = memo(() => {
     }));
   }, [supabaseControllerReports]);
 
-  // Stats combinées (temps réel + mock pour démo)
+  // Stats basées uniquement sur les données réelles
   const stats = useMemo(() => ({
-    totalReports: reports.length + mockReports.length,
+    totalReports: reports.length,
     completedToday: realtimeStats.totalShiftsToday,
     totalIncidents: realtimeStats.totalIncidentsToday,
     completionRate: realtimeStats.averageCompletionRate,
-    controllerReportsCount: controllerReports.length + mockControllerReports.length,
+    controllerReportsCount: controllerReports.length,
     controllerReportsToday: realtimeStats.controllerReportsToday,
     activeAgents: activeAgents.length,
   }), [reports, controllerReports, realtimeStats, activeAgents]);
