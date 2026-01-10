@@ -13,34 +13,16 @@ import { Lock, ArrowLeft, Mail, KeyRound } from 'lucide-react';
 import { toast } from 'sonner';
 import { isValidEmail, isValidPassword, sanitizeString } from '@/lib/validation';
 import { useAuth } from '@/hooks/useAuth';
-import { useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
 import logoKgs from '@/assets/logo-kgs.jpg';
 
 const Login = memo(() => {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { user, profile, loading: authLoading, signIn } = useAuth();
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-
-  // Précharger les sites dès le montage de la page login (données publiques, utiles pour tout le monde)
-  useEffect(() => {
-    queryClient.prefetchQuery({
-      queryKey: ['sites'],
-      queryFn: async () => {
-        const [sitesResult, checkpointsResult] = await Promise.all([
-          supabase.from('sites').select('id, name, address'),
-          supabase.from('checkpoints').select('id, site_id, name, "order", lat, lng, qr_code, photo_required').order('order', { ascending: true })
-        ]);
-        return { sites: sitesResult.data || [], checkpoints: checkpointsResult.data || [] };
-      },
-      staleTime: 5 * 60 * 1000,
-    });
-  }, [queryClient]);
 
   // Redirect if already logged in
   useEffect(() => {

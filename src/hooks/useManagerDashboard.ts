@@ -1,10 +1,9 @@
 /**
  * Hook pour le dashboard manager avec données temps réel depuis Supabase.
- * Optimisé pour la performance : requêtes plates + debounce realtime.
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface ActiveAgent {
@@ -50,137 +49,89 @@ export interface DashboardStats {
 }
 
 export function useManagerDashboard() {
+  const [realtimeUpdates, setRealtimeUpdates] = useState(0);
+
   // Fetch ALL data in a SINGLE parallel query for maximum speed
   const { data, isLoading, refetch } = useQuery({
-    queryKey: ['manager-dashboard-data'],
+    queryKey: ['manager-dashboard-data', realtimeUpdates],
     queryFn: async () => {
-      // Parallel fetch for speed - requêtes légères sans sous-jointures lourdes
-      const [shiftsResult, roundsResult, profilesResult, controllerResult] = await Promise.all([
+      // Parallel fetch for speed
+      const [shiftsResult, profilesResult, controllerResult] = await Promise.all([
         supabase
           .from('shifts')
-          .select('*, sites (name, address)')
+          .select(`
+            *,
+            sites (name, address),
+            rounds (
+              id,
+              status,
+              checkpoint_validations (id, status),
+              incidents (id, severity)
+            )
+          `)
           .order('start_time', { ascending: false })
           .limit(100),
-        supabase
-          .from('rounds')
-          .select('id, shift_id, status')
-          .order('start_time', { ascending: false })
-          .limit(500),
         supabase
           .from('profiles')
           .select('id, full_name'),
         supabase
           .from('controller_reports')
-          .select('*, sites (name), sector')
+          .select(`*, sites (name), sector`)
           .order('timestamp', { ascending: false })
           .limit(50)
       ]);
 
       if (shiftsResult.error) throw shiftsResult.error;
-      if (roundsResult.error) throw roundsResult.error;
       if (profilesResult.error) throw profilesResult.error;
       if (controllerResult.error) throw controllerResult.error;
 
-      // Récupérer les validations et incidents en parallèle (seulement counts)
-      const roundIds = (roundsResult.data || []).map(r => r.id);
-      
-      const [validationsResult, incidentsResult] = await Promise.all([
-        roundIds.length > 0
-          ? supabase
-              .from('checkpoint_validations')
-              .select('id, round_id, status')
-              .in('round_id', roundIds)
-          : Promise.resolve({ data: [], error: null }),
-        roundIds.length > 0
-          ? supabase
-              .from('incidents')
-              .select('id, round_id, severity')
-              .in('round_id', roundIds)
-          : Promise.resolve({ data: [], error: null }),
-      ]);
-
-      // Grouper les données par shift_id pour accès rapide
-      const roundsByShift = new Map<string, any[]>();
-      for (const round of roundsResult.data || []) {
-        const list = roundsByShift.get(round.shift_id) || [];
-        list.push(round);
-        roundsByShift.set(round.shift_id, list);
-      }
-
-      const validationsByRound = new Map<string, any[]>();
-      for (const v of validationsResult.data || []) {
-        const list = validationsByRound.get(v.round_id) || [];
-        list.push(v);
-        validationsByRound.set(v.round_id, list);
-      }
-
-      const incidentsByRound = new Map<string, any[]>();
-      for (const i of incidentsResult.data || []) {
-        const list = incidentsByRound.get(i.round_id) || [];
-        list.push(i);
-        incidentsByRound.set(i.round_id, list);
-      }
-
-      // Enrichir les shifts avec leurs rounds/validations/incidents
-      const enrichedShifts = (shiftsResult.data || []).map(shift => {
-        const shiftRounds = roundsByShift.get(shift.id) || [];
+      // Map controller names from profiles
+      const controllerReportsWithNames = (controllerResult.data || []).map((report: any) => {
+        const controllerProfile = profilesResult.data?.find(p => p.id === report.controller_id);
         return {
-          ...shift,
-          rounds: shiftRounds.map(r => ({
-            ...r,
-            checkpoint_validations: validationsByRound.get(r.id) || [],
-            incidents: incidentsByRound.get(r.id) || [],
-          })),
+          ...report,
+          controller_name: controllerProfile?.full_name || 'Contrôleur'
         };
       });
 
-      // Map controller names from profiles
-      const profileMap = new Map((profilesResult.data || []).map(p => [p.id, p.full_name]));
-      const controllerReportsWithNames = (controllerResult.data || []).map((report: any) => ({
-        ...report,
-        controller_name: profileMap.get(report.controller_id) || 'Contrôleur'
-      }));
-
       return {
-        shifts: enrichedShifts,
+        shifts: shiftsResult.data || [],
         profiles: profilesResult.data || [],
         controllerReports: controllerReportsWithNames
       };
     },
-    staleTime: 60 * 1000, // 1 minute - données rafraîchies moins souvent
-    gcTime: 10 * 60 * 1000, // 10 minutes en cache
-    refetchOnWindowFocus: false,
+    staleTime: 30 * 1000, // 30 seconds
   });
 
   const shifts = data?.shifts || [];
   const profiles = data?.profiles || [];
   const controllerReports = data?.controllerReports || [];
 
-  // Abonnement temps réel - debounced pour éviter les rafales de re-renders
+  // Abonnement temps réel aux changements
   useEffect(() => {
-    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
-    
-    const debouncedRefetch = () => {
-      if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => {
-        refetch();
-      }, 2000); // Attendre 2s de silence avant de refetch
-    };
-
     const channel = supabase
       .channel('manager-dashboard')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'shifts' }, debouncedRefetch)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'rounds' }, debouncedRefetch)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'checkpoint_validations' }, debouncedRefetch)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'incidents' }, debouncedRefetch)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'controller_reports' }, debouncedRefetch)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'shifts' }, () => {
+        setRealtimeUpdates(prev => prev + 1);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'rounds' }, () => {
+        setRealtimeUpdates(prev => prev + 1);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'checkpoint_validations' }, () => {
+        setRealtimeUpdates(prev => prev + 1);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'incidents' }, () => {
+        setRealtimeUpdates(prev => prev + 1);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'controller_reports' }, () => {
+        setRealtimeUpdates(prev => prev + 1);
+      })
       .subscribe();
 
     return () => {
-      if (debounceTimer) clearTimeout(debounceTimer);
       supabase.removeChannel(channel);
     };
-  }, [refetch]);
+  }, []);
 
   // Fonction pour obtenir le nom d'un agent
   const getAgentName = (agentId: string) => {
