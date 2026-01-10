@@ -769,33 +769,33 @@ const ShiftReport = () => {
               })}
 
               {/* Signature */}
-              <div className="border-t-2 border-gray-300 pt-3 mt-4 avoid-break">
+              <div className="border-t-2 border-gray-700 pt-4 mt-4 avoid-break bg-gray-100 -mx-4 px-4 pb-4 rounded-b-xl">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-xs text-gray-500 uppercase mb-2 font-medium">Signature de l'Agent</p>
+                    <p className="text-xs text-gray-700 uppercase mb-2 font-bold tracking-wide">Signature de l'Agent</p>
                     {shift.signature ? (
                       <div className="space-y-1">
-                        <img src={shift.signature} alt="Signature" className="h-16 border-2 border-gray-300 rounded-lg bg-white p-1" />
-                        <p className="text-xs font-bold text-gray-900">{shift.agentName}</p>
+                        <img src={shift.signature} alt="Signature" className="h-16 border-2 border-gray-500 rounded-lg bg-white p-1" />
+                        <p className="text-sm font-bold text-gray-900">{shift.agentName}</p>
                       </div>
                     ) : (
                       <div>
-                        <div className="h-16 border-2 border-dashed border-gray-400 rounded-lg flex items-center justify-center text-gray-500 text-xs mb-1">
+                        <div className="h-16 border-2 border-dashed border-gray-500 rounded-lg flex items-center justify-center text-gray-600 text-xs font-medium mb-1 bg-white">
                           Non signée
                         </div>
-                        <p className="text-xs font-bold text-gray-900">{shift.agentName}</p>
+                        <p className="text-sm font-bold text-gray-900">{shift.agentName}</p>
                       </div>
                     )}
                   </div>
                   <div>
-                    <p className="text-xs text-gray-500 uppercase mb-2 font-medium">Généré le</p>
+                    <p className="text-xs text-gray-700 uppercase mb-2 font-bold tracking-wide">Généré le</p>
                     <p className="font-bold text-sm text-gray-900">
                       {new Date().toLocaleDateString('fr-FR', {
                         year: 'numeric', month: 'long', day: 'numeric',
                         hour: '2-digit', minute: '2-digit'
                       })}
                     </p>
-                    <p className="text-xs text-gray-500 mt-1">Responsable: Cherif Bechir</p>
+                    <p className="text-sm text-gray-700 mt-1 font-medium">Responsable: Cherif Bechir</p>
                   </div>
                 </div>
               </div>
