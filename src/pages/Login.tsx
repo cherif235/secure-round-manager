@@ -115,44 +115,39 @@ const Login = memo(() => {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#080f1a]">
-        <div className="flex flex-col items-center gap-5">
-          <div className="w-18 h-18 rounded-2xl overflow-hidden animate-pulse shadow-2xl">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0a1628] via-[#0d2137] to-[#0a1628]">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-16 h-16 rounded-2xl overflow-hidden animate-pulse">
             <img src={logoKgs} alt="KGS" className="w-full h-full object-contain" />
           </div>
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 bg-primary/60 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-            <div className="w-2 h-2 bg-primary/60 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-            <div className="w-2 h-2 bg-primary/60 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
-          </div>
+          <div className="text-white/60 text-sm font-medium">Chargement...</div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="dark min-h-screen flex flex-col bg-[#080f1a] relative overflow-hidden">
+    <div className="dark min-h-screen flex flex-col bg-gradient-to-br from-[#0a1628] via-[#0d2137] to-[#0a1628] relative overflow-hidden">
       {/* Background Effects */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {/* Main gradient orb */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/3 w-[600px] h-[600px] rounded-full blur-[100px] opacity-35"
-          style={{ background: 'radial-gradient(circle, hsl(215 85% 45% / 0.6) 0%, hsl(186 85% 46% / 0.3) 50%, transparent 70%)' }}
-        />
+        {/* Radial gradient glow */}
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-radial from-primary/15 via-primary/5 to-transparent rounded-full blur-3xl"></div>
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-gradient-radial from-accent/10 via-transparent to-transparent rounded-full blur-3xl"></div>
         
-        {/* Subtle grid pattern */}
+        {/* Grid pattern */}
         <div className="absolute inset-0 opacity-[0.02]" style={{ 
           backgroundImage: 'linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px)',
-          backgroundSize: '48px 48px'
-        }} />
+          backgroundSize: '60px 60px'
+        }}></div>
       </div>
 
       {/* Header */}
-      <header className="relative z-10 p-4 sm:p-6">
+      <header className="relative z-10 p-4">
         <Button
           variant="ghost"
           size="sm"
           onClick={() => navigate('/')}
-          className="text-white/50 hover:text-white hover:bg-white/5 transition-all duration-200"
+          className="text-white/60 hover:text-white hover:bg-white/10 transition-all duration-300"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Retour
@@ -163,9 +158,9 @@ const Login = memo(() => {
       <main className="flex-1 flex flex-col items-center justify-center px-6 pb-12 relative z-10">
         {/* Logo & Title */}
         <div className="flex flex-col items-center mb-10 animate-fade-in">
-          <div className="relative mb-7">
-            <div className="absolute inset-0 bg-gradient-to-br from-primary/50 to-accent/40 rounded-2xl blur-xl opacity-40 scale-110" />
-            <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden ring-1 ring-white/10 bg-gradient-to-br from-[#0f1a2d] to-[#0a1220] p-2 shadow-2xl">
+          <div className="relative mb-6">
+            <div className="absolute inset-0 bg-gradient-to-br from-primary to-accent rounded-3xl blur-xl opacity-30 scale-110"></div>
+            <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-3xl overflow-hidden ring-2 ring-white/10 bg-gradient-to-br from-[#1a2a40] to-[#0d1a2d] p-3 shadow-2xl">
               <img 
                 src={logoKgs} 
                 alt="KGS Logo" 
@@ -174,59 +169,63 @@ const Login = memo(() => {
             </div>
           </div>
           
-          <h1 className="text-3xl sm:text-4xl font-display font-bold mb-3 leading-tight">
-            <span className="bg-gradient-to-b from-white to-white/80 bg-clip-text text-transparent">Secure</span>
-            <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Rounds</span>
+          <h1 className="text-3xl sm:text-4xl font-display font-bold mb-2">
+            <span className="bg-gradient-to-r from-white via-white/95 to-white/80 bg-clip-text text-transparent">Secure</span>
+            <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">Rounds</span>
           </h1>
-          <p className="text-white/40 text-sm sm:text-base tracking-wide">Connexion à votre espace sécurisé</p>
+          <p className="text-white/50 text-sm sm:text-base">Connexion à votre espace sécurisé</p>
         </div>
 
         {/* Login Form */}
         <div className="w-full max-w-sm animate-scale-in" style={{ animationDelay: '0.1s' }}>
           <form onSubmit={handleSubmit} className="space-y-5" noValidate>
             {/* Email Field */}
-            <div className="space-y-2.5">
-              <Label htmlFor="email" className="text-white/70 text-sm font-medium flex items-center gap-2">
-                <Mail className="w-4 h-4 text-primary/60" />
+            <div className="space-y-2">
+              <Label htmlFor="email" className="text-white/80 text-sm font-medium flex items-center gap-2">
+                <Mail className="w-4 h-4 text-primary/70" />
                 Email
               </Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="votre@email.com"
-                value={email}
-                onChange={handleEmailChange}
-                autoComplete="email"
-                aria-invalid={!!errors.email}
-                aria-describedby={errors.email ? 'email-error' : undefined}
-                className={`h-12 bg-white/[0.03] border-white/10 text-white placeholder:text-white/25 focus:bg-white/[0.05] focus:border-primary/50 ${errors.email ? 'border-destructive/50' : ''}`}
-              />
+              <div className="relative">
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="votre@email.com"
+                  value={email}
+                  onChange={handleEmailChange}
+                  autoComplete="email"
+                  aria-invalid={!!errors.email}
+                  aria-describedby={errors.email ? 'email-error' : undefined}
+                  className={`h-12 bg-[#0d1a2d] border-white/10 text-white placeholder:text-white/30 focus:bg-[#0d1a2d] focus:border-primary/50 focus:ring-primary/20 transition-all duration-300 ${errors.email ? 'border-destructive/50' : ''}`}
+                />
+              </div>
               {errors.email && (
-                <p id="email-error" className="text-xs text-destructive/90 flex items-center gap-1 mt-1.5">
+                <p id="email-error" className="text-xs text-destructive/90 flex items-center gap-1">
                   {errors.email}
                 </p>
               )}
             </div>
 
             {/* Password Field */}
-            <div className="space-y-2.5">
-              <Label htmlFor="password" className="text-white/70 text-sm font-medium flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-primary/60" />
+            <div className="space-y-2">
+              <Label htmlFor="password" className="text-white/80 text-sm font-medium flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-primary/70" />
                 Mot de passe
               </Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={handlePasswordChange}
-                autoComplete="current-password"
-                aria-invalid={!!errors.password}
-                aria-describedby={errors.password ? 'password-error' : undefined}
-                className={`h-12 bg-white/[0.03] border-white/10 text-white placeholder:text-white/25 focus:bg-white/[0.05] focus:border-primary/50 ${errors.password ? 'border-destructive/50' : ''}`}
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type="password"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={handlePasswordChange}
+                  autoComplete="current-password"
+                  aria-invalid={!!errors.password}
+                  aria-describedby={errors.password ? 'password-error' : undefined}
+                  className={`h-12 bg-[#0d1a2d] border-white/10 text-white placeholder:text-white/30 focus:bg-[#0d1a2d] focus:border-primary/50 focus:ring-primary/20 transition-all duration-300 ${errors.password ? 'border-destructive/50' : ''}`}
+                />
+              </div>
               {errors.password && (
-                <p id="password-error" className="text-xs text-destructive/90 flex items-center gap-1 mt-1.5">
+                <p id="password-error" className="text-xs text-destructive/90 flex items-center gap-1">
                   {errors.password}
                 </p>
               )}
@@ -235,7 +234,7 @@ const Login = memo(() => {
             {/* Submit Button */}
             <Button
               type="submit"
-              className="w-full h-12 bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-white font-semibold text-base shadow-lg shadow-primary/20 transition-all duration-200 hover:shadow-xl hover:shadow-primary/25 hover:-translate-y-0.5 mt-2"
+              className="w-full h-12 bg-gradient-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-white font-semibold text-base shadow-lg shadow-primary/25 transition-all duration-300 hover:shadow-xl hover:shadow-primary/30 hover:-translate-y-0.5"
               disabled={loading}
             >
               <Lock className="w-4 h-4 mr-2" />
@@ -243,7 +242,7 @@ const Login = memo(() => {
             </Button>
 
             {/* Help Text */}
-            <p className="text-xs text-center text-white/30 pt-3">
+            <p className="text-xs text-center text-white/40 pt-2">
               Contactez votre manager pour obtenir vos identifiants
             </p>
           </form>
@@ -251,8 +250,8 @@ const Login = memo(() => {
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 pb-8 text-center">
-        <p className="text-xs text-white/20 font-light tracking-widest uppercase">
+      <footer className="relative z-10 pb-6 text-center">
+        <p className="text-xs text-white/30 font-light tracking-wider">
           v2.0 • Karda Globale Sécurité
         </p>
       </footer>

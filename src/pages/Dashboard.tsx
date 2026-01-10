@@ -148,9 +148,13 @@ const Dashboard = memo(() => {
     navigate('/login', { replace: true });
   }, [navigate, signOut]);
 
-  // Écran de chargement élégant
+  // Éviter un écran blanc pendant le chargement du profil
   if (authLoading || shiftLoading || (user && !profile?.role)) {
-    return null; // Le ProtectedRoute gère l'affichage du loading
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-pulse text-primary text-lg font-medium">Chargement...</div>
+      </div>
+    );
   }
 
   // Si pas d'utilisateur, ne rien afficher (la redirection est gérée par l'effet)
