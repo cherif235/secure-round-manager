@@ -533,18 +533,18 @@ const ControllerDashboard = memo(() => {
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Badge className="text-xs bg-indigo-100 text-indigo-700 hover:bg-indigo-100">
+                      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-600 text-white">
                         {r.sectorName}
-                      </Badge>
+                      </span>
                       <span className="text-xs text-gray-500">
                         {new Date(r.timestamp).toLocaleDateString('fr-FR')}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
                       {r.agent_present ? (
-                        <Badge className="text-xs bg-emerald-100 text-emerald-700">Présent</Badge>
+                        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-600 text-white">Présent</span>
                       ) : (
-                        <Badge className="text-xs bg-red-100 text-red-700">Absent</Badge>
+                        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-red-600 text-white">Absent</span>
                       )}
                     </div>
                   </div>
