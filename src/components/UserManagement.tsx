@@ -173,6 +173,8 @@ export const UserManagement = () => {
   }, [email, password, fullName, role, validateForm, loadUsers]);
 
   const handleDeleteUser = useCallback(async (userId: string, userName: string) => {
+    // Mise à jour optimiste immédiate (UX rapide)
+    setUsers(prev => prev.filter(u => u.id !== userId));
     setDeletingUserId(userId);
     
     try {
@@ -180,36 +182,32 @@ export const UserManagement = () => {
       
       if (!session) {
         toast.error('Session expirée. Veuillez vous reconnecter.');
+        loadUsers(); // Recharger en cas d'erreur
         return;
       }
 
-      const response = await supabase.functions.invoke('delete-user', {
+      // Appel en arrière-plan
+      supabase.functions.invoke('delete-user', {
         body: { userId }
+      }).then(response => {
+        if (response.error || response.data?.error) {
+          console.error('Delete error:', response.error || response.data?.error);
+          toast.error('Erreur lors de la suppression');
+          loadUsers(); // Recharger la vraie liste
+        } else {
+          toast.success(`${userName} supprimé`);
+        }
+      }).catch(() => {
+        toast.error('Erreur réseau');
+        loadUsers();
       });
-
-      if (response.error) {
-        console.error('Edge function error:', response.error);
-        toast.error(response.error.message || 'Erreur lors de la suppression');
-        return;
-      }
-
-      if (response.data?.error) {
-        toast.error(response.data.error);
-        return;
-      }
-
-      if (response.data?.success) {
-        toast.success(`${userName} a été supprimé`);
-        // Mettre à jour la liste localement
-        setUsers(prev => prev.filter(u => u.id !== userId));
-      }
     } catch (err) {
       console.error('Unexpected error:', err);
-      toast.error('Une erreur inattendue est survenue');
+      loadUsers();
     } finally {
       setDeletingUserId(null);
     }
-  }, []);
+  }, [loadUsers]);
 
   const handleEmailChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setEmail(e.target.value);

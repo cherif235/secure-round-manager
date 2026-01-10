@@ -155,7 +155,7 @@ const ManagerDashboard = memo(() => {
           <h2 style="color: #1e3a5f; font-size: 18px; border-bottom: 1px solid #ddd; padding-bottom: 10px;">Informations Générales</h2>
           <table style="width: 100%; border-collapse: collapse;">
             <tr><td style="padding: 8px 0; color: #666; width: 40%;">Contrôleur:</td><td style="font-weight: bold;">${safeControllerName}</td></tr>
-            <tr><td style="padding: 8px 0; color: #666;">Site:</td><td style="font-weight: bold;">${safeSiteName}</td></tr>
+            <tr><td style="padding: 8px 0; color: #666;">Secteur:</td><td style="font-weight: bold;">${safeSiteName}</td></tr>
             <tr><td style="padding: 8px 0; color: #666;">Agent contrôlé:</td><td style="font-weight: bold;">${safeAgentName}</td></tr>
             <tr><td style="padding: 8px 0; color: #666;">Date:</td><td>${new Date(report.timestamp).toLocaleDateString('fr-FR')}</td></tr>
             <tr><td style="padding: 8px 0; color: #666;">Heure:</td><td>${new Date(report.timestamp).toLocaleTimeString('fr-FR')}</td></tr>
@@ -1156,7 +1156,7 @@ const ManagerDashboard = memo(() => {
                       <p className="font-semibold">{selectedControllerReport.controllerName}</p>
                     </div>
                     <div className="space-y-1">
-                      <p className="text-sm text-muted-foreground">Site</p>
+                      <p className="text-sm text-muted-foreground">Secteur</p>
                       <p className="font-semibold">{selectedControllerReport.siteName}</p>
                     </div>
                     <div className="space-y-1">
