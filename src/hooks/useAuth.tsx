@@ -175,7 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   /**
    * Effet d'initialisation.
    * - Configure le listener d'événements d'authentification
-   * - Vérifie s'il existe une session au démarrage
+   * - Initialise rapidement l'UI (ne bloque pas longtemps sur getSession)
    */
   useEffect(() => {
     let mounted = true;
@@ -193,10 +193,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      // Connexion ou rafraîchissement : charger le profil
+      // Connexion ou session initiale : charger le profil
       if (newSession?.user && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED')) {
         setLoading(true);
-        
+
         // setTimeout(0) évite un deadlock avec Supabase
         setTimeout(async () => {
           if (!mounted) return;
@@ -206,25 +206,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setLoading(false);
           }
         }, 0);
+      } else {
+        // Pas de session => l'app peut s'afficher immédiatement
+        setLoading(false);
       }
     });
 
-    // 2. Vérifier la session existante au démarrage
+    // 2. Vérifier rapidement la session existante au démarrage (sans bloquer)
     (async () => {
       try {
-        const { data: { session: existingSession } } = await supabase.auth.getSession();
-        if (!mounted) return;
-
-        applySession(existingSession);
-
-        if (existingSession?.user) {
-          const p = await fetchProfile(existingSession.user.id);
-          if (mounted) {
-            setProfile(p);
-          }
-        }
-      } catch (error) {
-        console.error('[Auth] Erreur initialisation:', error);
+        // getSession peut parfois être lent sur certains réseaux; on limite l'attente
+        await withTimeout(supabase.auth.getSession(), 2000);
+      } catch {
+        // Ignore : on laisse onAuthStateChange gérer l'event INITIAL_SESSION plus tard
       } finally {
         if (mounted) {
           setLoading(false);

@@ -49,25 +49,6 @@ function LoadingScreen({ label = 'Chargement...' }: { label?: string }) {
 // Écran de récupération quand le profil ne charge pas
 function RecoveryScreen() {
   const [retrying, setRetrying] = useState(false);
-  const [autoRetryCount, setAutoRetryCount] = useState(0);
-
-  // Tentative automatique de rechargement du profil
-  useEffect(() => {
-    if (autoRetryCount >= 2) return; // Max 2 tentatives auto
-
-    const timer = setTimeout(async () => {
-      setAutoRetryCount(prev => prev + 1);
-      // Forcer un refresh de la session
-      try {
-        await supabase.auth.refreshSession();
-        window.location.reload();
-      } catch {
-        // Ignore
-      }
-    }, 2000);
-
-    return () => clearTimeout(timer);
-  }, [autoRetryCount]);
 
   const handleRetry = () => {
     setRetrying(true);
@@ -85,6 +66,7 @@ function RecoveryScreen() {
     }
   };
 
+
   return (
     <main className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="max-w-md w-full shadow-xl">
@@ -96,8 +78,7 @@ function RecoveryScreen() {
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground text-center">
-            La session est active mais le profil n'a pas pu être chargé. 
-            {autoRetryCount < 2 && " Nouvelle tentative en cours..."}
+            La session est active mais votre profil met trop de temps à charger.
           </p>
           <div className="grid gap-3">
             <Button onClick={handleRetry} disabled={retrying} className="w-full">
