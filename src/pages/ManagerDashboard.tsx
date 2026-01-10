@@ -12,7 +12,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { FileText, Download, Eye, Search, Filter, LogOut, CheckCircle2, AlertCircle, Mail, MailX, TrendingUp, Users, AlertTriangle, RefreshCw, Shield, MapPin, XCircle, Camera, X, QrCode, UserPlus, Activity, Clock, User, Trash2 } from 'lucide-react';
 import { UserManagement } from '@/components/UserManagement';
 import { storage } from '@/lib/storage';
-import { mockReports, mockControllerReports } from '@/lib/mockData';
 import { useSites } from '@/hooks/useSites';
 import { useManagerDashboard } from '@/hooks/useManagerDashboard';
 import { Report, ControllerReport } from '@/types/security';
