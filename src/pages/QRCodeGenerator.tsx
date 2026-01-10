@@ -256,12 +256,8 @@ const QRCodeGenerator = () => {
               <li>Sélectionnez le site (ex: FAO)</li>
               <li>Cliquez sur "Générer les QR Codes"</li>
               <li>Téléchargez le PDF</li>
-              <li>Envoyez le PDF à l'équipe sur place au Tchad</li>
-              <li>Ils impriment et installent les QR codes aux points de contrôle</li>
+              <li>Imprimer et installer les QR codes aux points de contrôle</li>
             </ol>
-            <p className="text-sm text-muted-foreground mt-3">
-              <strong>Pour tester:</strong> Affichez un QR code sur votre écran et scannez-le avec l'application agent.
-            </p>
           </CardContent>
         </Card>
       </main>
