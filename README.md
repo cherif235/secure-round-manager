@@ -1,69 +1,63 @@
-# KGS Sécurité - Application de Gestion des Rondes
+# KGS SecureRounds – Gestion des Rondes de Sécurité
 
-## Description
+Application web progressive (PWA) développée dans le cadre d'un projet d'étude pour **KGS Sécurité**, afin de digitaliser la gestion des rondes de sécurité sur le terrain.
 
-Application web progressive (PWA) de gestion des rondes de sécurité pour KGS Sécurité.
+## 🎯 Objectif
 
-### Fonctionnalités principales
+Remplacer les rapports papier par une solution mobile/web permettant aux agents de réaliser, valider et finaliser leurs rondes en temps réel, avec génération automatique de rapports PDF.
 
-- **Gestion des rondes** : Démarrage, validation des points de contrôle, fin de ronde
-- **Validation GPS/QR** : Double validation par géolocalisation et scan de QR code
-- **Photos obligatoires** : Capture photo pour chaque point de contrôle
-- **Signalement d'incidents** : Avec géolocalisation et photos
-- **Rapports PDF** : Génération automatique de rapports de vacation
-- **Tableau de bord** : Statistiques en temps réel pour managers
-- **Mode hors-ligne** : Fonctionnement sans connexion internet (PWA)
+## 🚀 Fonctionnalités clés
 
-### Rôles utilisateurs
+- **Gestion des rondes** : démarrage, validation des points de contrôle, fin de vacation
+- **Validation GPS + QR code** : vérification de la position de l'agent et scan des checkpoints
+- **Photos et incidents** : capture photo obligatoire et signalement d'incidents géolocalisés
+- **Signature digitale** : signature de l'agent en fin de shift
+- **Rapports PDF** : génération automatique des rapports de vacation et de contrôle
+- **Dashboard manager** : supervision en temps réel, statistiques, filtres, téléchargement PDF
+- **Contrôleurs terrain** : rapports de contrôle inopiné avec position GPS et photos
+- **Mode hors-ligne** : PWA avec mise en cache des données et ressources
 
-1. **Agent** : Effectue les rondes et valide les points de contrôle
-2. **Manager** : Supervise les agents, consulte les rapports
-3. **Contrôleur** : Effectue des contrôles inopinés sur le terrain
+## 👥 Rôles utilisateurs
 
-## Technologies utilisées
+- **Agent** : effectue les rondes et valide les checkpoints
+- **Manager** : supervise les agents, consulte les rapports et les statistiques
+- **Contrôleur** : effectue des contrôles inopinés sur les sites
 
-- **Frontend** : React 18, TypeScript, Tailwind CSS
-- **Backend** : Supabase (PostgreSQL, Auth, Storage, Edge Functions)
-- **PWA** : Vite PWA Plugin
-- **UI** : Shadcn/ui, Lucide Icons
-- **Graphiques** : Recharts
+## 🛠 Stack technique
 
-## Installation locale
+| Domaine | Technologie |
+|---------|-------------|
+| **Frontend** | React 18, TypeScript, Vite, Tailwind CSS |
+| **UI / Composants** | shadcn/ui, Radix UI, Lucide Icons |
+| **Graphiques** | Recharts |
+| **Backend / BDD** | Supabase (PostgreSQL) |
+| **Authentification** | Supabase Auth (email/mot de passe) |
+| **Storage** | Supabase Storage (photos, signatures) |
+| **Serverless** | Supabase Edge Functions (Node.js/TypeScript) |
+| **Déploiement** | Vercel (frontend), Supabase (backend) |
+| **PWA** | Vite PWA Plugin (manifest, service worker) |
+
+## 🔒 Sécurité
+
+- Authentification sécurisée avec JWT et gestion des sessions
+- Row Level Security (RLS) sur toutes les tables de la base de données
+- Edge Functions protégées avec vérification du rôle manager
+- Validation et échappement des entrées utilisateurs (XSS)
+- Aucune donnée mock en production
+
+## 📦 Installation locale
 
 ```bash
-# Cloner le repository
-git clone [URL_DU_REPO]
-
-# Installer les dépendances
+git clone https://github.com/ton-repo/kgs-securounds.git
+cd kgs-securounds
 npm install
-
-# Lancer en développement
 npm run dev
 ```
 
-## Structure du projet
+## 🌐 URL en production
 
-```
-src/
-├── components/     # Composants React réutilisables
-├── hooks/          # Hooks personnalisés (useAuth, useShift, etc.)
-├── pages/          # Pages de l'application
-├── lib/            # Utilitaires et fonctions helper
-├── integrations/   # Configuration Supabase
-└── types/          # Types TypeScript
-```
+https://kgsrounds.app
 
-## Déploiement
+## 📄 Contexte
 
-L'application est configurée pour un déploiement automatique.
-
-## Sécurité
-
-- Authentification par email/mot de passe
-- Politiques RLS (Row Level Security) sur toutes les tables
-- Edge Functions sécurisées avec vérification des rôles
-- Protection XSS et validation des entrées
-
-## Contact
-
-KGS Sécurité - Application développée sur mesure.
+Projet d'étude (Master) – prototype fonctionnel proposé à KGS Sécurité pour moderniser le suivi des rondes de sécurité.
