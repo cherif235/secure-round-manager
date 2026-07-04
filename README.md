@@ -23,7 +23,7 @@ Remplacer les rapports papier par une solution mobile/web permettant aux agents 
 - **Manager** : supervise les agents, consulte les rapports et les statistiques
 - **Contrôleur** : effectue des contrôles inopinés sur les sites
 
-## 🛠 Stack technique
+##  Stack technique
 
 | Domaine | Technologie |
 |---------|-------------|
