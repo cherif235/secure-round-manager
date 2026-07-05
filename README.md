@@ -48,7 +48,7 @@ Remplacer les rapports papier par une solution mobile/web permettant aux agents 
 ##  Installation locale
 
 ```bash
-git clone https://github.com/ton-repo/kgs-securounds.git
+git clone https://github.com/cherif235/kgs-securounds.git
 cd kgs-securounds
 npm install
 npm run dev
@@ -60,4 +60,4 @@ https://kgsrounds.app
 
 ## 📄 Contexte
 
-Projet d'étude (Master) – prototype fonctionnel proposé à KGS Sécurité pour moderniser le suivi des rondes de sécurité.
+Prototype fonctionnel proposé à KGS Sécurité pour moderniser le suivi des rondes de sécurité.
